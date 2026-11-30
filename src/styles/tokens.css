@@ -75,6 +75,8 @@
   --colour-admin-text-border: rgb(122 87 194 / 0.45); /* Send a text border · 1598:10477 */
   --colour-admin-line: rgb(36 27 51 / 0.35); /* admin filter pill and search border · 934:8247, 934:8316 */
   --colour-admin-tag-cancelled: rgb(122 87 194 / 0.15); /* Orders “Cancelled” tag · 1201:9212 */
+  --colour-admin-day-booked: rgb(122 87 194 / 0.15); /* Availability day with cakes booked · 942:8580 */
+  --colour-admin-day-closed: rgb(36 27 51 / 0.05); /* Availability day closed by Linda · 942:8625 */
   --colour-scrim-hint: rgb(36 27 51 / 0.42); /* visual-only dimming behind the phone cookie sheet · 1004:9104 */
   --colour-grabber: rgb(36 27 51 / 0.18); /* sheet grabber on the cookie sheet · 1004:9106 */
   --colour-slide-placeholder: #756c82; /* development-only hero placeholder slides 2–3 · Placeholder-hero slide 2|3 1817:13581 */
@@ -157,6 +159,11 @@
   --type-admin-cake: 400 16px/21px var(--font-display); /* Order detail cake name · 936:8329 */
   --type-admin-money: 500 32px/36px var(--font-ui); /* Order detail MONEY total · 936:8352 */
   --type-admin-pair: 400 13px/19px var(--font-ui); /* Order detail value · 936:8336 */
+  --type-admin-value: 400 18px/24px var(--font-display); /* Availability card value, month name · 942:8557 */
+  --type-admin-value-phone: 400 15px/20px var(--font-display); /* the same on the phone · 948:9029 */
+  --type-admin-day-label: 400 10px/13px var(--font-ui); /* Availability day label (“1 of 2”) · 942:8582 */
+  --type-admin-key: 600 12px/16px var(--font-ui); /* Availability legend term · 942:8657 */
+  --type-admin-meaning: 400 12px/16px var(--font-ui); /* Availability legend meaning · 942:8658 */
   --type-label: 500 max(calc(11px * var(--type-scale)), min(11px, 14px))/normal var(--font-ui); /* field label (caps) · input 630:3005 */
   --type-question: 400 max(calc(18px * var(--type-scale)), min(18px, 14px))/1.45 var(--font-display); /* FAQ question · 1745:12853 */
   --type-answer: 400 max(calc(15px * var(--type-scale)), min(15px, 14px))/1.67 var(--font-ui); /* FAQ answer · 1745:12865 */

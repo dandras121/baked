@@ -216,6 +216,26 @@
   font: var(--type-admin-pair);
 }
 
+.type-admin-value {
+  font: var(--type-admin-value);
+}
+
+.type-admin-value-phone {
+  font: var(--type-admin-value-phone);
+}
+
+.type-admin-day-label {
+  font: var(--type-admin-day-label);
+}
+
+.type-admin-key {
+  font: var(--type-admin-key);
+}
+
+.type-admin-meaning {
+  font: var(--type-admin-meaning);
+}
+
 .type-label {
   font: var(--type-label);
   letter-spacing: var(--type-label-ls);

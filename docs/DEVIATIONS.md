@@ -173,3 +173,6 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.2b | 940:8507 video tile | “Preparing the video…” is the line under the tile (where Change the cover comes once it is ready), not inside the 89 × 69 tile: inside, the ≡ and × covered it |
 | 9.2b | CLAUDE.md §4.4 size | About 700 hand-written lines, over the 600 guide: the conversion and its tiles are one behaviour |
 | 9.2c | 1801:13221 Card video | Built as a card inside Edit a cake (heading “CARD VIDEO” like the other cards), not a separate dialog with the eyebrow “ADD OR EDIT A CAKE · CARD VIDEO” and the big title; the frame's second paragraph is the spec (wrong file, no video yet) — only its first sentence is shown as the hint |
+| 9.3 | CLAUDE.md §4.4 one slice | 9.3 split into 9.3a (the calendar) and 9.3b (Change, Close a day / a range) |
+| 9.3a | 948:8997 phone days 42 × 38 | 44 px high (§10.13 hit areas), 4 px apart |
+| 9.3a | 942:8513 legend card | Beside the calendar only from 1240 px (700 + 30 + 250 need it); at 1024–1239 it sits under the calendar |

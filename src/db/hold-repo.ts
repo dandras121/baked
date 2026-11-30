@@ -48,16 +48,15 @@ export function liveHold(
   };
 }
 
-/** Cakes in other customers' live holds and confirmed orders per day (§10.4 What counts). */
-async function otherHoldCounts(
+/** The three things counted on a day (§10.4 What counts): live holds, orders, an order's move being paid. */
+async function countParts(
   db: Db | Tx,
   from: CalendarDate,
   to: CalendarDate,
   exceptDraft: string | null,
   now: Date,
-  /** Change your order (§6.4): the order's own cakes count neither against the new day nor its week. */
-  exceptOrder: number | null = null,
-): Promise<Map<CalendarDate, number>> {
+  exceptOrder: number | null,
+) {
   // Live holds, also while being paid.
   const held = await db
     .select({ day: drafts.holdDate, n: count(draftLines.id) })
@@ -106,10 +105,40 @@ async function otherHoldCounts(
       ),
     )
     .groupBy(orders.holdDate);
+  return { held, booked, moving };
+}
+
+type DayRow = { day: string | null; n: number };
+function sum(...rows: DayRow[][]): Map<CalendarDate, number> {
   const counts = new Map<CalendarDate, number>();
-  for (const r of [...held, ...booked, ...moving])
+  for (const r of rows.flat())
     counts.set(r.day!, (counts.get(r.day!) ?? 0) + Number(r.n));
   return counts;
+}
+
+/** Cakes in other customers' live holds and confirmed orders per day (§10.4 What counts). */
+async function otherHoldCounts(
+  db: Db | Tx,
+  from: CalendarDate,
+  to: CalendarDate,
+  exceptDraft: string | null,
+  now: Date,
+  /** Change your order (§6.4): the order's own cakes count neither against the new day nor its week. */
+  exceptOrder: number | null = null,
+): Promise<Map<CalendarDate, number>> {
+  const p = await countParts(db, from, to, exceptDraft, now, exceptOrder);
+  return sum(p.held, p.booked, p.moving);
+}
+
+/** The admin calendar (§9.11): orders' cakes and customers' live holds (a move being paid included), apart. */
+export async function bookedAndHeld(
+  db: Db | Tx,
+  from: CalendarDate,
+  to: CalendarDate,
+  now = new Date(),
+) {
+  const p = await countParts(db, from, to, null, now, null);
+  return { booked: sum(p.booked), held: sum(p.held, p.moving) };
 }
 
 /** Cakes counted on each day from `from` to `to` (§10.4 What counts): orders, live holds, a move being paid. */
