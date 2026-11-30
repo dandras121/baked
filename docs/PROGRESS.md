@@ -138,7 +138,8 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.1c | Options card | ✅ accepted 2026-11-26 | 4735edb | |
 | 9.2a | Cake photos | ✅ accepted 2026-11-27 | 2ec1e75 | |
 | 9.2b | Cake videos | ✅ accepted 2026-11-27 | 31abd75 | |
-| 9.2c | Card video | 🔍 waiting for Bohoka | | |
+| 9.2c | Card video | ✅ accepted 2026-11-30 | 0ed553f | |
+| 9.3 | Availability | 🔨 building | | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
 | 8.8 | Money | ☐ | | |
@@ -148,7 +149,7 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | Slice | Title | Status | Commit | Accepted by Bohoka |
 |---|---|---|---|---|
 | 9.1 | Cakes and Add or edit a cake | ☐ | | |
-| 9.2 | Media pipeline and the card video | ☐ | | |
+| 9.2 | Media pipeline and the card video | ✅ (9.2a–c) | | |
 | 9.3 | Availability | ☐ | | |
 | 9.4 | Content: FAQ, legal pages, page photos | ☐ | | |
 | 9.5 | Gallery admin | ☐ | | |
