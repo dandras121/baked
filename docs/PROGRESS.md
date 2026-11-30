@@ -139,8 +139,8 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.2a | Cake photos | ✅ accepted 2026-11-27 | 2ec1e75 | |
 | 9.2b | Cake videos | ✅ accepted 2026-11-27 | 31abd75 | |
 | 9.2c | Card video | ✅ accepted 2026-11-30 | 0ed553f | |
-| 9.3a | Availability: the calendar | 🔍 waiting for Bohoka | | |
-| 9.3b | Availability: HOW MANY / HOW SOON, Close a day / a range | ☐ | | |
+| 9.3a | Availability: the calendar | ✅ accepted 2026-11-30 | dde122e | |
+| 9.3b | Availability: HOW MANY / HOW SOON, Close a day / a range | 🔨 building | | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
 | 8.8 | Money | ☐ | | |
