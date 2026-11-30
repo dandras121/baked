@@ -417,6 +417,7 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 - **Today did not load on the preview (Bohoka 2026-11-20: „nem tölt be egyáltalán”).** Cause: “still to pay” asked the database three times per order — for every confirmed order (the tile) and every row; with the preview's many sample orders and the distance to the database that ran past the server's time limit. Fix: `stillToPayByOrder` works out still to pay for many orders in four grouped queries (the same sums as `netPaid`, tested to match); Today and its tiles use it, so the screen needs about 15 queries in all, however many orders there are.
 
 ## Later (noticed, belongs to another slice)
+- Home “We got you.” circle (Bohoka 2026-11-30): once the cake photos exist, it cycles through the catalogue's cakes photographed from above, about every 300 ms — needs a top-down photo per cake and a spec (which slice: with the cake photos / phase 10).
 - E-mail 1's “Once you have had your cake — Leave a Google review →” block shows only with a Google Place ID, which arrives with the Google reviews settings (§11.4, 9.x); 5.3 builds the review links.
 - 9.16: the sign-off from Settings → Emails (now “Linda”); the Emails log and Fix and send. 10.1 / launch: a scheduler for `/api/jobs/mail` (every minute or two) with CRON_SECRET; Postmark's broadcast stream and its unsubscribe link off (5.3).
 - 6.x: Track this order points at `/my-order/[token]`, which arrives with phase 6 (until then it is the 404 page).
