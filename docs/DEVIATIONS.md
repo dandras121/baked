@@ -176,3 +176,6 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.3 | CLAUDE.md §4.4 one slice | 9.3 split into 9.3a (the calendar) and 9.3b (Change, Close a day / a range) |
 | 9.3a | 948:8997 phone days 42 × 38 | 44 px high (§10.13 hit areas), 4 px apart |
 | 9.3a | 942:8513 legend card | Beside the calendar only from 1240 px (700 + 30 + 250 need it); at 1024–1239 it sits under the calendar |
+| 9.3b | 942:8572 greyed days (45 % opacity) | The meta colour at full opacity: the faded numbers were 1.8 : 1, and they are buttons (§10.13 contrast wins) |
+| 9.3b | 942:8582 label on a booked day (meta grey) | The body colour: meta grey on the lilac wash is 4.1 : 1 |
+| 9.3b | 948:8997 phone Close a day / Close a range | Inside the legend card under the calendar (as on desktop), not loose under the calendar |

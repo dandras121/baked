@@ -1,6 +1,7 @@
 // The admin Availability calendar (§9.11, §11.2): what each day shows Linda. Pure: the server counts, this decides.
-import { weekCount } from "@/lib/capacity";
+import { calendarMonths, monthDays, weekCount } from "@/lib/capacity";
 import {
+  addDays as addDaysTo,
   daysBetween,
   formatLongDate,
   type CalendarDate,
@@ -116,4 +117,88 @@ export function slotsLeftThisWeek(c: AdminCalendarInput): number {
 /** Close this day, on a day with orders (§9.11): “{Saturday 12 Sep} has {2} cakes booked — they stay booked; no new orders.” */
 export function closeWithOrdersLine(day: string, booked: number) {
   return `${day} has ${plural(booked, "cake", "cakes")} booked — they stay booked; no new orders.`;
+}
+
+/** HOW MANY · Change (§9.11): daily cap 1–20, weekly cap 1–100 and at least the daily cap. */
+export function checkCaps(daily: string, weekly: string) {
+  const d = Number(daily);
+  const w = Number(weekly);
+  const errors: { daily?: string; weekly?: string } = {};
+  if (!/^\d+$/.test(daily.trim()) || d < 1 || d > 20)
+    errors.daily = "1 to 20 cakes a day.";
+  if (!/^\d+$/.test(weekly.trim()) || w < 1 || w > 100)
+    errors.weekly = "1 to 100 cakes a week.";
+  else if (!errors.daily && w < d)
+    errors.weekly = "At least as many as in a day.";
+  return Object.keys(errors).length
+    ? ({ ok: false, errors } as const)
+    : ({ ok: true, value: { dailyCap: d, weeklyCap: w } } as const);
+}
+
+/** HOW SOON · Change (§9.11): ready-made lead time 3–60 days, bespoke 1–26 weeks. */
+export function checkLeadTimes(days: string, weeks: string) {
+  const d = Number(days);
+  const w = Number(weeks);
+  const errors: { days?: string; weeks?: string } = {};
+  if (!/^\d+$/.test(days.trim()) || d < 3 || d > 60)
+    errors.days = "3 to 60 days.";
+  if (!/^\d+$/.test(weeks.trim()) || w < 1 || w > 26)
+    errors.weeks = "1 to 26 weeks.";
+  return Object.keys(errors).length
+    ? ({ ok: false, errors } as const)
+    : ({
+        ok: true,
+        value: { leadTimeDays: d, bespokeLeadTimeWeeks: w },
+      } as const);
+}
+
+export const NOTE_MAX = 60;
+
+/**
+ * Close a day · Close a range (§9.11): from today to the last day of the calendar (12 months ahead), the end not
+ * before the start, a note of up to 60 characters. Returns the days, one by one.
+ */
+export function checkClose(
+  from: string,
+  to: string,
+  note: string,
+  today: CalendarDate,
+  last: CalendarDate,
+) {
+  const isDate = (s: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+    !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+  const errors: { from?: string; to?: string; note?: string } = {};
+  if (!isDate(from)) errors.from = "Choose a day.";
+  else if (daysBetween(today, from) < 0)
+    errors.from = "Choose today or a later day.";
+  else if (daysBetween(from, last) < 0) errors.from = "Up to 12 months ahead.";
+  if (!isDate(to)) errors.to = "Choose a day.";
+  else if (!errors.from && daysBetween(from, to) < 0)
+    errors.to = "Choose the first day or a later one.";
+  else if (daysBetween(to, last) < 0) errors.to = "Up to 12 months ahead.";
+  if (note.trim().length > NOTE_MAX)
+    errors.note = `Up to ${NOTE_MAX} characters.`;
+  if (Object.keys(errors).length) return { ok: false, errors } as const;
+  const days: CalendarDate[] = [];
+  for (let d = from; daysBetween(d, to) >= 0; d = addDaysTo(d, 1)) days.push(d);
+  return { ok: true, value: { days, note: note.trim() } } as const;
+}
+
+/** The run of closed days a closed day belongs to (Open this range, §9.11); null when it is closed alone. */
+export function closedRun(
+  date: CalendarDate,
+  closed: ReadonlySet<CalendarDate>,
+): { from: CalendarDate; to: CalendarDate } | null {
+  if (!closed.has(date)) return null;
+  let from = date;
+  let to = date;
+  while (closed.has(addDaysTo(from, -1))) from = addDaysTo(from, -1);
+  while (closed.has(addDaysTo(to, 1))) to = addDaysTo(to, 1);
+  return from === to ? null : { from, to };
+}
+
+/** The calendar's last day: the end of the 12th month ahead (§9.11). */
+export function lastCalendarDay(today: CalendarDate): CalendarDate {
+  return monthDays(calendarMonths(today).at(-1)!).days.at(-1)!;
 }

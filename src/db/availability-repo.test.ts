@@ -4,16 +4,20 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminDay } from "@/lib/admin/availability";
 import {
   closeDay,
+  closeDays,
   dayOrders,
   openDay,
+  openRange,
   readAvailability,
+  saveCapacity,
 } from "./availability-repo";
 import { readCakePage } from "./cake-page-repo";
 import { ensureSampleCatalogue } from "./cake-repo";
 import { connect } from "./client";
 import { addLine } from "./draft-repo";
 import { takeHold } from "./hold-repo";
-import { closedDays, drafts, orderLines, orders } from "./schema";
+import { closedDays, drafts, orderLines, orders, settings } from "./schema";
+import { readSettings } from "./settings-repo";
 import { ensureSettings } from "./settings-repo";
 import { INITIAL_SETTINGS } from "@/lib/settings";
 
@@ -28,6 +32,7 @@ describe.skipIf(!url)("database: Availability (§9.11)", () => {
   const booked = "2027-04-21";
   const held = "2027-04-22";
   const shut = ["2027-04-23", "2027-04-24", "2027-04-25"];
+  const range = ["2027-05-10", "2027-05-11", "2027-05-12", "2027-05-13"];
   let seq = 0;
   const draftIds: string[] = [];
 
@@ -79,11 +84,15 @@ describe.skipIf(!url)("database: Availability (§9.11)", () => {
     await ensureSettings(db(), INITIAL_SETTINGS);
     await ensureSampleCatalogue(db());
     await db().delete(orders).where(like(orders.number, "BBL-2027-8%"));
-    await db().delete(closedDays).where(inArray(closedDays.day, shut));
+    await db()
+      .delete(closedDays)
+      .where(inArray(closedDays.day, [...shut, ...range]));
   });
   afterAll(async () => {
     await db().delete(orders).where(like(orders.number, "BBL-2027-8%"));
-    await db().delete(closedDays).where(inArray(closedDays.day, shut));
+    await db()
+      .delete(closedDays)
+      .where(inArray(closedDays.day, [...shut, ...range]));
     if (draftIds.length)
       await db().delete(drafts).where(inArray(drafts.id, draftIds));
     await conn?.close();
@@ -141,5 +150,43 @@ describe.skipIf(!url)("database: Availability (§9.11)", () => {
     expect(
       await db().select().from(closedDays).where(eq(closedDays.day, booked)),
     ).toEqual([]);
+  });
+
+  it("Close a range stores each day with the note (a day already closed keeps its own); Open the range opens them all", async () => {
+    await closeDay(db(), range[1], "dentist");
+    await closeDays(db(), range, "holiday");
+    let av = await readAvailability(db(), now);
+    expect(range.map((d) => av.notes[d])).toEqual([
+      "holiday",
+      "dentist",
+      "holiday",
+      "holiday",
+    ]);
+    await openRange(db(), range[0], range[3]);
+    av = await readAvailability(db(), now);
+    expect(range.some((d) => av.closed.has(d))).toBe(false);
+  });
+
+  it("Change saves the caps and lead times; the other Settings stay", async () => {
+    const before = await readSettings(db());
+    try {
+      await saveCapacity(db(), { dailyCap: 3, weeklyCap: 12 });
+      await saveCapacity(db(), { leadTimeDays: 7, bespokeLeadTimeWeeks: 4 });
+      const after = await readSettings(db());
+      expect(after).toEqual({
+        ...before,
+        dailyCap: 3,
+        weeklyCap: 12,
+        leadTimeDays: 7,
+        bespokeLeadTimeWeeks: 4,
+      });
+    } finally {
+      await db().update(settings).set({
+        dailyCap: before.dailyCap,
+        weeklyCap: before.weeklyCap,
+        leadTimeDays: before.leadTimeDays,
+        bespokeLeadTimeWeeks: before.bespokeLeadTimeWeeks,
+      });
+    }
   });
 });

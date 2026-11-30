@@ -23,6 +23,7 @@
 .cards {
   display: grid;
   gap: 14px;
+  align-items: start;
 }
 
 .card,
@@ -40,6 +41,76 @@
   font: var(--type-admin-head);
   letter-spacing: 1.8px;
   text-transform: uppercase;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Change (§9.11): a text link in the accent colour, 44 px high. */
+.change {
+  min-height: 44px;
+  margin: -15px -8px -15px 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--colour-accent);
+  font: var(--type-small);
+  cursor: pointer;
+}
+
+.change:hover {
+  text-decoration: underline;
+}
+
+.change:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.edit {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.editButtons {
+  display: flex;
+  gap: 12px;
+}
+
+.editButtons > * {
+  flex: 1 1 0;
+}
+
+.closeButtons {
+  display: grid;
+  gap: 11px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--colour-line-rule);
+}
+
+.warnings {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--colour-calm-border);
+  border-radius: 10px;
+  background: var(--colour-calm-wash);
+  color: var(--colour-ink);
+  font: var(--type-small);
+  list-style: none;
 }
 
 .value {
@@ -172,6 +243,11 @@
   background: var(--colour-admin-day-booked);
 }
 
+/* The meta grey is 4.1 : 1 on the booked wash; the body colour keeps 4.5 : 1 (§10.13). */
+.day[data-kind="booked"] .label {
+  color: var(--colour-body);
+}
+
 .day[data-kind="full"] {
   background: var(--colour-ink);
   color: var(--colour-paper);
@@ -190,15 +266,10 @@
   color: var(--colour-meta);
 }
 
+/* Greyed (942:8572 draws 45 % opacity): the meta colour instead, so the words keep their 4.5 : 1 contrast (§10.13). */
 .day[data-kind="past"],
 .day[data-kind="too-soon"] {
   color: var(--colour-meta);
-}
-
-/* Greyed (942:8572): the words fade, the today ring does not. */
-.day[data-kind="past"] > *,
-.day[data-kind="too-soon"] > * {
-  opacity: 0.45;
 }
 
 /* Today: a ring, not a fill. */

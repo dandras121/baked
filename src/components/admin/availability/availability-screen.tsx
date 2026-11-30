@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   dayOrdersAction,
+  openRangeAction,
+  saveCapsAction,
+  saveLeadTimesAction,
   setDayClosedAction,
 } from "@/app/admin/(shell)/availability/actions";
 import { Button } from "@/components/ui/button";
@@ -12,6 +15,7 @@ import { Overlay } from "@/components/ui/overlay";
 import type { Availability, DayOrder } from "@/db/availability-repo";
 import {
   adminDay,
+  closedRun,
   closeWithOrdersLine,
   slotsLeftThisWeek,
   type AdminDay,
@@ -19,6 +23,8 @@ import {
 import { calendarMonths, monthDays, type Month } from "@/lib/capacity";
 import { formatLongDate, formatShortDate } from "@/lib/london-time";
 import styles from "./availability.module.css";
+import { CapacityCard } from "./capacity-card";
+import { CloseDialog } from "./close-dialog";
 
 const MONTHS = [
   "January",
@@ -59,6 +65,7 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
   const [list, setList] = useState<DayOrder[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<string | null>(null);
+  const [closing, setClosing] = useState<"day" | "range" | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
   const month = months[at];
@@ -76,10 +83,10 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
     else setLine("You are signed out — sign in again.");
   };
 
-  const change = async (closed: boolean) => {
+  const change = async (job: () => Promise<{ kind: string }>) => {
     if (!open) return;
     setBusy(true);
-    const r = await setDayClosedAction(open.date, closed);
+    const r = await job();
     setBusy(false);
     if (r.kind === "saved") {
       setOpen(null);
@@ -97,6 +104,7 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
   const shown = open ? adminDay(open.date, a) : null;
   const said = shown?.name.slice(shown.name.indexOf(": ") + 2) ?? "";
   const note = open ? a.notes[open.date] : undefined;
+  const run = open ? closedRun(open.date, a.closed) : null;
 
   return (
     <>
@@ -107,28 +115,32 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
       </p>
 
       <div className={styles.cards}>
-        <section className={styles.card} aria-labelledby="how-many">
-          <h2 id="how-many" className={styles.eyebrow}>
-            How many
-          </h2>
-          <p className={styles.value}>
-            {cakes(a.dailyCap)} a day · {a.weeklyCap} a week
-          </p>
-          <p className={`${styles.hint} ${styles.wide}`}>
-            Above this the calendar closes the day by itself.
-          </p>
-        </section>
-        <section className={styles.card} aria-labelledby="how-soon">
-          <h2 id="how-soon" className={styles.eyebrow}>
-            How soon
-          </h2>
-          <p className={styles.value}>
-            {a.leadTimeDays} days ready-made · {lead1}–{lead1 + 1} weeks bespoke
-          </p>
-          <p className={`${styles.hint} ${styles.wide}`}>
-            Anything sooner shows as too soon, not as booked.
-          </p>
-        </section>
+        <CapacityCard
+          id="how-many"
+          title="How many"
+          value={`${cakes(a.dailyCap)} a day · ${a.weeklyCap} a week`}
+          hint="Above this the calendar closes the day by itself."
+          fields={[
+            { key: "daily", label: "Cakes a day", value: a.dailyCap },
+            { key: "weekly", label: "Cakes a week", value: a.weeklyCap },
+          ]}
+          save={(d, w) => saveCapsAction(d, w)}
+        />
+        <CapacityCard
+          id="how-soon"
+          title="How soon"
+          value={`${a.leadTimeDays} days ready-made · ${lead1}–${lead1 + 1} weeks bespoke`}
+          hint="Anything sooner shows as too soon, not as booked."
+          fields={[
+            {
+              key: "days",
+              label: "Ready-made, in days",
+              value: a.leadTimeDays,
+            },
+            { key: "weeks", label: "Bespoke, in weeks", value: lead1 },
+          ]}
+          save={(d, w) => saveLeadTimesAction(d, w)}
+        />
       </div>
 
       <div className={styles.columns}>
@@ -223,6 +235,19 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
               </div>
             ))}
           </dl>
+          <div className={styles.closeButtons}>
+            <Button variant="outline" onClick={() => setClosing("day")}>
+              Close a day
+            </Button>
+            <Button variant="outline" onClick={() => setClosing("range")}>
+              Close a range
+            </Button>
+          </div>
+          <p className={styles.hint}>
+            Closed days are yours — holiday, family, a wedding you are
+            attending. Close a range to block more than one day in a single
+            step.
+          </p>
         </section>
       </div>
 
@@ -274,10 +299,25 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
               variant="outline"
               busy={busy}
               busyLabel="Saving"
-              onClick={() => void change(shown.kind !== "closed")}
+              onClick={() =>
+                void change(() =>
+                  setDayClosedAction(shown.date, shown.kind !== "closed"),
+                )
+              }
             >
               {shown.kind === "closed" ? "Open this day" : "Close this day"}
             </Button>
+            {run && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  void change(() => openRangeAction(run.from, run.to))
+                }
+              >
+                {`Open ${formatShortDate(run.from)} – ${formatShortDate(run.to)}`}
+              </Button>
+            )}
           </>
         )}
         {line && (
@@ -289,6 +329,12 @@ export function AvailabilityScreen({ a }: { a: Availability }) {
           Done
         </Button>
       </Overlay>
+      <CloseDialog
+        key={closing ?? "shut"}
+        mode={closing}
+        onClose={() => setClosing(null)}
+        a={a}
+      />
     </>
   );
 }

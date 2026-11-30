@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   adminDay,
+  checkCaps,
+  checkClose,
+  checkLeadTimes,
+  closedRun,
   closeWithOrdersLine,
   slotsLeftThisWeek,
   type AdminCalendarInput,
@@ -154,5 +158,86 @@ describe("§13 slots left this week; §9.11 close a day with orders", () => {
     expect(closeWithOrdersLine("Sat 12 Sep", 1)).toBe(
       "Sat 12 Sep has 1 cake booked — they stay booked; no new orders.",
     );
+  });
+});
+
+describe("§9.11 Change and Close a day / a range", () => {
+  it("HOW MANY: daily 1–20, weekly 1–100 and at least the daily", () => {
+    expect(checkCaps("2", "9")).toEqual({
+      ok: true,
+      value: { dailyCap: 2, weeklyCap: 9 },
+    });
+    expect(checkCaps("0", "101")).toEqual({
+      ok: false,
+      errors: {
+        daily: "1 to 20 cakes a day.",
+        weekly: "1 to 100 cakes a week.",
+      },
+    });
+    expect(checkCaps("5", "4").errors).toEqual({
+      weekly: "At least as many as in a day.",
+    });
+    expect(checkCaps("2.5", "").ok).toBe(false);
+  });
+
+  it("HOW SOON: 3–60 days, 1–26 weeks", () => {
+    expect(checkLeadTimes("5", "3")).toEqual({
+      ok: true,
+      value: { leadTimeDays: 5, bespokeLeadTimeWeeks: 3 },
+    });
+    expect(checkLeadTimes("2", "27").errors).toEqual({
+      days: "3 to 60 days.",
+      weeks: "1 to 26 weeks.",
+    });
+    expect(checkLeadTimes("60", "26").ok).toBe(true);
+  });
+
+  it("a range closes each of its days; from today up to the calendar's last day; a note up to 60", () => {
+    const today = "2026-11-02";
+    const last = "2027-11-30";
+    expect(
+      checkClose("2026-12-21", "2026-12-23", " holiday ", today, last),
+    ).toEqual({
+      ok: true,
+      value: {
+        days: ["2026-12-21", "2026-12-22", "2026-12-23"],
+        note: "holiday",
+      },
+    });
+    expect(checkClose("2026-11-02", "2026-11-02", "", today, last).ok).toBe(
+      true,
+    );
+    expect(
+      checkClose("2026-11-01", "2026-11-03", "", today, last).errors,
+    ).toEqual({
+      from: "Choose today or a later day.",
+    });
+    expect(
+      checkClose("2026-12-23", "2026-12-21", "", today, last).errors,
+    ).toEqual({
+      to: "Choose the first day or a later one.",
+    });
+    expect(
+      checkClose("", "2027-12-01", "x".repeat(61), today, last).errors,
+    ).toEqual({
+      from: "Choose a day.",
+      to: "Up to 12 months ahead.",
+      note: "Up to 60 characters.",
+    });
+  });
+
+  it("Open this range finds the closed days around a day", () => {
+    const closed = new Set([
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-28",
+    ]);
+    expect(closedRun("2026-12-22", closed)).toEqual({
+      from: "2026-12-21",
+      to: "2026-12-23",
+    });
+    expect(closedRun("2026-12-28", closed)).toBeNull();
+    expect(closedRun("2026-12-24", closed)).toBeNull();
   });
 });
