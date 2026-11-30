@@ -140,7 +140,8 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.2b | Cake videos | ✅ accepted 2026-11-27 | 31abd75 | |
 | 9.2c | Card video | ✅ accepted 2026-11-30 | 0ed553f | |
 | 9.3a | Availability: the calendar | ✅ accepted 2026-11-30 | dde122e | |
-| 9.3b | Availability: HOW MANY / HOW SOON, Close a day / a range | 🔍 waiting for Bohoka | | |
+| 9.3b | Availability: HOW MANY / HOW SOON, Close a day / a range | ✅ accepted 2026-11-30 | e71a0b0 | |
+| 9.4 | Content: FAQ, legal pages, page photos | 🔨 building | | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
 | 8.8 | Money | ☐ | | |
@@ -151,7 +152,7 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 |---|---|---|---|---|
 | 9.1 | Cakes and Add or edit a cake | ☐ | | |
 | 9.2 | Media pipeline and the card video | ✅ (9.2a–c) | | |
-| 9.3 | Availability | ☐ | | |
+| 9.3 | Availability | ✅ (9.3a–b) | | |
 | 9.4 | Content: FAQ, legal pages, page photos | ☐ | | |
 | 9.5 | Gallery admin | ☐ | | |
 | 9.6 | Google reviews | ☐ | | |
