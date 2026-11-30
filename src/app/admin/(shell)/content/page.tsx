@@ -15,7 +15,12 @@ export const instant = false;
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; deleted?: string }>;
+  searchParams: Promise<{
+    saved?: string;
+    deleted?: string;
+    page?: string;
+    same?: string;
+  }>;
 }) {
   await connection();
   await requireMember("owner");
@@ -32,11 +37,17 @@ export default async function Page({
       title: revisions[i]?.title ?? p.title,
       updated: revisions[i] ? updatedLabel(revisions[i].updatedOn) : null,
     }));
+    const saved = legal.find((p) => p.slug === q.page);
+    const same = legal.find((p) => p.slug === q.same);
     const notice = q.saved
       ? "Saved — it is on the FAQ page now."
       : q.deleted
         ? "Deleted — it is off the FAQ page."
-        : null;
+        : saved
+          ? `Saved — ${saved.title} now says “updated ${saved.updated}”.`
+          : same
+            ? `Nothing had changed — ${same.title} was not saved again.`
+            : null;
     return (
       <ContentScreen
         // Drawn fresh when a question changed, not when only the order did: a saved move keeps its focus.

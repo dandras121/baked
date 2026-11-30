@@ -1,6 +1,7 @@
 // Legal pages (§4.5): the editor's small format turned into sections, with placeholders filled from Settings (§11.8).
 //   "## Heading" starts a section (numbered on the page, not typed); "## Heading {#id}" fixes its anchor;
-//   a blank line separates paragraphs; "- " lines are a list; **bold**; [text](href).
+//   "### Subheading" inside a section; a blank line separates paragraphs; "- " lines are a list, "1. " lines a
+//   numbered list; **bold**; [text](href).
 import { questionSlug } from "./faq";
 import { renderTemplate, type Placeholder } from "./placeholders";
 
@@ -9,7 +10,9 @@ export type Inline =
   | { kind: "bold"; text: string }
   | { kind: "link"; text: string; href: string };
 export type Block =
-  { kind: "p"; inline: Inline[] } | { kind: "ul"; items: Inline[][] };
+  | { kind: "p"; inline: Inline[] }
+  | { kind: "h3"; id: string; inline: Inline[] }
+  | { kind: "ul" | "ol"; items: Inline[][] };
 export type LegalSection = {
   id: string;
   number: number;
@@ -64,19 +67,42 @@ export function parseLegal(body: string): LegalSection[] {
     while (used.has(id)) id += "-2";
     used.add(id);
     const blocks: Block[] = [];
-    for (const para of rest.join("\n").split(/\n\s*\n/)) {
-      const lines = para.split("\n").filter((l) => l.trim() !== "");
-      if (lines.length === 0) continue;
-      const text = lines.filter((l) => !l.startsWith("- "));
-      const items = lines.filter((l) => l.startsWith("- "));
+    let text: string[] = [];
+    // A blank line ends a list: the next list item starts a new list.
+    let gap = false;
+    const flushText = () => {
       if (text.length)
         blocks.push({ kind: "p", inline: parseInline(text.join(" ")) });
-      if (items.length)
-        blocks.push({
-          kind: "ul",
-          items: items.map((l) => parseInline(l.slice(2))),
-        });
+      text = [];
+    };
+    for (const raw of rest) {
+      const line = raw.trim();
+      const listKind = line.startsWith("- ")
+        ? "ul"
+        : /^\d+\.\s/.test(line)
+          ? "ol"
+          : null;
+      if (!line || line.startsWith("### ") || listKind) flushText();
+      if (!line) {
+        gap = true;
+        continue;
+      }
+      if (line.startsWith("### ")) {
+        const sub = line.slice(4).trim();
+        let subId = questionSlug(sub);
+        while (used.has(subId)) subId += "-2";
+        used.add(subId);
+        blocks.push({ kind: "h3", id: subId, inline: parseInline(sub) });
+      } else if (listKind) {
+        const item = parseInline(line.replace(/^(- |\d+\.\s+)/, ""));
+        const last = blocks.at(-1);
+        if (last && last.kind === listKind && !gap)
+          last.items.push(item);
+        else blocks.push({ kind: listKind, items: [item] });
+      } else text.push(line);
+      gap = false;
     }
+    flushText();
     sections.push({ id, number: sections.length + 1, heading, blocks });
   }
   return sections;

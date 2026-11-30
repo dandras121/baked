@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { cacheTag } from "next/cache";
 import { LEGAL_SEED, type LegalSlug } from "@/lib/legal-seed";
 import { londonDate } from "@/lib/london-time";
@@ -40,6 +40,15 @@ export async function readLegalRevision(
         updatedOn: String(row.updatedOn),
       }
     : null;
+}
+
+/** How many revisions a page has (all kept, §9.12). */
+export async function legalRevisionCount(db: Db, slug: LegalSlug) {
+  const [r] = await db
+    .select({ n: count() })
+    .from(legalRevisions)
+    .where(eq(legalRevisions.slug, slug));
+  return Number(r?.n ?? 0);
 }
 
 /** Saving a page: a new revision dated today in London; earlier revisions are never changed (§9.12). */

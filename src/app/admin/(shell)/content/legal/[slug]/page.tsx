@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import styles from "@/components/admin/admin-pages.module.css";
+import { LegalFormScreen } from "@/components/admin/content/legal-form";
+import { connect, databaseUrl } from "@/db/client";
+import { legalRevisionCount, readLegalRevision } from "@/db/legal-repo";
 import { requireMember } from "@/lib/admin/session";
+import { updatedLabel } from "@/lib/legal";
 import { LEGAL_SEED } from "@/lib/legal-seed";
 
 export const metadata: Metadata = { title: "Page copy" };
 export const instant = false;
 
-// The legal page editor (§9.12) comes with slice 9.4b; until then its place says so.
+/** When this page was asked for: the form's key, so every visit starts from the saved text. */
+const visitStamp = () => Date.now();
+
+// A legal page's editor (§9.12) — Owner only.
 export default async function Page({
   params,
 }: {
@@ -19,12 +24,28 @@ export default async function Page({
   await requireMember("owner");
   const { slug } = await params;
   const page = LEGAL_SEED.find((p) => p.slug === slug);
-  if (!page) notFound();
-  return (
-    <>
-      <Link href="/admin/content">‹ Back to content</Link>
-      <h1 className={styles.title}>{page.title}</h1>
-      <p className={styles.soon}>This editor is built in slice 9.4b.</p>
-    </>
-  );
+  if (!page || !databaseUrl()) notFound();
+  const visit = visitStamp();
+  const { db, close } = connect();
+  try {
+    const [now, revisions] = await Promise.all([
+      readLegalRevision(db, page.slug),
+      legalRevisionCount(db, page.slug),
+    ]);
+    return (
+      <LegalFormScreen
+        key={`${slug}-${visit}`}
+        slug={page.slug}
+        title={now?.title ?? page.title}
+        updated={now ? updatedLabel(now.updatedOn) : null}
+        revisions={revisions}
+        initial={{
+          intro: now?.intro ?? page.intro,
+          body: now?.body ?? page.body,
+        }}
+      />
+    );
+  } finally {
+    await close();
+  }
 }

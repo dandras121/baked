@@ -77,3 +77,20 @@ describe("legal pages (§4.5, §11.8)", () => {
     expect(updatedLabel("2026-08-24")).toBe("24 August 2026");
   });
 });
+
+describe("§9.12 two heading levels and numbered lists", () => {
+  it("### is a subheading inside its section; 1. lines are a numbered list; a blank line ends a list", () => {
+    const [s] = parseLegal(
+      "## Paying\nYou pay online.\n### By card\n1. Choose a card\n2. Pay\n\n1. Another list\n- a bullet",
+    );
+    expect(s.blocks.map((b) => b.kind)).toEqual(["p", "h3", "ol", "ol", "ul"]);
+    expect(s.blocks[1]).toMatchObject({ kind: "h3", id: "by-card" });
+    expect(s.blocks[2]).toMatchObject({
+      kind: "ol",
+      items: [
+        [{ kind: "text", text: "Choose a card" }],
+        [{ kind: "text", text: "Pay" }],
+      ],
+    });
+  });
+});

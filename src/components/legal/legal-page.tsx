@@ -29,16 +29,25 @@ export function renderInline(parts: Inline[]): ReactNode[] {
 }
 
 function renderBlock(b: Block, i: number) {
-  return b.kind === "p" ? (
-    <p key={i} className={styles.paragraph}>
-      {renderInline(b.inline)}
-    </p>
-  ) : (
-    <ul key={i} className={styles.list}>
+  if (b.kind === "p")
+    return (
+      <p key={i} className={styles.paragraph}>
+        {renderInline(b.inline)}
+      </p>
+    );
+  if (b.kind === "h3")
+    return (
+      <h3 key={i} id={b.id} className={styles.subheading}>
+        {renderInline(b.inline)}
+      </h3>
+    );
+  const List = b.kind;
+  return (
+    <List key={i} className={styles.list}>
       {b.items.map((item, j) => (
         <li key={j}>{renderInline(item)}</li>
       ))}
-    </ul>
+    </List>
   );
 }
 

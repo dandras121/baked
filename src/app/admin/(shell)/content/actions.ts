@@ -4,6 +4,17 @@ import { revalidatePath, updateTag } from "next/cache";
 import { deleteFaq, reorderFaq, saveFaq } from "@/db/admin-faq-repo";
 import { connect } from "@/db/client";
 import { FAQ_TAG } from "@/db/faq-repo";
+import {
+  LEGAL_TAG,
+  readLegalRevision,
+  saveLegalRevision,
+} from "@/db/legal-repo";
+import {
+  checkLegal,
+  type LegalErrors,
+  type LegalForm,
+} from "@/lib/admin/legal-form";
+import { LEGAL_SEED } from "@/lib/legal-seed";
 import { checkFaq, type FaqErrors, type FaqForm } from "@/lib/admin/faq-form";
 import { memberForSave } from "@/lib/admin/session";
 import { FAQ_CATEGORIES, type FaqCategory } from "@/lib/faq";
@@ -85,6 +96,49 @@ export async function reorderFaqAction(
     return { kind: "saved" };
   } catch (e) {
     console.error("reorder faq", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+export type SaveLegalOutcome =
+  | { kind: "saved" | "unchanged" }
+  | { kind: "invalid"; errors: LegalErrors }
+  | { kind: "signed-out" | "failed" };
+
+/**
+ * A legal page · Save (§9.12, Owner): a new revision dated today (London); earlier ones are never changed. Saving the
+ * same words again makes no revision.
+ */
+export async function saveLegalAction(
+  slug: string,
+  f: LegalForm,
+): Promise<SaveLegalOutcome> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  const page = LEGAL_SEED.find((p) => p.slug === slug);
+  if (!page) return { kind: "failed" };
+  const r = checkLegal({
+    intro: String(f?.intro ?? ""),
+    body: String(f?.body ?? ""),
+  });
+  if (!r.ok) return { kind: "invalid", errors: r.errors };
+  const { db, close } = connect();
+  try {
+    const now = await readLegalRevision(db, page.slug);
+    if (now && now.intro === r.value.intro && now.body === r.value.body)
+      return { kind: "unchanged" };
+    await saveLegalRevision(db, {
+      slug: page.slug,
+      title: now?.title ?? page.title,
+      ...r.value,
+    });
+    updateTag(LEGAL_TAG);
+    revalidatePath(`/${page.slug}`);
+    revalidatePath("/admin/content");
+    return { kind: "saved" };
+  } catch (e) {
+    console.error("save legal", e);
     return { kind: "failed" };
   } finally {
     await close();

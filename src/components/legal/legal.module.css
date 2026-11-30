@@ -116,6 +116,15 @@
   scroll-margin-top: var(--header-height-compact);
 }
 
+/* A subheading Linda adds inside a section (§9.12 two heading levels; not drawn): the body type in ink, semibold. */
+.subheading {
+  margin: 12px 0 0;
+  color: var(--colour-ink);
+  font: var(--type-answer-phone);
+  font-weight: 600;
+  scroll-margin-top: var(--header-height-compact);
+}
+
 .paragraph,
 .list {
   margin: 6px 0 0;
@@ -215,6 +224,13 @@
   .list {
     margin-top: calc(10px * var(--type-scale));
     font: var(--type-legal-body);
+  }
+
+  .subheading {
+    margin-top: calc(16px * var(--type-scale));
+    font: var(--type-legal-body);
+    font-weight: 600;
+    scroll-margin-top: var(--header-height);
   }
 
   .questions {

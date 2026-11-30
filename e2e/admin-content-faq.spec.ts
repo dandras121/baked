@@ -88,7 +88,7 @@ test("Add a question with a business detail and a link; it is on the FAQ page; e
   await page.getByRole("button", { name: "Add the link" }).click();
   await expect(
     page.getByText(
-      "A page of the site (/delivery), or an https://, mailto: or tel: link.",
+      "A page of the site (/delivery), a place on the page (#cookies), or an https://, mailto: or tel: link.",
     ),
   ).toBeVisible();
   await page.getByLabel("Link to").fill("/delivery-and-collection");

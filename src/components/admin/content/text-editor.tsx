@@ -1,6 +1,6 @@
 "use client";
 
-import { mergeAttributes, Node } from "@tiptap/core";
+import { Extension, mergeAttributes, Node } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useId, useState } from "react";
@@ -50,6 +50,26 @@ const Chip = Node.create({
   },
 });
 
+/** A section heading's fixed anchor (“## Cookies {#cookies}”): kept while Linda edits its words. */
+const Anchor = Extension.create({
+  name: "headingAnchor",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["heading"],
+        attributes: {
+          anchor: {
+            default: null,
+            parseHTML: (el) => el.getAttribute("data-anchor"),
+            renderHTML: (a) => (a.anchor ? { "data-anchor": a.anchor } : {}),
+            keepOnSplit: false,
+          },
+        },
+      },
+    ];
+  },
+});
+
 /**
  * The admin text editor (§9.12, §11.8): plain text with links and business details as chips; pasted text keeps only
  * that (anything else is dropped). The value is the stored small format (rich-text.ts).
@@ -62,7 +82,13 @@ export function TextEditor({
   max,
   error,
   hint,
+  legal = false,
+  short = false,
 }: {
+  /** A field of a sentence or two (a legal page's introduction). */
+  short?: boolean;
+  /** A legal page: also headings (two levels), bold and lists. */
+  legal?: boolean;
   id: string;
   label: string;
   value: string;
@@ -80,16 +106,20 @@ export function TextEditor({
     extensions: [
       StarterKit.configure({
         blockquote: false,
-        bold: false,
-        bulletList: false,
         code: false,
         codeBlock: false,
-        heading: false,
         horizontalRule: false,
         italic: false,
-        listItem: false,
-        listKeymap: false,
-        orderedList: false,
+        ...(legal
+          ? { heading: { levels: [2, 3] } }
+          : {
+              bold: false,
+              bulletList: false,
+              heading: false,
+              listItem: false,
+              listKeymap: false,
+              orderedList: false,
+            }),
         strike: false,
         underline: false,
         hardBreak: false,
@@ -102,12 +132,13 @@ export function TextEditor({
         },
       }),
       Chip,
+      ...(legal ? [Anchor] : []),
     ],
     content: toDoc(value),
     editorProps: {
       attributes: {
         id,
-        class: `${form.input} ${styles.editable}`,
+        class: `${form.input} ${styles.editable}${short ? ` ${styles.short}` : ""}`,
         role: "textbox",
         "aria-multiline": "true",
         "aria-labelledby": `${uid}-label`,
@@ -120,6 +151,11 @@ export function TextEditor({
     editor,
     selector: (c) => ({
       link: c.editor?.isActive("link") ?? false,
+      h2: c.editor?.isActive("heading", { level: 2 }) ?? false,
+      h3: c.editor?.isActive("heading", { level: 3 }) ?? false,
+      bold: c.editor?.isActive("bold") ?? false,
+      ul: c.editor?.isActive("bulletList") ?? false,
+      ol: c.editor?.isActive("orderedList") ?? false,
       empty: c.editor?.state.selection.empty ?? true,
     }),
   });
@@ -134,7 +170,7 @@ export function TextEditor({
   const applyLink = () => {
     if (!safeHref(href)) {
       setHrefError(
-        "A page of the site (/delivery), or an https://, mailto: or tel: link.",
+        "A page of the site (/delivery), a place on the page (#cookies), or an https://, mailto: or tel: link.",
       );
       return;
     }
@@ -152,7 +188,52 @@ export function TextEditor({
       <span id={`${uid}-label`} className={form.label}>
         {label}
       </span>
-      <div className={styles.toolbar}>
+      <div
+        className={styles.toolbar}
+        role="toolbar"
+        aria-label={`${label}: format`}
+      >
+        {legal &&
+          (
+            [
+              [
+                "h2",
+                "Heading",
+                () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+              ],
+              [
+                "h3",
+                "Subheading",
+                () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
+              ],
+              [
+                "bold",
+                "Bold",
+                () => editor?.chain().focus().toggleBold().run(),
+              ],
+              [
+                "ul",
+                "List",
+                () => editor?.chain().focus().toggleBulletList().run(),
+              ],
+              [
+                "ol",
+                "Numbered list",
+                () => editor?.chain().focus().toggleOrderedList().run(),
+              ],
+            ] as const
+          ).map(([k, words, run]) => (
+            <button
+              key={k}
+              type="button"
+              className={styles.tool}
+              aria-pressed={state?.[k] ?? false}
+              disabled={!editor}
+              onClick={run}
+            >
+              {words}
+            </button>
+          ))}
         <button
           type="button"
           className={styles.tool}

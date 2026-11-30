@@ -5,6 +5,7 @@ import { LEGAL_SEED } from "@/lib/legal-seed";
 import { connect } from "./client";
 import {
   ensureLegalPages,
+  legalRevisionCount,
   readLegalRevision,
   saveLegalRevision,
 } from "./legal-repo";
@@ -29,6 +30,7 @@ describe.skipIf(!url)(
 
     it("saving is a new revision dated in London; the earlier one is kept unchanged for orders", async () => {
       const before = (await readLegalRevision(conn!.db, "terms"))!;
+      const kept = await legalRevisionCount(conn!.db, "terms");
       const id = await saveLegalRevision(
         conn!.db,
         {
@@ -48,6 +50,7 @@ describe.skipIf(!url)(
         .from(legalRevisions)
         .where(eq(legalRevisions.id, before.id));
       expect(old.intro).toBe(before.intro);
+      expect(await legalRevisionCount(conn!.db, "terms")).toBe(kept + 1);
     });
   },
 );

@@ -33,8 +33,9 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   p: { marginBottom: 6, color: C.body },
+  subheading: { fontFamily: "Helvetica-Bold", color: C.ink, marginTop: 4, marginBottom: 4 },
   li: { flexDirection: "row", marginBottom: 3, color: C.body },
-  bullet: { width: 12 },
+  bullet: { width: 16 },
   bold: { fontFamily: "Helvetica-Bold", color: C.ink },
   link: { color: C.accent },
 });
@@ -84,11 +85,17 @@ export async function legalPdf(r: {
                 <Text key={i} style={s.p}>
                   <Inlines parts={b.inline} />
                 </Text>
+              ) : b.kind === "h3" ? (
+                <Text key={i} style={s.subheading}>
+                  <Inlines parts={b.inline} />
+                </Text>
               ) : (
                 <View key={i}>
                   {b.items.map((item, j) => (
                     <View key={j} style={s.li}>
-                      <Text style={s.bullet}>•</Text>
+                      <Text style={s.bullet}>
+                        {b.kind === "ol" ? `${j + 1}.` : "•"}
+                      </Text>
                       <Text style={{ flex: 1 }}>
                         <Inlines parts={item} />
                       </Text>
