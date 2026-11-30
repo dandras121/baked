@@ -1,6 +1,8 @@
+import { renderInline } from "@/components/legal/legal-page";
 import { ButtonLink } from "@/components/ui/button";
 import { DropDownGroup, DropDownRow } from "@/components/ui/drop-down";
 import type { FaqGroup } from "@/lib/faq";
+import { parseInline } from "@/lib/legal";
 import styles from "./faq.module.css";
 
 /**
@@ -46,7 +48,7 @@ export function FaqPage({
                   id={item.slug}
                   question={item.question}
                 >
-                  {item.answer}
+                  {renderInline(parseInline(item.answer))}
                 </DropDownRow>
               ))}
             </section>

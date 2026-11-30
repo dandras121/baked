@@ -4,7 +4,8 @@ import { CookieSettingsLink } from "./cookie-settings-link";
 import { OnThisPage } from "./on-this-page";
 import styles from "./legal.module.css";
 
-function renderInline(parts: Inline[]): ReactNode[] {
+/** Text with **bold** and links (legal pages, FAQ answers §9.12); links in the accent colour, underlined. */
+export function renderInline(parts: Inline[]): ReactNode[] {
   return parts.map((p, i) => {
     if (p.kind === "bold") return <strong key={i}>{p.text}</strong>;
     if (p.kind === "text") return p.text;

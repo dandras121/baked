@@ -1,0 +1,363 @@
+/*
+ * Content (§9.12). Desktop 942:8671: the title, “17 questions · 8 policy pages”, Add a question (180 × 42) top right,
+ * section labels in caps, white rows 48 high with Edit (90 × 34). Phone 1253:9555: Add a question full width, rows as
+ * cards with Edit under the name.
+ */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.add {
+  display: inline-flex;
+  flex: 1 0 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  background: var(--colour-ink);
+  color: var(--colour-paper);
+  font: var(--type-button);
+  text-decoration: none;
+}
+
+.add:hover {
+  background: var(--colour-plum);
+}
+
+.saved {
+  margin: 14px 0 0;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.alert {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--colour-error-border);
+  border-radius: 10px;
+  background: var(--colour-error-wash);
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.section {
+  margin: 22px 0 8px;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.category {
+  margin: 14px 0 6px;
+  color: var(--colour-body);
+  font: var(--type-admin-cell);
+  font-weight: 600;
+}
+
+.rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-areas:
+    "handle name"
+    "handle meta"
+    "edit edit";
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  padding: 10px 10px 12px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.row.noHandle,
+.row:not(:has(.handle)) {
+  grid-template-areas:
+    "name"
+    "meta"
+    "edit";
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 12px;
+}
+
+.handle {
+  display: inline-flex;
+  grid-area: handle;
+  width: 32px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--colour-meta);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle svg {
+  fill: currentcolor;
+}
+
+.name {
+  grid-area: name;
+  color: var(--colour-ink);
+  font: var(--type-admin-cell);
+  font-weight: 500;
+}
+
+.meta {
+  grid-area: meta;
+  color: var(--colour-meta);
+  font: var(--type-small);
+}
+
+.edit {
+  position: relative;
+  display: inline-flex;
+  grid-area: edit;
+  min-height: 44px;
+  margin-top: 10px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--colour-ink);
+  border-radius: 100px;
+  background: var(--colour-surface);
+  color: var(--colour-ink);
+  font: var(--type-button);
+  text-decoration: none;
+}
+
+.edit:hover {
+  background: var(--colour-selected-wash);
+}
+
+.handle:focus-visible,
+.edit:focus-visible,
+.add:focus-visible,
+.back:focus-visible,
+.tool:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Add a question · Edit */
+.form {
+  display: grid;
+  max-width: 720px;
+  gap: 14px;
+}
+
+.back {
+  display: inline-flex;
+  min-height: 44px;
+  margin: -10px 0 -10px;
+  align-items: center;
+  justify-self: start;
+  color: var(--colour-accent);
+  font: var(--type-small);
+  text-decoration: none;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 18px 16px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.hint {
+  color: var(--colour-meta);
+  font: var(--type-small);
+}
+
+.error {
+  margin: 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.selectField {
+  appearance: auto;
+}
+
+.delete {
+  justify-self: start;
+  color: var(--colour-error);
+}
+
+.dialogBody {
+  display: grid;
+  gap: 10px;
+}
+
+/* The answer editor */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tool {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--colour-line-pill);
+  border-radius: 100px;
+  background: var(--colour-surface);
+  color: var(--colour-ink);
+  font: var(--type-small);
+  cursor: pointer;
+}
+
+.tool[aria-pressed="true"] {
+  border-color: var(--colour-ink);
+  background: var(--colour-selected-wash);
+}
+
+.tool:disabled {
+  color: var(--colour-meta);
+  cursor: default;
+}
+
+.insert {
+  display: inline-flex;
+}
+
+.select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--colour-line-pill);
+  border-radius: 100px;
+  background: var(--colour-surface);
+  color: var(--colour-ink);
+  font: var(--type-small);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.linkRow {
+  display: grid;
+  gap: 6px;
+}
+
+.linkButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.editable {
+  height: auto;
+  min-height: 140px;
+  padding: 12px 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.editable p {
+  margin: 0 0 10px;
+}
+
+.editable p:last-child {
+  margin-bottom: 0;
+}
+
+.editable a {
+  color: var(--colour-accent);
+  text-decoration: underline;
+}
+
+.invalid .editable {
+  border-color: var(--colour-error);
+}
+
+/* A business detail: a chip that cannot be edited (§11.8). */
+.chip {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--colour-calm-border);
+  border-radius: 100px;
+  background: var(--colour-calm-wash);
+  color: var(--colour-display);
+  font: var(--type-small);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+:global(.ProseMirror-selectednode).chip {
+  outline: 2px solid var(--colour-focus-ring);
+}
+
+@media (min-width: 1024px) {
+  .title {
+    font: var(--type-admin-title);
+  }
+
+  .add {
+    flex: 0 0 auto;
+    min-width: 180px;
+    min-height: 42px;
+    padding: 0 24px;
+  }
+
+  .row {
+    grid-template-areas: "handle name meta edit";
+    grid-template-columns: auto minmax(0, 1fr) 260px 90px;
+    min-height: 48px;
+    padding: 6px 19px 6px 8px;
+  }
+
+  .row.noHandle,
+  .row:not(:has(.handle)) {
+    grid-template-areas: "name meta edit";
+    grid-template-columns: minmax(0, 1fr) 260px 90px;
+    padding-left: 19px;
+  }
+
+  .edit {
+    min-height: 34px;
+    margin: 0;
+  }
+
+  /* A 44 px hit area around the 34 px button. */
+  .edit::before {
+    position: absolute;
+    inset: -5px 0;
+    content: "";
+  }
+
+  .card {
+    padding: 22px 24px;
+  }
+}

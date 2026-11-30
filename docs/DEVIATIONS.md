@@ -179,3 +179,6 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.3b | 942:8572 greyed days (45 % opacity) | The meta colour at full opacity: the faded numbers were 1.8 : 1, and they are buttons (§10.13 contrast wins) |
 | 9.3b | 942:8582 label on a booked day (meta grey) | The body colour: meta grey on the lilac wash is 4.1 : 1 |
 | 9.3b | 948:8997 phone Close a day / Close a range | Inside the legend card under the calendar (as on desktop), not loose under the calendar |
+| 9.4 | CLAUDE.md §4.4 one slice | 9.4 split into 9.4a (Content screen, FAQ), 9.4b (legal pages), 9.4c (page photos) |
+| 9.4a | 942:8671 header | “… · 4 hero slides” and the hero row left out (the hero editor is not built at launch, Decided 2026-10-17); “· 14 page photos” and the photo strip come with 9.4c |
+| 9.4a | 942:8671 FAQ rows (48 high, category column) | Rows grouped under category headings (§9.12 Proposal) with a 44 px ⠿ handle, so about 56 high; the category column is the heading instead |
