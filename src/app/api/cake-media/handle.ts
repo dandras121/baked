@@ -10,16 +10,21 @@ import {
   type AdminMedia,
 } from "@/db/cake-media-repo";
 import { setCardVideo } from "@/db/card-video-repo";
+import { setPagePhoto } from "@/db/page-photo-repo";
+import { isPageSlot, type PagePhoto } from "@/lib/page-photos";
 import { connect } from "@/db/client";
 import type { CardVideo } from "@/lib/home-content";
 import { CAKE_PHOTO, PHOTO_WORDS } from "@/lib/uploads/cake-photo";
 import { CAKE_VIDEO, VIDEO_WORDS } from "@/lib/uploads/cake-video";
 import { CARD_VIDEO, CARD_VIDEO_WORDS } from "@/lib/uploads/video-rules";
 
-/** card: the card video (one per cake, converted before the answer; the old one stays until then). */
-export type MediaKind = "photo" | "video" | "cover" | "card";
+/**
+ * card: the card video (one per cake, converted before the answer; the old one stays until then). page: a page photo
+ * (§9.12), its slot instead of a cake.
+ */
+export type MediaKind = "photo" | "video" | "cover" | "card" | "page";
 export const kindOf = (v: unknown): MediaKind =>
-  v === "video" || v === "cover" || v === "card" ? v : "photo";
+  v === "video" || v === "cover" || v === "card" || v === "page" ? v : "photo";
 export const isVideo = (k: MediaKind) => k === "video" || k === "card";
 export const maxBytes = (k: MediaKind) =>
   k === "video"
@@ -42,13 +47,26 @@ type Db = ReturnType<typeof connect>["db"];
 
 export async function handleMedia(
   db: Db,
-  input: { cakeId: number; kind: MediaKind; mediaId?: number; data: Buffer },
+  input: {
+    cakeId: number;
+    kind: MediaKind;
+    mediaId?: number;
+    slot?: string;
+    data: Buffer;
+  },
 ): Promise<{
   media?: AdminMedia;
   poster?: string;
   card?: CardVideo;
+  page?: PagePhoto;
   words?: string;
 }> {
+  if (input.kind === "page") {
+    if (!isPageSlot(input.slot))
+      return { words: "Nothing was changed — please try again." };
+    const r = await setPagePhoto(db, input.slot, input.data);
+    return r.ok ? { page: r.photo } : { words: r.words };
+  }
   if (input.kind === "card") {
     const r = await setCardVideo(db, input.cakeId, input.data);
     return r.ok ? { card: r.video } : { words: r.words };

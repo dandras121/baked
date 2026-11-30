@@ -15,6 +15,8 @@ import {
   type LegalForm,
 } from "@/lib/admin/legal-form";
 import { LEGAL_SEED } from "@/lib/legal-seed";
+import { isPageSlot, PAGE_PHOTO_SLOTS } from "@/lib/page-photos";
+import { PAGE_PHOTOS_TAG, updatePagePhoto } from "@/db/page-photo-repo";
 import { checkFaq, type FaqErrors, type FaqForm } from "@/lib/admin/faq-form";
 import { memberForSave } from "@/lib/admin/session";
 import { FAQ_CATEGORIES, type FaqCategory } from "@/lib/faq";
@@ -139,6 +141,50 @@ export async function saveLegalAction(
     return { kind: "saved" };
   } catch (e) {
     console.error("save legal", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+/** The pages that show a page photo follow at once (§9.12). */
+function revalidatePagePhotos() {
+  updateTag(PAGE_PHOTOS_TAG);
+  for (const p of new Set(PAGE_PHOTO_SLOTS.map((s) => s.page)))
+    revalidatePath(p);
+  revalidatePath("/admin/content");
+}
+
+/** After Replace (the upload route stored it): the site shows it from now. */
+export async function pagePhotoChangedAction(): Promise<{
+  kind: "saved" | "signed-out";
+}> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  revalidatePagePhotos();
+  return { kind: "saved" };
+}
+
+/** A page photo's focal point or alt text (§9.12, Owner), saved at once. */
+export async function updatePagePhotoAction(
+  slot: string,
+  patch: { alt?: string; focalX?: number; focalY?: number },
+): Promise<{ kind: "saved" | "gone" | "signed-out" | "failed" }> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  if (!isPageSlot(slot)) return { kind: "failed" };
+  const { db, close } = connect();
+  try {
+    if (
+      !(await updatePagePhoto(db, slot, {
+        alt: typeof patch?.alt === "string" ? patch.alt : undefined,
+        focalX: Number(patch?.focalX),
+        focalY: Number(patch?.focalY),
+      }))
+    )
+      return { kind: "gone" };
+    revalidatePagePhotos();
+    return { kind: "saved" };
+  } catch (e) {
+    console.error("page photo", e);
     return { kind: "failed" };
   } finally {
     await close();

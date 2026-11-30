@@ -35,7 +35,7 @@ test("the Content screen: FAQ by heading, the 8 policy pages", async ({
     page.getByRole("heading", { level: 1, name: "Content" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/^\d+ questions? · 8 policy pages$/),
+    page.getByText(/^\d+ questions? · 8 policy pages · 2 page photos$/),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ordering" })).toBeVisible();
   await expect(

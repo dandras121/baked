@@ -9,16 +9,27 @@ import { NextResponse } from "next/server";
 import { connect, databaseUrl } from "@/db/client";
 import { memberForSave } from "@/lib/admin/session";
 import { blobConnected } from "@/lib/storage";
+import { isPageSlot } from "@/lib/page-photos";
 import {
   handleMedia,
   isVideo,
   kindOf,
+  type MediaKind,
   maxBytes,
   tooBig,
   TYPES,
 } from "../handle";
 
 const INCOMING = "incoming/cakes/";
+/** Where an upload may land: incoming/cakes/{cakeId}/, or incoming/pages/{slot}/ for a page photo. "\0" never matches. */
+const incomingFor = (kind: MediaKind, cakeId: number, slot: unknown) =>
+  kind === "page"
+    ? isPageSlot(slot)
+      ? `incoming/pages/${slot}/`
+      : "\0"
+    : Number.isInteger(cakeId)
+      ? `${INCOMING}${cakeId}/`
+      : "\0";
 /** A video is converted after the answer, within this function's time (§9.13). */
 export const maxDuration = 300;
 const NO_STORE = {
@@ -51,8 +62,7 @@ export async function POST(req: Request) {
       const cakeId = Number(body.cakeId);
       const pathname = body.finish;
       if (
-        !Number.isInteger(cakeId) ||
-        !pathname.startsWith(`${INCOMING}${cakeId}/`)
+        !pathname.startsWith(incomingFor(kindOf(body.kind), cakeId, body.slot))
       )
         return answer({ words: "Nothing was added — please try again." }, 400);
       // Read the original whole first, then delete it (deleting first can leave its download unreadable).
@@ -74,19 +84,16 @@ export async function POST(req: Request) {
         cakeId,
         kind,
         mediaId: Number(body.mediaId),
+        slot: String(body.slot ?? ""),
         data,
       });
       return answer(r, r.words ? 400 : 200);
     }
     const allowed = (pathname: string, payload: string | null) => {
       const p = JSON.parse(payload ?? "{}");
-      const cakeId = Number(p.cakeId);
-      if (
-        !Number.isInteger(cakeId) ||
-        !pathname.startsWith(`${INCOMING}${cakeId}/`)
-      )
-        throw new Error("not allowed");
       const kind = kindOf(p.kind);
+      if (!pathname.startsWith(incomingFor(kind, Number(p.cakeId), p.slot)))
+        throw new Error("not allowed");
       return {
         allowedContentTypes: isVideo(kind) ? TYPES.video : TYPES.photo,
         maximumSizeInBytes: maxBytes(kind),

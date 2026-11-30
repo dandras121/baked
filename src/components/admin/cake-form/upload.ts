@@ -1,6 +1,7 @@
 // Sending one file of Edit a cake to the store (§9.13): the photos, the videos, a video's cover and the card video.
 import type { AdminMedia } from "@/db/cake-media-repo";
 import type { CardVideo } from "@/lib/home-content";
+import type { PagePhoto } from "@/lib/page-photos";
 import type { BlobMode } from "@/lib/storage";
 import { videoType } from "@/lib/uploads/video-rules";
 
@@ -8,9 +9,10 @@ export type Answer = {
   media?: AdminMedia;
   poster?: string;
   card?: CardVideo;
+  page?: PagePhoto;
   words?: string;
 };
-type Kind = "photo" | "video" | "cover" | "card";
+type Kind = "photo" | "video" | "cover" | "card" | "page";
 const isVideo = (k: Kind) => k === "video" || k === "card";
 
 /** A video's length and size from the browser's own reading of it; null when it cannot read it (the server checks). */
@@ -42,7 +44,8 @@ export const videoLength = async (file: File) =>
 
 /**
  * One file to the store: straight to the Blob store when one is connected (a photo 15 MB, a video 500 MB), else
- * through the site. kind: a photo, a video, a new cover for the video mediaId, or the card video.
+ * through the site. kind: a photo, a video, a new cover for the video mediaId, the card video, or a page photo for
+ * `slot` (cakeId 0).
  */
 export async function upload(
   file: File,
@@ -50,6 +53,7 @@ export async function upload(
   direct: BlobMode,
   kind: Kind = "photo",
   mediaId?: number,
+  slot?: string,
 ): Promise<Answer> {
   const what = isVideo(kind) ? "video" : "photo";
   try {
@@ -67,12 +71,12 @@ export async function upload(
               ? "image/png"
               : "image/jpeg");
       const stored = await (direct === "token" ? up : uploadPresigned)(
-        `incoming/cakes/${cakeId}/${crypto.randomUUID()}-${safe}`,
+        `${kind === "page" ? `incoming/pages/${slot}` : `incoming/cakes/${cakeId}`}/${crypto.randomUUID()}-${safe}`,
         file,
         {
           access: "private",
           handleUploadUrl: "/api/cake-media/blob",
-          clientPayload: JSON.stringify({ cakeId, kind }),
+          clientPayload: JSON.stringify({ cakeId, kind, slot }),
           contentType: type,
           multipart: isVideo(kind) && file.size > 50 * 1024 * 1024,
         },
@@ -85,6 +89,7 @@ export async function upload(
           cakeId,
           kind,
           mediaId,
+          slot,
         }),
       });
       return await r.json();
@@ -94,6 +99,7 @@ export async function upload(
     body.set("cakeId", String(cakeId));
     body.set("kind", kind);
     if (mediaId) body.set("mediaId", String(mediaId));
+    if (slot) body.set("slot", slot);
     const r = await fetch("/api/cake-media", { method: "POST", body });
     return await r.json().catch(() => ({
       words: `That ${what} did not go through — nothing was added. Try a smaller one.`,

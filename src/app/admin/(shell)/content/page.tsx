@@ -7,6 +7,9 @@ import { readLegalRevision } from "@/db/legal-repo";
 import { requireMember } from "@/lib/admin/session";
 import { updatedLabel } from "@/lib/legal";
 import { LEGAL_SEED } from "@/lib/legal-seed";
+import { PAGE_PHOTO_SLOTS } from "@/lib/page-photos";
+import { blobMode } from "@/lib/storage";
+import { readPagePhotos } from "@/db/page-photo-repo";
 
 export const metadata: Metadata = { title: "Content" };
 export const instant = false;
@@ -28,10 +31,17 @@ export default async function Page({
   const q = await searchParams;
   const { db, close } = connect();
   try {
-    const [faq, revisions] = await Promise.all([
+    const [faq, revisions, pagePhotos] = await Promise.all([
       adminFaqList(db),
       Promise.all(LEGAL_SEED.map((p) => readLegalRevision(db, p.slug))),
+      readPagePhotos(db),
     ]);
+    const photos = PAGE_PHOTO_SLOTS.map((p) => ({
+      slot: p.slot,
+      label: p.label,
+      aspect: p.aspect,
+      photo: pagePhotos[p.slot] ?? null,
+    }));
     const legal = LEGAL_SEED.map((p, i) => ({
       slug: p.slug,
       title: revisions[i]?.title ?? p.title,
@@ -56,6 +66,8 @@ export default async function Page({
         )}
         faq={faq}
         legal={legal}
+        photos={photos}
+        direct={blobMode()}
         notice={notice}
       />
     );

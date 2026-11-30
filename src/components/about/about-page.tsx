@@ -1,4 +1,5 @@
 import { AboutCards, type AboutCard } from "./about-cards";
+import type { PagePhoto, PageSlot } from "@/lib/page-photos";
 import styles from "./about.module.css";
 
 const CARDS: AboutCard[] = [
@@ -25,7 +26,33 @@ export function aboutFirstSentence(tradingName: string) {
  * About Linda (§4.3; desktop 518:2688, tablet 1562:12372, phone 1600:10493): text and photos; the photos are
  * Linda's page photos (§9.12), placeholders until she uploads them.
  */
-export function AboutPage({ tradingName }: { tradingName: string | null }) {
+/** A page photo in its drawn box, around Linda's focal point; without one, the placeholder background (§0.6). */
+function Photo({ photo, className }: { photo?: PagePhoto; className: string }) {
+  return (
+    <div className={`${styles.photo} ${className}`} aria-hidden={!photo?.alt}>
+      {photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- the site's own copy, already sized
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          style={{
+            objectPosition: `${photo.focalX * 100}% ${photo.focalY * 100}%`,
+          }}
+          decoding="async"
+        />
+      )}
+    </div>
+  );
+}
+
+export function AboutPage({
+  tradingName,
+  photos = {},
+}: {
+  tradingName: string | null;
+  /** Linda's page photos (§9.12). */
+  photos?: Partial<Record<PageSlot, PagePhoto>>;
+}) {
   return (
     <div className={styles.page}>
       <section className={styles.intro} aria-labelledby="about-title">
@@ -34,7 +61,7 @@ export function AboutPage({ tradingName }: { tradingName: string | null }) {
           <span className={styles.iam}>I am</span>{" "}
           <span className={styles.name}>Linda</span>
         </h1>
-        <div className={`${styles.photo} ${styles.portrait}`} aria-hidden />
+        <Photo photo={photos["about-portrait"]} className={styles.portrait} />
         <p className={styles.introText}>
           {/* The trading name comes from Settings (rule 11); without a database the sentence is left out. */}
           {tradingName ? `${aboutFirstSentence(tradingName)} ` : ""}I started
@@ -62,7 +89,7 @@ export function AboutPage({ tradingName }: { tradingName: string | null }) {
           first birthday, a milestone celebration or a special event, my aim is
           to make something unique that makes your occasion even more memorable.
         </p>
-        <div className={`${styles.photo} ${styles.community}`} aria-hidden />
+        <Photo photo={photos["about-community"]} className={styles.community} />
       </section>
     </div>
   );

@@ -6,9 +6,18 @@ import { reorderFaqAction } from "@/app/admin/(shell)/content/actions";
 import { useReorder } from "@/components/admin/use-reorder";
 import type { AdminFaq } from "@/db/admin-faq-repo";
 import { FAQ_CATEGORIES, type FaqCategory } from "@/lib/faq";
+import type { PagePhoto } from "@/lib/page-photos";
+import type { BlobMode } from "@/lib/storage";
+import { PagePhotoRow } from "./page-photo-row";
 import styles from "./content.module.css";
 
 export type LegalRow = { slug: string; title: string; updated: string | null };
+export type PhotoRow = {
+  slot: string;
+  label: string;
+  aspect: number;
+  photo: PagePhoto | null;
+};
 
 const Grip = () => (
   <svg viewBox="0 0 8 14" width="8" height="14" aria-hidden>
@@ -92,15 +101,19 @@ function Category({
 /**
  * Content (§9.12; 942:8671, phone 1253:9555), Owner: the FAQ under its category headings (⠿ per row), Add a question,
  * and the legal pages with their “updated” dates. The hero row stays hidden until the slides are designed (Decided
- * 2026-10-17); the page photos come with 9.4c.
+ * 2026-10-17); the page photos (Bohoka 2026-11-30: the two About Linda photos) with Replace, focal point and description.
  */
 export function ContentScreen({
   faq,
   legal,
+  photos,
+  direct,
   notice,
 }: {
   faq: AdminFaq[];
   legal: LegalRow[];
+  photos: PhotoRow[];
+  direct: BlobMode;
   notice: string | null;
 }) {
   const [line, setLine] = useState<string | null>(null);
@@ -112,7 +125,7 @@ export function ContentScreen({
           <h1 className={styles.title}>Content</h1>
           <p className={styles.subtitle}>
             {faq.length} {faq.length === 1 ? "question" : "questions"} ·{" "}
-            {legal.length} policy pages
+            {legal.length} policy pages · {photos.length} page photos
           </p>
         </div>
         <Link href="/admin/content/faq/new" className={styles.add}>
@@ -166,6 +179,23 @@ export function ContentScreen({
               Edit
             </Link>
           </li>
+        ))}
+      </ul>
+
+      <h2 className={styles.section}>Page photos</h2>
+      <p className={styles.hint}>
+        Replacing a photo here changes it on the site straight away.
+      </p>
+      <ul className={styles.photoRows}>
+        {photos.map((p) => (
+          <PagePhotoRow
+            key={p.slot}
+            slot={p.slot}
+            label={p.label}
+            aspect={p.aspect}
+            initial={p.photo}
+            direct={direct}
+          />
         ))}
       </ul>
     </>

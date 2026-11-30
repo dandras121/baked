@@ -167,6 +167,32 @@
   outline-offset: 2px;
 }
 
+/* Page photos: one card each, the photo in its drawn box. */
+.photoRows {
+  display: grid;
+  gap: 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoRow {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.photoName {
+  margin: 0;
+  color: var(--colour-ink);
+  font: var(--type-admin-cell);
+  font-weight: 600;
+}
+
 /* Add a question · Edit */
 .form {
   display: grid;
@@ -394,5 +420,10 @@
 
   .card {
     padding: 22px 24px;
+  }
+
+  .photoRows {
+    grid-template-columns: minmax(0, 280px) minmax(0, 560px);
+    align-items: start;
   }
 }

@@ -74,6 +74,31 @@ export const settings = pgTable(
   ],
 );
 
+/**
+ * Page photos (§9.12, Bohoka 2026-11-30: the two About Linda photos): one row per slot, replaced in Content. Each
+ * box keeps its drawn shape and the photo fills it around Linda's focal point (§0.6); no row = the placeholder.
+ */
+export const pagePhotos = pgTable(
+  "page_photos",
+  {
+    slot: text("slot").primaryKey(),
+    path: text("path").notNull(),
+    altText: text("alt_text").notNull().default(""),
+    focalX: real("focal_x").notNull().default(0.5),
+    focalY: real("focal_y").notNull().default(0.5),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "page_photo_slot",
+      sql`${t.slot} in ('about-portrait', 'about-community')`,
+    ),
+    check("page_photo_alt", sql`char_length(${t.altText}) <= 160`),
+  ],
+);
+
 /** Closed days (§11.2): stored one day at a time; a range closes each of its days. */
 export const closedDays = pgTable("closed_days", {
   day: date("day").primaryKey(),

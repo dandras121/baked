@@ -13,7 +13,7 @@ const NO_STORE = {
 
 /**
  * POST /api/cake-media (§9.13, Owner): one photo sent through the site, when no Blob store is connected (on Vercel this
- * way is limited to 4.5 MB a request). multipart: file, cakeId, kind (photo · video · cover), mediaId (for a cover).
+ * way is limited to 4.5 MB a request). multipart: file, cakeId, kind (photo · video · cover · card · page), mediaId (for a cover), slot (for a page photo).
  * → { media } · { poster } · { words }.
  */
 export async function POST(req: Request) {
@@ -38,12 +38,16 @@ export async function POST(req: Request) {
   }
   const file = form.get("file");
   const cakeId = Number(form.get("cakeId"));
-  if (!(file instanceof File) || !Number.isInteger(cakeId))
+  const slot = String(form.get("slot") ?? "");
+  const kind = kindOf(form.get("kind"));
+  if (
+    !(file instanceof File) ||
+    (kind === "page" ? !slot : !Number.isInteger(cakeId))
+  )
     return NextResponse.json(
       { words: "Nothing was added — please try again." },
       { status: 400, headers: NO_STORE },
     );
-  const kind = kindOf(form.get("kind"));
   if (file.size > maxBytes(kind))
     return NextResponse.json(
       { words: tooBig(kind, file.size) },
@@ -55,6 +59,7 @@ export async function POST(req: Request) {
       cakeId,
       kind,
       mediaId: Number(form.get("mediaId")),
+      slot,
       data: Buffer.from(await file.arrayBuffer()),
     });
     return NextResponse.json(r, {
