@@ -142,8 +142,8 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.3a | Availability: the calendar | ✅ accepted 2026-11-30 | dde122e | |
 | 9.3b | Availability: HOW MANY / HOW SOON, Close a day / a range | ✅ accepted 2026-11-30 | e71a0b0 | |
 | 9.4a | Content: the screen and the FAQ editor | ✅ accepted 2026-11-30 | fb5b9c2 | |
-| 9.4b | Content: the legal page editor (revisions) | 🔍 waiting for Bohoka | | |
-| 9.4c | Content: page photos | ☐ | | |
+| 9.4b | Content: the legal page editor (revisions) | ✅ accepted 2026-11-30 | 14d640c | |
+| 9.4c | Content: page photos | 🔨 building | | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
 | 8.8 | Money | ☐ | | |
