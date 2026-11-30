@@ -68,11 +68,17 @@ test("the editor: headings, lists and bold; the introduction saved is on the sit
   ).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Numbered list" }).click();
+  const numbered = page.getByRole("button", { name: "Numbered list" });
+  await numbered.click();
+  await expect(numbered).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.type("Zz first");
   await expect(body.locator("ol li", { hasText: "Zz first" })).toBeVisible();
-  await page.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.type(" strong");
+  for (let i = 0; i < "strong".length; i++)
+    await page.keyboard.press("Shift+ArrowLeft");
+  const bold = page.getByRole("button", { name: "Bold" });
+  await bold.click();
+  await expect(bold).toHaveAttribute("aria-pressed", "true");
   await expect(
     body.locator("ol li strong", { hasText: "strong" }),
   ).toBeVisible();
