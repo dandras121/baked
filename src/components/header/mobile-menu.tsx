@@ -3,7 +3,6 @@
 import { Ombre } from "@/components/ui/ombre";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -43,29 +42,16 @@ const isPlainClick = (e: MouseEvent) =>
  * (ANIMATIONS §4, ANIM-01 open, ANIM-02 close, ANIM-03 select and navigate).
  * The overlay is fixed to the screen under the header bar; the page behind is inert while it shows.
  */
-type MenuProps = { instagram: SocialLink | null; facebook: SocialLink | null };
-
-export function MobileMenu(props: MenuProps) {
-  // As DesktopNav: reading the address inside <Suspense>; the fallback has no current item.
-  return (
-    <Suspense fallback={<MobileMenuView {...props} pathname={null} />}>
-      <MobileMenuRouted {...props} />
-    </Suspense>
-  );
-}
-
-function MobileMenuRouted(props: MenuProps) {
-  return <MobileMenuView {...props} pathname={usePathname()} />;
-}
-
-function MobileMenuView({
+export function MobileMenu({
   instagram,
   facebook,
-  pathname: at,
-}: MenuProps & { pathname: string | null }) {
-  const pathname = at ?? "";
+}: {
+  instagram: SocialLink | null;
+  facebook: SocialLink | null;
+}) {
+  const pathname = usePathname();
   const router = useRouter();
-  const active = at === null ? -1 : activeIndexFor(pathname);
+  const active = activeIndexFor(pathname);
 
   const [phase, setPhase] = useState<Phase>("closed");
   // The current page's item is SemiBold (Bohoka 2026-10-30). A tap moves it at once (the weight
