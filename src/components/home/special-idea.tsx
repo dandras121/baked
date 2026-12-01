@@ -74,6 +74,7 @@ export function SpecialIdea({
                 <img
                   src={sq.src}
                   alt={sq.alt}
+                  style={{ objectPosition: sq.focus }}
                   loading="lazy"
                   decoding="async"
                 />

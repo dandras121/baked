@@ -2,6 +2,7 @@
 import type { AdminMedia } from "@/db/cake-media-repo";
 import type { CardVideo } from "@/lib/home-content";
 import type { PagePhoto } from "@/lib/page-photos";
+import type { AdminGalleryPhoto } from "@/lib/admin/gallery";
 import type { BlobMode } from "@/lib/storage";
 import { videoType } from "@/lib/uploads/video-rules";
 
@@ -10,9 +11,10 @@ export type Answer = {
   poster?: string;
   card?: CardVideo;
   page?: PagePhoto;
+  gallery?: AdminGalleryPhoto;
   words?: string;
 };
-type Kind = "photo" | "video" | "cover" | "card" | "page";
+type Kind = "photo" | "video" | "cover" | "card" | "page" | "gallery";
 const isVideo = (k: Kind) => k === "video" || k === "card";
 
 /** A video's length and size from the browser's own reading of it; null when it cannot read it (the server checks). */
@@ -71,7 +73,7 @@ export async function upload(
               ? "image/png"
               : "image/jpeg");
       const stored = await (direct === "token" ? up : uploadPresigned)(
-        `${kind === "page" ? `incoming/pages/${slot}` : `incoming/cakes/${cakeId}`}/${crypto.randomUUID()}-${safe}`,
+        `${kind === "gallery" ? "incoming/gallery" : kind === "page" ? `incoming/pages/${slot}` : `incoming/cakes/${cakeId}`}/${crypto.randomUUID()}-${safe}`,
         file,
         {
           access: "private",

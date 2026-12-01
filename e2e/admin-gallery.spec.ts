@@ -1,9 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { signIn } from "./admin-helpers";
 
 // Slice 9.5a: the admin Gallery (§9.18) — the counts, ON HOME (four picks, drag or arrow keys), ALL PHOTOS (⠿), the
-// star with its notices, Show 20 more. Everything it changes, it puts back.
+// star with its notices, Show 20 more. Slice 9.5b: Add photos and Edit photo. Everything it changes, it puts back.
+// The tests change the same gallery: one after the other.
+test.describe.configure({ mode: "serial" });
+
 const axe = async (page: Page) =>
   expect(
     (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
@@ -45,7 +49,6 @@ test("the star up to four, the Home-is-full notice, ON HOME order by keyboard �
   test.setTimeout(90_000);
   await signIn(page, "Linda");
   await page.goto("/admin/gallery");
-  const stars = page.getByRole("button", { name: /: on Home$/ });
   const onHome = () => page.locator("[data-pick]");
   const added: string[] = [];
   // Showing photos only (a hidden one says “Show it on the site first.”).
@@ -63,7 +66,11 @@ test("the star up to four, the Home-is-full notice, ON HOME order by keyboard �
   await expect(page.getByText(/· 4 on Home$/)).toBeVisible();
 
   // A fifth star: the notice, nothing changes.
-  const fifth = stars.and(page.locator('[aria-pressed="false"]')).first();
+  const fifth = rows
+    .filter({ has: page.getByText("Showing", { exact: true }) })
+    .getByRole("button", { name: /: on Home$/ })
+    .and(page.locator('[aria-pressed="false"]'))
+    .first();
   await fifth.click();
   await expect(
     page.getByText("Four photos can be on Home — take one off first."),
@@ -132,4 +139,127 @@ test("the star up to four, the Home-is-full notice, ON HOME order by keyboard �
   await expect(
     page.getByText("Four photos can be on Home — take one off first."),
   ).toHaveCount(added.length ? 0 : 1);
+});
+
+const tag = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+const caption = `Zz test cake ${tag}`;
+
+test("Add photos → Edit photo → Save → on the gallery page → Delete", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name !== "desktop",
+    "the gallery is shared: one viewport",
+  );
+  test.setTimeout(120_000);
+  await signIn(page, "Linda");
+  await page.goto("/admin/gallery");
+  await expect(page.getByText("Choose a photo to edit.")).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "cake.jpg",
+    mimeType: "image/jpeg",
+    buffer: await sharp({
+      create: { width: 1800, height: 1800, channels: 3, background: "#c8e8b4" },
+    })
+      .jpeg()
+      .toBuffer(),
+  });
+  await expect(
+    page.getByText(
+      "1 photo added — hidden until you give it a caption and show it.",
+    ),
+  ).toBeVisible({ timeout: 30_000 });
+  const panel = page.getByRole("region", { name: "Edit photo" });
+  const photo = panel.getByRole("group", { name: /^The photo — drag/ });
+  await expect(photo.locator("img")).toHaveAttribute(
+    "src",
+    /^\/media\/gallery\//,
+  );
+  await expect
+    .poll(() =>
+      photo.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(panel.getByRole("radio", { name: "Hidden" })).toBeChecked();
+  // The new photo is first in ALL PHOTOS.
+  await expect(page.locator("ol").last().locator("> li").first()).toContainText(
+    "No caption yet",
+  );
+
+  // Showing without a caption: refused in words.
+  await panel.locator("label", { hasText: "Showing in the gallery" }).click();
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(
+    panel.getByText(
+      "Give it a caption — up to 80 characters. It shows under the photo.",
+    ),
+  ).toBeVisible();
+
+  await panel.getByLabel("Caption").fill(caption);
+  await panel.locator("label", { hasText: "Weddings" }).click();
+  await panel
+    .getByLabel("Describe this photo (alt text)")
+    .fill(`A green cake ${tag}`);
+  await photo.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(photo).toHaveAccessibleName(/now 50% 55%\)$/);
+  await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze()
+    .then((r) => expect(r.violations).toEqual([]));
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByText("Saved — on the site from the next page load."),
+  ).toBeVisible();
+  await expect(page.locator("ol").last().locator("> li").first()).toContainText(
+    caption,
+  );
+  await expect(page.locator("ol").last().locator("> li").first()).toContainText(
+    "Weddings",
+  );
+
+  // On the gallery page, first, cropped around the focal point.
+  await page.goto("/gallery");
+  const tile = page
+    .getByRole("img", { name: `A green cake ${tag}` })
+    .or(page.locator("li", { hasText: caption }).locator("img"))
+    .first();
+  await expect(tile).toBeVisible();
+  await expect(tile).toHaveCSS("object-position", "50% 55%");
+
+  // Delete this photo.
+  await page.goto("/admin/gallery");
+  await page.getByRole("link", { name: `Edit ${caption}` }).click();
+  await panel.getByRole("button", { name: "Delete this photo" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Delete this photo for good?",
+  });
+  await expect(dialog).toContainText(
+    "It leaves the gallery and the Home page now.",
+  );
+  await dialog.getByRole("button", { name: "Delete it" }).click();
+  await expect(
+    page.getByText("Deleted — it is off the gallery and the Home page."),
+  ).toBeVisible();
+  await expect(page.getByText(caption)).toHaveCount(0);
+});
+
+test("the phone: Edit photo is its own screen with Back to Gallery", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "phone", "the phone layout");
+  await signIn(page, "Linda");
+  await page.goto("/admin/gallery");
+  await page
+    .getByRole("link", { name: /^Edit / })
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { name: "Edit photo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All photos" })).toBeHidden();
+  await page.getByRole("link", { name: "‹ Back to Gallery" }).click();
+  await expect(page.getByRole("heading", { name: "All photos" })).toBeVisible();
 });

@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   const kind = kindOf(form.get("kind"));
   if (
     !(file instanceof File) ||
-    (kind === "page" ? !slot : !Number.isInteger(cakeId))
+    (kind === "page" ? !slot : kind !== "gallery" && !Number.isInteger(cakeId))
   )
     return NextResponse.json(
       { words: "Nothing was added — please try again." },

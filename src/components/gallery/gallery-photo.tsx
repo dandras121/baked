@@ -7,7 +7,16 @@ import styles from "./gallery.module.css";
  * A gallery photo on its lilac base (§4.8). ANIM-23: once the image is decoded it fades in over the base in
  * 240 ms; an image already in the browser's cache shows at once. Lazy-loaded.
  */
-export function GalleryPhoto({ src, alt }: { src: string; alt: string }) {
+export function GalleryPhoto({
+  src,
+  alt,
+  focus,
+}: {
+  src: string;
+  alt: string;
+  /** Linda's focal point (object-position, §0.6). */
+  focus?: string;
+}) {
   const img = useRef<HTMLImageElement>(null);
   const [state, setState] = useState<"waiting" | "shown" | "instant">(
     "waiting",
@@ -41,6 +50,7 @@ export function GalleryPhoto({ src, alt }: { src: string; alt: string }) {
       loading="lazy"
       decoding="async"
       className={styles.photo}
+      style={focus ? { objectPosition: focus } : undefined}
       data-photo={state}
     />
   );

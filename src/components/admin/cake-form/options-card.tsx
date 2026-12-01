@@ -30,7 +30,7 @@ const Grip = () => (
 );
 
 /** The admin's switch (no motion, Decided D10): a real role="switch" button. */
-function Switch({
+export function Switch({
   checked,
   onChange,
   labelledBy,

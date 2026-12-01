@@ -11,6 +11,9 @@ export type GalleryPhotoRow = {
   occasion: string | null;
   showing: boolean;
   position: number;
+  /** The focal point (§0.6, §9.18); the centre when not set. */
+  focalX?: number;
+  focalY?: number;
 };
 
 export type GalleryTile = {
@@ -21,10 +24,16 @@ export type GalleryTile = {
   src: string | null;
   /** “Weddings”, or null (§4.8 Caption and occasion). */
   occasion: string | null;
+  /** The tile's crop keeps this in view: “50% 40%” (object-position). */
+  focus: string;
 };
 
 const occasionLabel = (key: string | null) =>
   OCCASIONS.find((o) => o.key === (key as Occasion))?.label ?? null;
+
+/** A photo's focal point as an object-position (§0.6): “50% 40%”. */
+export const focusOf = (r: { focalX?: number; focalY?: number }) =>
+  `${Math.round((r.focalX ?? 0.5) * 100)}% ${Math.round((r.focalY ?? 0.5) * 100)}%`;
 
 /** Only showing photos, in Linda's gallery order (§4.8 Grid). */
 export function galleryTiles(rows: GalleryPhotoRow[]): GalleryTile[] {
@@ -37,6 +46,7 @@ export function galleryTiles(rows: GalleryPhotoRow[]): GalleryTile[] {
       alt: r.altText || r.caption,
       src: r.imagePath,
       occasion: occasionLabel(r.occasion),
+      focus: focusOf(r),
     }));
 }
 

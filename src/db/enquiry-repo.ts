@@ -198,5 +198,13 @@ export async function enquiryByToken(db: Db, token: string, now = new Date()) {
         .from(galleryPhotos)
         .where(eq(galleryPhotos.id, row.inspiredPhotoId))
     : [];
-  return { ...row, pictures: pictures.length, inspired: inspired ?? null };
+  // A photo Linda deleted keeps its caption here; its thumbnail shows the placeholder (§9.18).
+  const kept = row.inspiredCaption
+    ? { caption: row.inspiredCaption, src: null }
+    : null;
+  return {
+    ...row,
+    pictures: pictures.length,
+    inspired: inspired ?? kept,
+  };
 }

@@ -2,13 +2,20 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import {
+  deleteGalleryPhoto,
   reorderGallery,
   reorderHome,
+  saveGalleryPhoto,
   toggleHome,
 } from "@/db/admin-gallery-repo";
 import { connect } from "@/db/client";
 import { GALLERY_TAG } from "@/db/home-repo";
-import type { StarOutcome } from "@/lib/admin/gallery";
+import {
+  checkEditPhoto,
+  type EditPhotoErrors,
+  type EditPhotoForm,
+  type StarOutcome,
+} from "@/lib/admin/gallery";
 import { memberForSave } from "@/lib/admin/session";
 
 /** The gallery page and Home's “Special idea?” follow at once (§9.18). */
@@ -66,6 +73,72 @@ export async function toggleHomeAction(
     return { kind };
   } catch (e) {
     console.error("toggle home", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+/** After Add photos or Replace photo (the upload route stored them): the site follows (a new photo is hidden). */
+export async function galleryChangedAction(): Promise<{
+  kind: "saved" | "signed-out";
+}> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  revalidateGallery();
+  revalidatePath("/admin/gallery");
+  return { kind: "saved" };
+}
+
+export type SavePhotoOutcome =
+  | { kind: "saved" | "full" | "gone" | "signed-out" | "failed" }
+  | { kind: "invalid"; errors: EditPhotoErrors };
+
+/** Edit photo · Save (§9.18, Owner): live from the next page load. */
+export async function saveGalleryPhotoAction(
+  id: number,
+  f: EditPhotoForm,
+): Promise<SavePhotoOutcome> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  if (!Number.isInteger(id)) return { kind: "failed" };
+  const r = checkEditPhoto({
+    caption: String(f?.caption ?? ""),
+    occasion: f?.occasion ? String(f.occasion) : null,
+    alt: String(f?.alt ?? ""),
+    showing: f?.showing === true,
+    onHome: f?.onHome === true,
+    focalX: Number(f?.focalX),
+    focalY: Number(f?.focalY),
+  });
+  if (!r.ok) return { kind: "invalid", errors: r.errors };
+  const { db, close } = connect();
+  try {
+    const kind = await saveGalleryPhoto(db, id, r.value);
+    if (kind === "saved") {
+      revalidateGallery();
+      revalidatePath("/admin/gallery");
+    }
+    return { kind };
+  } catch (e) {
+    console.error("save gallery photo", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+/** Delete this photo · Delete it (§9.18, Owner). */
+export async function deleteGalleryPhotoAction(
+  id: number,
+): Promise<{ kind: "deleted" | "gone" | "signed-out" | "failed" }> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  const { db, close } = connect();
+  try {
+    if (!(await deleteGalleryPhoto(db, Number(id)))) return { kind: "gone" };
+    revalidateGallery();
+    revalidatePath("/admin/gallery");
+    return { kind: "deleted" };
+  } catch (e) {
+    console.error("delete gallery photo", e);
     return { kind: "failed" };
   } finally {
     await close();

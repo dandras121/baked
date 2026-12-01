@@ -330,6 +330,13 @@
       "when": 1796069531942,
       "tag": "0046_page_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796117383754,
+      "tag": "0047_gallery_focal",
+      "breakpoints": true
     }
   ]
 }

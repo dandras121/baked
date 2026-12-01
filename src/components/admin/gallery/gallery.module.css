@@ -4,7 +4,19 @@
  * 1640:11889: ON HOME four small squares, rows as cards with the tag and the star under the caption.
  */
 .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
+}
+
+.saved {
+  margin: 0 0 14px;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  font-weight: 600;
 }
 
 .title {
@@ -242,7 +254,7 @@
   display: grid;
   grid-template-areas:
     "handle thumb text"
-    "handle tag tag";
+    "handle tag edit";
   grid-template-columns: auto 56px minmax(0, 1fr);
   gap: 10px 12px;
   align-items: center;
@@ -335,8 +347,155 @@
   border-color: var(--colour-accent);
 }
 
+/* Edit: an outline pill (1633:11774, 90 × 34 on desktop), a 44 px hit area. */
+.editLink {
+  position: relative;
+  display: inline-flex;
+  grid-area: edit;
+  min-height: 36px;
+  min-width: 90px;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  border: 1px solid var(--colour-ink);
+  border-radius: 100px;
+  color: var(--colour-ink);
+  font: var(--type-button);
+  text-decoration: none;
+}
+
+.editLink::before {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.editLink[aria-current] {
+  background: var(--colour-ink);
+  color: var(--colour-paper);
+}
+
+.editLink:hover {
+  background: var(--colour-selected-wash);
+}
+
+.editLink[aria-current]:hover {
+  background: var(--colour-plum);
+}
+
+/* The right column: Edit photo, or “Choose a photo to edit”. */
+.side {
+  min-width: 0;
+}
+
+.choose,
+.editCard {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.edit {
+  display: grid;
+  gap: 4px;
+}
+
+.back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-self: start;
+  margin-top: -10px;
+  color: var(--colour-accent);
+  font: var(--type-small);
+  text-decoration: none;
+}
+
+.editTitle {
+  margin: 0;
+}
+
+.titleNarrow {
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.eyebrowWide {
+  display: none;
+}
+
+.editSub {
+  margin: 0 0 12px;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.narrowBlock {
+  display: block;
+}
+
+.editPhoto {
+  aspect-ratio: 1;
+}
+
+.count {
+  justify-self: end;
+  color: var(--colour-meta);
+  font: var(--type-small);
+}
+
+.homeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--colour-line-rule);
+}
+
+.homeLabel {
+  color: var(--colour-ink);
+  font: var(--type-admin-cell);
+  font-weight: 500;
+}
+
+.homeHint {
+  grid-column: 1 / -1;
+  color: var(--colour-meta);
+  font: var(--type-small);
+}
+
+.homeRow > :last-child {
+  grid-column: 1 / -1;
+}
+
+.editButtons {
+  display: grid;
+  gap: 12px;
+}
+
+.dialogBody {
+  display: grid;
+  gap: 10px;
+}
+
+/* The phone: Edit photo is its own screen (1640:12148) — the list and the counts step aside. */
+@media (max-width: 1023px) {
+  .head[data-editing],
+  .columns[data-editing] > .main,
+  .columns:not([data-editing]) > .side {
+    display: none;
+  }
+}
+
 .handle:focus-visible,
 .pickHandle:focus-visible,
+.editLink:focus-visible,
+.back:focus-visible,
 .star:focus-visible {
   outline: 2px solid var(--colour-focus-ring);
   outline-offset: 2px;
@@ -386,8 +545,8 @@
   }
 
   .row {
-    grid-template-areas: "handle thumb text tag star";
-    grid-template-columns: auto 60px minmax(0, 1fr) auto auto;
+    grid-template-areas: "handle thumb text tag star edit";
+    grid-template-columns: auto 60px minmax(0, 1fr) auto auto auto;
     min-height: 76px;
     gap: 0 14px;
     padding: 8px 20px 8px 8px;
@@ -406,5 +565,51 @@
   .more > :first-child {
     flex: 0 0 auto;
     min-width: 158px;
+  }
+
+  .add {
+    min-width: 160px;
+  }
+
+  .editLink {
+    min-height: 40px;
+  }
+
+  .back,
+  .titleNarrow,
+  .editSub {
+    display: none;
+  }
+
+  .eyebrowWide {
+    display: inline;
+    color: var(--colour-accent);
+    font: var(--type-admin-head);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+  }
+
+  .edit {
+    padding: 22px 23px 24px;
+    border: 1px solid var(--colour-line-rule);
+    border-radius: 10px;
+    background: var(--colour-surface);
+  }
+
+  .editTitle {
+    margin-bottom: 14px;
+  }
+
+  .narrowBlock {
+    display: none;
+  }
+
+  .editCard {
+    padding: 0;
+    border: 0;
+  }
+
+  .choose {
+    padding: 22px 23px;
   }
 }

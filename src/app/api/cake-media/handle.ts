@@ -11,6 +11,8 @@ import {
 } from "@/db/cake-media-repo";
 import { setCardVideo } from "@/db/card-video-repo";
 import { setPagePhoto } from "@/db/page-photo-repo";
+import { addGalleryPhoto, replaceGalleryPhoto } from "@/db/admin-gallery-repo";
+import type { AdminGalleryPhoto } from "@/lib/admin/gallery";
 import { isPageSlot, type PagePhoto } from "@/lib/page-photos";
 import { connect } from "@/db/client";
 import type { CardVideo } from "@/lib/home-content";
@@ -20,11 +22,20 @@ import { CARD_VIDEO, CARD_VIDEO_WORDS } from "@/lib/uploads/video-rules";
 
 /**
  * card: the card video (one per cake, converted before the answer; the old one stays until then). page: a page photo
- * (§9.12), its slot instead of a cake.
+ * (§9.12), its slot instead of a cake. gallery: a gallery photo (§9.18) — new, or a Replace for mediaId.
  */
-export type MediaKind = "photo" | "video" | "cover" | "card" | "page";
+export type MediaKind =
+  "photo" | "video" | "cover" | "card" | "page" | "gallery";
+const KINDS: MediaKind[] = [
+  "photo",
+  "video",
+  "cover",
+  "card",
+  "page",
+  "gallery",
+];
 export const kindOf = (v: unknown): MediaKind =>
-  v === "video" || v === "cover" || v === "card" || v === "page" ? v : "photo";
+  KINDS.includes(v as MediaKind) ? (v as MediaKind) : "photo";
 export const isVideo = (k: MediaKind) => k === "video" || k === "card";
 export const maxBytes = (k: MediaKind) =>
   k === "video"
@@ -59,8 +70,15 @@ export async function handleMedia(
   poster?: string;
   card?: CardVideo;
   page?: PagePhoto;
+  gallery?: AdminGalleryPhoto;
   words?: string;
 }> {
+  if (input.kind === "gallery") {
+    const r = input.mediaId
+      ? await replaceGalleryPhoto(db, input.mediaId, input.data)
+      : await addGalleryPhoto(db, input.data);
+    return r.ok ? { gallery: r.photo } : { words: r.words };
+  }
   if (input.kind === "page") {
     if (!isPageSlot(input.slot))
       return { words: "Nothing was changed — please try again." };

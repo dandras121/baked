@@ -171,7 +171,9 @@ export function GalleryGrid({ tiles }: { tiles: GalleryTile[] }) {
                   className={styles.frame}
                   data-pressable-content
                 >
-                  {tile.src && <GalleryPhoto src={tile.src} alt="" />}
+                  {tile.src && (
+                    <GalleryPhoto src={tile.src} alt="" focus={tile.focus} />
+                  )}
                 </span>
                 <span className={styles.caption}>{tile.caption}</span>
               </button>

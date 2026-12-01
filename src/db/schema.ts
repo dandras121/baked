@@ -214,6 +214,9 @@ export const galleryPhotos = pgTable(
     position: integer("position").notNull(),
     /** Linda's Home pick, 1–4 in her order; null = not on Home. */
     homeOrder: integer("home_order"),
+    /** What every crop keeps in view (§0.6), 0–1; set by dragging on the preview (§9.18). */
+    focalX: real("focal_x").notNull().default(0.5),
+    focalY: real("focal_y").notNull().default(0.5),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1083,6 +1086,8 @@ export const enquiries = pgTable(
       () => galleryPhotos.id,
       { onDelete: "set null" },
     ),
+    /** The photo's caption, kept when Linda deletes the photo (§9.18); the thumbnail then shows the placeholder. */
+    inspiredCaption: text("inspired_caption"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

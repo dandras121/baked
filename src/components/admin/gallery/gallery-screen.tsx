@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
+  galleryChangedAction,
   reorderGalleryAction,
   reorderHomeAction,
   toggleHomeAction,
@@ -16,6 +19,9 @@ import {
   occasionWords,
   type AdminGalleryPhoto,
 } from "@/lib/admin/gallery";
+import { upload } from "@/components/admin/cake-form/upload";
+import type { BlobMode } from "@/lib/storage";
+import { EditPhoto } from "./edit-photo";
 import styles from "./gallery.module.css";
 
 const SIGNED_OUT = "You are signed out — sign in again. Nothing was changed.";
@@ -43,15 +49,53 @@ function Thumb({ p, className }: { p: AdminGalleryPhoto; className: string }) {
  * Gallery (§9.18; desktop 1633:11774, phone 1640:11889), Owner: “30 photos · 28 showing · 4 on Home”, ON HOME (the
  * four picks in order — drag or the arrow keys; an empty slot “Newest photo fills this”), ALL PHOTOS in gallery order
  * (⠿ drag or the arrow keys), each with its Showing / Hidden tag and the star “On Home”; Show 20 more. Every change
- * saves at once. Add photos and Edit photo come with 9.5b.
+ * saves at once. Add photos (new ones go to the top, hidden, the first opens to edit) and Edit → Edit photo (the
+ * right panel; on the phone its own screen, ?edit={id}).
  */
-export function GalleryScreen({ initial }: { initial: AdminGalleryPhoto[] }) {
+export function GalleryScreen({
+  initial,
+  editing,
+  notice: told,
+  direct,
+}: {
+  initial: AdminGalleryPhoto[];
+  /** The photo open in Edit photo (?edit=), or null: “Choose a photo to edit”. */
+  editing: number | null;
+  notice: string | null;
+  direct: BlobMode;
+}) {
+  const router = useRouter();
   const [list, setList] = useState(initial);
+  const [adding, setAdding] = useState<string | null>(null);
+  const addPicker = useRef<HTMLInputElement>(null);
   const [shown, setShown] = useState(GALLERY_ADMIN_PAGE);
   const [notice, setNotice] = useState<"full" | null>(null);
   const [line, setLine] = useState<string | null>(null);
   const [said, setSaid] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const open = list.find((p) => p.id === editing) ?? null;
+
+  // Add photos: one after the other; each goes to the top, hidden; then the first new one opens to edit.
+  const addPhotos = async (files: File[]) => {
+    setLine(null);
+    const added: number[] = [];
+    const refused: string[] = [];
+    for (const [i, file] of files.entries()) {
+      setAdding(`Uploading ${i + 1} of ${files.length}…`);
+      const r = await upload(file, 0, direct, "gallery");
+      if (r.gallery) added.push(r.gallery.id);
+      else refused.push(`${file.name}: ${r.words ?? AGAIN}`);
+    }
+    setAdding(null);
+    if (added.length) {
+      await galleryChangedAction();
+      router.replace(
+        `/admin/gallery?edit=${added.at(-1)}&added=${added.length}&at=${Date.now()}`,
+      );
+    }
+    if (refused.length) setLine(refused.join(" "));
+  };
 
   const picks = list
     .filter((p) => p.homeOrder !== null)
@@ -157,10 +201,42 @@ export function GalleryScreen({ initial }: { initial: AdminGalleryPhoto[] }) {
 
   return (
     <>
-      <div className={styles.head}>
-        <h1 className={styles.title}>Gallery</h1>
-        <p className={styles.subtitle}>{galleryHeader(list)}</p>
+      <div className={styles.head} data-editing={open ? "" : undefined}>
+        <div>
+          <h1 className={styles.title}>Gallery</h1>
+          <p className={styles.subtitle}>{galleryHeader(list)}</p>
+        </div>
+        <input
+          ref={addPicker}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
+          hidden
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = "";
+            if (files.length) void addPhotos(files);
+          }}
+        />
+        <Button
+          className={styles.add}
+          busy={adding !== null}
+          busyLabel="Uploading"
+          onClick={() => addPicker.current?.click()}
+        >
+          Add photos
+        </Button>
       </div>
+      {adding && (
+        <p className={styles.hint} role="status">
+          {adding}
+        </p>
+      )}
+      {told && !line && (
+        <p className={styles.saved} role="status">
+          {told}
+        </p>
+      )}
       <p className="visually-hidden" role="status">
         {said}
       </p>
@@ -168,7 +244,7 @@ export function GalleryScreen({ initial }: { initial: AdminGalleryPhoto[] }) {
       {list.length === 0 ? (
         <p className={styles.empty}>No photos yet</p>
       ) : (
-        <div className={styles.columns}>
+        <div className={styles.columns} data-editing={open ? "" : undefined}>
           <div className={styles.main}>
             <section className={styles.card} aria-labelledby="on-home">
               <div className={styles.cardHead}>
@@ -297,6 +373,15 @@ export function GalleryScreen({ initial }: { initial: AdminGalleryPhoto[] }) {
                     <span aria-hidden>{p.homeOrder !== null ? "★" : "☆"}</span>{" "}
                     On Home
                   </button>
+                  <Link
+                    href={`/admin/gallery?edit=${p.id}`}
+                    className={styles.editLink}
+                    aria-label={`Edit ${p.caption || "this photo"}`}
+                    aria-current={p.id === editing ? "true" : undefined}
+                    scroll={false}
+                  >
+                    Edit
+                  </Link>
                 </li>
               ))}
             </ol>
@@ -314,6 +399,21 @@ export function GalleryScreen({ initial }: { initial: AdminGalleryPhoto[] }) {
               </div>
             )}
           </div>
+          <aside className={styles.side}>
+            {open ? (
+              <EditPhoto
+                key={JSON.stringify(open)}
+                photo={open}
+                slot={open.homeOrder}
+                direct={direct}
+              />
+            ) : (
+              <div className={styles.choose}>
+                <p className={styles.eyebrow}>Edit photo</p>
+                <p className={styles.hint}>Choose a photo to edit.</p>
+              </div>
+            )}
+          </aside>
         </div>
       )}
     </>

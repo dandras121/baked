@@ -1,3 +1,4 @@
+import { focusOf } from "./gallery";
 // What the Home cake row and the "Special idea?" squares show (§4.1, §9.18, §11.3). Pure rules, tested
 // without a database; src/db/home-repo.ts reads the rows.
 import { formatPrice } from "./money";
@@ -89,9 +90,17 @@ export type GalleryRow = {
   showing: boolean;
   homeOrder: number | null;
   createdAt: Date;
+  focalX?: number;
+  focalY?: number;
 };
 
-export type GallerySquare = { id: number; src: string | null; alt: string };
+export type GallerySquare = {
+  id: number;
+  src: string | null;
+  alt: string;
+  /** The crop keeps Linda's focal point in view (§0.6). */
+  focus: string;
+};
 
 /**
  * "Special idea?" (§4.1, Decided 2026-10-16): Linda's four Home picks in her order; fewer than four →
@@ -113,6 +122,7 @@ export function homeSquares(rows: GalleryRow[]): {
     id: r.id,
     src: r.imagePath,
     alt: r.altText || r.caption,
+    focus: focusOf(r),
   }));
   return {
     squares: [...chosen, ...Array<null>(4 - chosen.length).fill(null)],

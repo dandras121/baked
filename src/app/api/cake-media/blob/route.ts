@@ -21,15 +21,17 @@ import {
 } from "../handle";
 
 const INCOMING = "incoming/cakes/";
-/** Where an upload may land: incoming/cakes/{cakeId}/, or incoming/pages/{slot}/ for a page photo. "\0" never matches. */
+/** Where an upload may land: incoming/cakes/{cakeId}/, incoming/pages/{slot}/ for a page photo, incoming/gallery/. "\0" never matches. */
 const incomingFor = (kind: MediaKind, cakeId: number, slot: unknown) =>
-  kind === "page"
-    ? isPageSlot(slot)
-      ? `incoming/pages/${slot}/`
-      : "\0"
-    : Number.isInteger(cakeId)
-      ? `${INCOMING}${cakeId}/`
-      : "\0";
+  kind === "gallery"
+    ? "incoming/gallery/"
+    : kind === "page"
+      ? isPageSlot(slot)
+        ? `incoming/pages/${slot}/`
+        : "\0"
+      : Number.isInteger(cakeId)
+        ? `${INCOMING}${cakeId}/`
+        : "\0";
 /** A video is converted after the answer, within this function's time (§9.13). */
 export const maxDuration = 300;
 const NO_STORE = {
