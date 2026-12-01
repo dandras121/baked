@@ -145,7 +145,8 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.4b | Content: the legal page editor (revisions) | ✅ accepted 2026-11-30 | 14d640c | |
 | 9.4c | Content: page photos | ✅ accepted 2026-12-01 | 04680fd | |
 | 9.5a | Gallery: the list, ON HOME, the star | ✅ accepted 2026-12-01 | f4818ba | |
-| 9.5b | Gallery: Add photos and Edit photo | 🔍 waiting for Bohoka | | |
+| 9.5b | Gallery: Add photos and Edit photo | ✅ accepted 2026-12-01 | 50631af | |
+| 9.6 | Google reviews | 🔨 building | | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
 | 8.8 | Money | ☐ | | |
@@ -158,7 +159,7 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.2 | Media pipeline and the card video | ✅ (9.2a–c) | | |
 | 9.3 | Availability | ✅ (9.3a–b) | | |
 | 9.4 | Content: FAQ, legal pages, page photos | ✅ (9.4a–c) | | |
-| 9.5 | Gallery admin | ☐ | | |
+| 9.5 | Gallery admin | ✅ (9.5a–b) | | |
 | 9.6 | Google reviews | ☐ | | |
 | 9.7 | Emails, Settings, Team | ☐ | | |
 | 9.8 | Enquiries and complaints | ☐ | | |
