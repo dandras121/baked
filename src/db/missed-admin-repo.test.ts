@@ -69,14 +69,12 @@ describe.skipIf(!url)(
           paymentIntentId: `pi_fee_${attemptId}`,
         })
         .where(eq(deliveryAttempts.id, attemptId));
-      await db()
-        .insert(deliveryAttempts)
-        .values({
-          orderId,
-          attempt: 2,
-          day: "2026-09-13",
-          deliveryWindow: "morning",
-        });
+      await db().insert(deliveryAttempts).values({
+        orderId,
+        attempt: 2,
+        day: "2026-09-13",
+        deliveryWindow: "morning",
+      });
     }
     const history = async (id: number) =>
       (

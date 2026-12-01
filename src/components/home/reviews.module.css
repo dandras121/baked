@@ -128,6 +128,25 @@
   display: block;
 }
 
+/* “See all reviews on Google →” after the cards, with the Places fallback only (§11.4; not drawn): a text link, colour only. */
+.allReviews {
+  display: block;
+  width: fit-content;
+  margin: calc(16 * var(--u)) auto 0;
+  color: var(--colour-accent);
+  font: var(--type-review-author-phone);
+  text-decoration: none;
+}
+
+.allReviews:hover {
+  text-decoration: underline;
+}
+
+.allReviews:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
 .author {
   display: flex;
   flex-direction: column;

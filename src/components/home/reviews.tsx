@@ -9,7 +9,7 @@ import styles from "./reviews.module.css";
  * 1562:12233, phone 686:4785). Not rendered at all without a review that has text.
  */
 export async function Reviews() {
-  const { total, first, rating, reviewsUrl } =
+  const { total, first, rating, reviewsUrl, partial } =
     await getHomeReviews(REVIEWS_PAGE);
   if (total === 0) return null;
   return (
@@ -30,6 +30,18 @@ export async function Reviews() {
         </RatingLine>
       )}
       <ReviewsCarousel total={total} first={first} reviewsUrl={reviewsUrl} />
+      {partial && reviewsUrl && (
+        // The Places fallback shows only the 5 Google chooses (§11.4): the rest are on Google.
+        <a
+          href={reviewsUrl}
+          target="_blank"
+          rel="noopener"
+          className={`${styles.allReviews} hit-44`}
+        >
+          See all reviews on Google →
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      )}
     </section>
   );
 }

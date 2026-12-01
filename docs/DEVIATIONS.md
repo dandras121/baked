@@ -186,3 +186,5 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.4c | 942:8671 “Every page has one photo band at the top. …” | Only its second sentence is shown |
 | 9.5 | CLAUDE.md §4.4 one slice | 9.5 split into 9.5a (the list) and 9.5b (Add photos, Edit photo) |
 | 9.5a | 1633:11774 Add photos, Edit, the EDIT PHOTO panel | Come with 9.5b; meanwhile the rows have no Edit and the right column is empty |
+| 9.6 | CLAUDE.md §4.4 one slice | 9.6 split into 9.6a (screen, Check now, sync) and 9.6b (Connect Google) |
+| 9.6a | 1797:12951 “Connected as … · Disconnect” | Comes with 9.6b; until then the box says where the reviews come from |

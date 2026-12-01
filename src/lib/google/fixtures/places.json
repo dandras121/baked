@@ -1,0 +1,35 @@
+{
+  "_note": "Recorded shape of Places API (New) Place Details with rating,userRatingCount,reviews,googleMapsUri; sample content.",
+  "rating": 4.9,
+  "userRatingCount": 63,
+  "googleMapsUri": "https://maps.google.com/?cid=1234567890",
+  "reviews": [
+    {
+      "name": "places/ChIJ123/reviews/ChZDSUhN1",
+      "relativePublishTimeDescription": "a week ago",
+      "rating": 5,
+      "text": {
+        "text": "Worth every penny and then some.",
+        "languageCode": "en"
+      },
+      "originalText": {
+        "text": "Worth every penny and then some.",
+        "languageCode": "en"
+      },
+      "authorAttribution": {
+        "displayName": "Eilidh Fraser",
+        "uri": "https://www.google.com/maps/contrib/1",
+        "photoUri": "https://lh3.example/p.jpg"
+      },
+      "publishTime": "2026-08-14T12:00:00Z"
+    },
+    {
+      "name": "places/ChIJ123/reviews/ChZDSUhN2",
+      "rating": 3,
+      "text": { "text": "Good (translated)", "languageCode": "en" },
+      "originalText": { "text": "Bona", "languageCode": "ca" },
+      "authorAttribution": { "displayName": "Anna Puig" },
+      "publishTime": "2026-07-01T08:00:00Z"
+    }
+  ]
+}

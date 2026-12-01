@@ -163,6 +163,8 @@
   --type-admin-value: 400 18px/24px var(--font-display); /* Availability card value, month name · 942:8557 */
   --type-admin-value-phone: 400 15px/20px var(--font-display); /* the same on the phone · 948:9029 */
   --type-admin-day-label: 400 10px/13px var(--font-ui); /* Availability day label (“1 of 2”) · 942:8582 */
+  --type-admin-quote: italic 300 15px/22px var(--font-display); /* Google reviews quote (admin) · 1797:12951 */
+  --type-admin-quote-phone: 400 15px/22px var(--font-ui); /* the same on the phone · 1797:13035 */
   --type-admin-key: 600 12px/16px var(--font-ui); /* Availability legend term · 942:8657 */
   --type-admin-meaning: 400 12px/16px var(--font-ui); /* Availability legend meaning · 942:8658 */
   --type-label: 500 max(calc(11px * var(--type-scale)), min(11px, 14px))/normal var(--font-ui); /* field label (caps) · input 630:3005 */

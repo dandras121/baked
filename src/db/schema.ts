@@ -255,6 +255,23 @@ export const googleReviews = pgTable(
   ],
 );
 
+/**
+ * The review sync's state (§11.4, §9.12): where the reviews came from, when Google was last asked (Check now: once a
+ * minute at most) and, when that failed, what went wrong — the last values stay meanwhile. One row.
+ */
+export const reviewSync = pgTable(
+  "review_sync",
+  {
+    id: integer("id").primaryKey().default(1),
+    /** profile · places · fixture */
+    source: text("source"),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    problem: text("problem"),
+  },
+  (t) => [check("review_sync_single_row", sql`${t.id} = 1`)],
+);
+
 /** The Google score and count (§11.4): one row, with the time of the last successful fetch. */
 export const googleRating = pgTable(
   "google_rating",

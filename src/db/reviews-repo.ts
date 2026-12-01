@@ -10,7 +10,7 @@ import {
   type ReviewCard,
 } from "@/lib/reviews";
 import { connect, databaseUrl } from "./client";
-import { googleRating, googleReviews } from "./schema";
+import { googleRating, googleReviews, reviewSync } from "./schema";
 
 type Db = ReturnType<typeof connect>["db"];
 
@@ -101,6 +101,8 @@ export type HomeReviews = {
   first: ReviewCard[];
   rating: { text: string; label: string } | null;
   reviewsUrl: string | null;
+  /** The Places fallback (§11.4): only the 5 Google chooses — “See all reviews on Google →” follows the last card. */
+  partial: boolean;
 };
 
 /**
@@ -113,21 +115,55 @@ export async function getHomeReviews(firstPage: number): Promise<HomeReviews> {
   cacheTag(REVIEWS_TAG);
   cacheLife("days");
   if (!databaseUrl())
-    return { total: 0, first: [], rating: null, reviewsUrl: null };
+    return {
+      total: 0,
+      first: [],
+      rating: null,
+      reviewsUrl: null,
+      partial: false,
+    };
   const { db, close } = connect();
   try {
-    const [total, first, rating] = await Promise.all([
+    const [total, first, rating, sync] = await Promise.all([
       countReviewCards(db),
       readReviewCards(db, 0, firstPage),
       readRating(db),
+      db.select({ source: reviewSync.source }).from(reviewSync).limit(1),
     ]);
     return {
       total,
       first,
       rating: ratingLine(rating, new Date()),
       reviewsUrl: rating?.reviewsUrl ?? null,
+      partial: sync[0]?.source === "places",
     };
   } finally {
     await close();
   }
+}
+
+export type AdminReview = {
+  id: string;
+  stars: number;
+  name: string;
+  month: string;
+  text: string;
+  createdAt: Date;
+};
+
+/** The admin list (§9.12): every review with text, newest first, as the site shows it. */
+export async function adminReviews(db: Db): Promise<AdminReview[]> {
+  const rows = await db
+    .select()
+    .from(googleReviews)
+    .where(and(withText, sql`char_length(${googleReviews.text}) > 0`))
+    .orderBy(desc(googleReviews.createdAt), desc(googleReviews.id));
+  return rows.map((r) => ({
+    id: r.id,
+    stars: r.stars,
+    name: r.reviewerName,
+    month: monthLabel(r.createdAt),
+    text: r.text ?? "",
+    createdAt: r.createdAt,
+  }));
 }

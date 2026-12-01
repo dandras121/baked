@@ -1,6 +1,8 @@
 // The daily jobs (§12, Europe/London): 06:00 e-mail 4, 07:00 e-mails 3 / 3b, 08:00 e-mail 2. Each runs once per day
 // (job + date), is marked done only when it has completed, and a later tick runs a missed one, still within the
 // e-mails' deadlines (§8.4 Late jobs). The never-twice keys make a re-run or a second worker harmless.
+import { syncReviews } from "./review-sync-repo";
+import { reviewSource } from "./google-connection-repo";
 import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { dropStaleWaitingChanges } from "./admin-change-repo";
 import { gateway } from "@/lib/payments";
@@ -269,6 +271,15 @@ async function thankYou(db: Db, day: CalendarDate, now: Date) {
 }
 
 export const JOBS: Job[] = [
+  // §11.4: Linda's Google reviews and the score, once a day (a failure keeps the last values).
+  {
+    name: "google-reviews",
+    hour: 3,
+    run: async (db, _day, now) => {
+      const r = await syncReviews(db, await reviewSource(), now);
+      return r.kind === "done" ? r.reviews : 0;
+    },
+  },
   {
     name: "stale-uploads",
     hour: 3,

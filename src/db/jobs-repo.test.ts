@@ -106,6 +106,8 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
     await order({ date: day, handover: "collection" });
     await order({ date: "2026-09-12" });
     expect(await runDueJobs(db(), londonInstant(day, 5, 59))).toEqual({
+      // §11.4: the sample reviews in tests (no Google keys, not the live site).
+      "google-reviews": expect.any(Number),
       "stale-uploads": 0,
       "stale-waiting-changes": 0,
     });
@@ -128,6 +130,7 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
     await order({ date: day });
     await order({ date: "2026-09-12" });
     expect(await runDueJobs(db(), londonInstant(day, 10))).toEqual({
+      "google-reviews": expect.any(Number),
       "stale-uploads": 0,
       "stale-waiting-changes": 0,
       "daily-list": 1,

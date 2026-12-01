@@ -228,6 +228,14 @@
   font: var(--type-admin-day-label);
 }
 
+.type-admin-quote {
+  font: var(--type-admin-quote);
+}
+
+.type-admin-quote-phone {
+  font: var(--type-admin-quote-phone);
+}
+
 .type-admin-key {
   font: var(--type-admin-key);
 }
