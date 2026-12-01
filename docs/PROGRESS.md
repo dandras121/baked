@@ -148,8 +148,8 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.5b | Gallery: Add photos and Edit photo | ✅ accepted 2026-12-01 | 50631af | |
 | 9.6a | Google reviews: the screen, Check now, the sync | ✅ accepted 2026-12-01 | f32b8ec | |
 | 9.6b | Google reviews: Connect Google | ✅ accepted 2026-12-01 | b5c67e0 | |
-| 9.7a | Settings | 🔍 waiting for Bohoka | | |
-| 9.7b | Emails: the switches and send a test | ☐ | | |
+| 9.7a | Settings | ✅ accepted 2026-12-01 | ab9a018 | |
+| 9.7b | Emails: the switches and send a test | 🔨 building | | |
 | 9.7c | Team: invites, roles, devices, edit a member | ☐ | | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
