@@ -272,6 +272,29 @@ export const reviewSync = pgTable(
   (t) => [check("review_sync_single_row", sql`${t.id} = 1`)],
 );
 
+/**
+ * Linda's Google connection (§9.12 Connect Google): her account's e-mail, the refresh token (sealed, AES-256-GCM),
+ * the business whose reviews the site shows, and — while she has not chosen one of several — the choices. One row;
+ * Disconnect deletes it.
+ */
+export const googleConnection = pgTable(
+  "google_connection",
+  {
+    id: integer("id").primaryKey().default(1),
+    email: text("email").notNull(),
+    refreshToken: text("refresh_token").notNull(),
+    /** accounts/{a}/locations/{l}; null until chosen. */
+    location: text("location"),
+    title: text("title"),
+    mapsUri: text("maps_uri"),
+    choices: jsonb("choices"),
+    connectedAt: timestamp("connected_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [check("google_connection_single_row", sql`${t.id} = 1`)],
+);
+
 /** The Google score and count (§11.4): one row, with the time of the last successful fetch. */
 export const googleRating = pgTable(
   "google_rating",

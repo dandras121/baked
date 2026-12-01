@@ -11,19 +11,12 @@ import {
   reviewsHeader,
 } from "@/lib/admin/reviews";
 import { starGlyphs, starsLabel } from "@/lib/reviews";
+import type { Connection } from "@/db/google-connection-repo";
+import { ConnectBox } from "./connect-box";
 import styles from "./reviews.module.css";
 
 const PAGE = 20;
 const NEW_TAB = <span className="visually-hidden"> (opens in a new tab)</span>;
-
-/** What the info box says about where the reviews come from (§9.12, §11.4). */
-function sourceWords(source: "places" | "fixture" | null) {
-  if (source === "places")
-    return "Not connected yet: showing the 5 reviews Google shares without a connection. Each one with text shows on the home page exactly as on Google — nothing can be hidden or edited here.";
-  if (source === "fixture")
-    return "Sample reviews for development and previews. The live site shows your own Google reviews once Google is connected — nothing can be hidden or edited here.";
-  return "Not set up yet: your Google reviews appear here and on the home page once Google is connected.";
-}
 
 /**
  * Google reviews (§9.12, Decided 2026-10-22; 1797:12951, phone 1797:13035), Owner, read-only: the counts, the score
@@ -38,6 +31,9 @@ export function ReviewsScreen({
   problem,
   source,
   now,
+  connection,
+  connectable,
+  google,
 }: {
   reviews: AdminReview[];
   total: number | null;
@@ -46,6 +42,12 @@ export function ReviewsScreen({
   problem: string | null;
   source: "places" | "fixture" | null;
   now: Date;
+  /** Linda's Google connection (Connect Google), or null. */
+  connection: Connection | null;
+  /** Connect Google is available here (the client id, or the simulated Google). */
+  connectable: boolean;
+  /** ?google= after coming back from Google. */
+  google: string | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -99,7 +101,12 @@ export function ReviewsScreen({
           {line ?? problem}
         </p>
       )}
-      <p className={styles.info}>{sourceWords(source)}</p>
+      <ConnectBox
+        connection={connection}
+        connectable={connectable}
+        source={source}
+        google={google}
+      />
 
       {reviews.length === 0 ? (
         <p className={styles.empty}>No reviews with text yet.</p>

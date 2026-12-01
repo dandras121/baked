@@ -276,7 +276,7 @@ export const JOBS: Job[] = [
     name: "google-reviews",
     hour: 3,
     run: async (db, _day, now) => {
-      const r = await syncReviews(db, await reviewSource(), now);
+      const r = await syncReviews(db, await reviewSource(db), now);
       return r.kind === "done" ? r.reviews : 0;
     },
   },

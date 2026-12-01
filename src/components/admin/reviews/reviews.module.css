@@ -50,6 +50,90 @@
   line-height: 18px;
 }
 
+.info {
+  display: grid;
+  gap: 12px;
+}
+
+.infoText {
+  margin: 0;
+  padding: 0;
+  color: var(--colour-body);
+  font: var(--type-small);
+  line-height: 18px;
+}
+
+.inlineButton {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* The accent is 4.49 : 1 on the grey box; the display violet keeps 4.5 : 1 (§10.13). */
+  color: var(--colour-display);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Connect Google: the outline pill, as Reply on Google. */
+.connect {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  padding: 0 24px;
+  border: 1px solid var(--colour-ink);
+  border-radius: 100px;
+  background: var(--colour-surface);
+  color: var(--colour-ink);
+  font: var(--type-button);
+  text-decoration: none;
+}
+
+.connect:hover {
+  background: var(--colour-selected-wash);
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.choice {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  cursor: pointer;
+}
+
+.choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--colour-ink);
+}
+
+.error {
+  margin: 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.dialogBody {
+  display: grid;
+  gap: 10px;
+}
+
+.inlineButton:focus-visible,
+.connect:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
 .empty {
   color: var(--colour-body);
   font: var(--type-body-sm);
@@ -168,6 +252,11 @@
 
   .check {
     flex: 0 0 auto;
+    min-width: 200px;
+  }
+
+  .info > button {
+    justify-self: start;
     min-width: 200px;
   }
 

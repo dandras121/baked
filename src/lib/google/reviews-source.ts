@@ -31,8 +31,11 @@ export function profileSource(o: {
   location: string;
   reviewsUrl?: string | null;
   fetch?: Fetch;
+  /** The API's address (the simulated Google in development). */
+  base?: string;
 }): ReviewSource {
   const get = o.fetch ?? fetch;
+  const base = o.base ?? "https://mybusiness.googleapis.com/v4";
   return {
     kind: "profile",
     async fetchAll() {
@@ -40,9 +43,7 @@ export function profileSource(o: {
       let first: ApiReviewPage | null = null;
       let token: string | undefined;
       for (let pages = 0; pages < 100; pages++) {
-        const url = new URL(
-          `https://mybusiness.googleapis.com/v4/${o.location}/reviews`,
-        );
+        const url = new URL(`${base}/${o.location}/reviews`);
         url.searchParams.set("orderBy", "updateTime desc");
         url.searchParams.set("pageSize", "50");
         if (token) url.searchParams.set("pageToken", token);
