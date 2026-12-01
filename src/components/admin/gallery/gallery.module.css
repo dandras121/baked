@@ -1,0 +1,410 @@
+/*
+ * Gallery (§9.18). Desktop 1633:11774: the title, the counts, ON HOME (four 134 × 134 photos with their number and
+ * ⠿ + caption), ALL PHOTOS rows 76 high (⠿, 60 × 60 photo, caption and occasion, the Showing tag, ★ On Home). Phone
+ * 1640:11889: ON HOME four small squares, rows as cards with the tag and the star under the caption.
+ */
+.head {
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.empty {
+  margin: 20px 0;
+  color: var(--colour-body);
+  font: var(--type-body-sm);
+}
+
+.columns {
+  display: grid;
+  gap: 20px;
+}
+
+.main {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eyebrow,
+.section {
+  margin: 0;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.section {
+  margin-top: 26px;
+}
+
+.meta {
+  color: var(--colour-meta);
+  font: var(--type-small);
+}
+
+.wide {
+  display: none;
+}
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 17px;
+}
+
+/* ON HOME */
+.picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  align-content: start;
+}
+
+.pickPhoto {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--colour-placeholder);
+}
+
+.pickEmpty {
+  border: 1px dashed var(--colour-line-pill);
+  background: var(--colour-selected-wash);
+}
+
+.pickImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--colour-admin-badge);
+  color: var(--colour-white);
+  font: var(--type-admin-day-label);
+  font-weight: 600;
+}
+
+.pickLine {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.pickHandle,
+.handle {
+  display: inline-flex;
+  flex: none;
+  width: 32px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--colour-meta);
+  cursor: grab;
+  touch-action: none;
+}
+
+.pickHandle {
+  width: 24px;
+  margin-left: -6px;
+}
+
+.pickHandle svg,
+.handle svg {
+  fill: currentcolor;
+}
+
+.pickCaption {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick > .pickCaption {
+  color: var(--colour-meta);
+  white-space: normal;
+}
+
+/* The phone (1640:11889) shows the four squares only: the captions are for screen readers there, the ⠿ stays. */
+@media (max-width: 1023px) {
+  .pickCaption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pickLine {
+    justify-content: center;
+  }
+
+  .pickHandle {
+    margin: 0;
+  }
+}
+
+/* The notice when a fifth star is pressed (1639:11953). */
+.notice {
+  margin: 12px 0 0;
+  padding: 14px 18px;
+  border: 1px solid var(--colour-error-border);
+  border-radius: 10px;
+  background: var(--colour-error-wash);
+}
+
+.noticeTitle {
+  margin: 0;
+  color: var(--colour-error);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.noticeText {
+  margin: 6px 0 0;
+  color: var(--colour-body);
+  font: var(--type-small);
+}
+
+.alert {
+  margin: 12px 0 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+/* ALL PHOTOS */
+.rows {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-areas:
+    "handle thumb text"
+    "handle tag tag";
+  grid-template-columns: auto 56px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: center;
+  padding: 12px 14px 12px 6px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.handle {
+  grid-area: handle;
+}
+
+.thumb {
+  display: block;
+  grid-area: thumb;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: var(--colour-placeholder);
+  object-fit: cover;
+}
+
+.text {
+  display: grid;
+  grid-area: text;
+  min-width: 0;
+  gap: 2px;
+}
+
+.caption {
+  overflow: hidden;
+  color: var(--colour-ink);
+  font: var(--type-admin-cell);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.occasion {
+  color: var(--colour-body);
+  font: var(--type-small);
+}
+
+.tag {
+  grid-area: tag;
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 100px;
+  background: var(--colour-admin-day-closed);
+  color: var(--colour-body);
+  font: var(--type-admin-tab);
+}
+
+.tag[data-showing] {
+  background: var(--colour-admin-day-booked);
+  color: var(--colour-display);
+}
+
+/* ★ On Home: a pill, filled when on (1633:11774); a 44 px hit area. */
+.star {
+  position: relative;
+  grid-area: tag;
+  justify-self: start;
+  min-height: 32px;
+  margin-left: 86px;
+  padding: 0 14px;
+  border: 1px solid var(--colour-line-pill);
+  border-radius: 100px;
+  background: var(--colour-surface);
+  color: var(--colour-body);
+  font: var(--type-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.star::before {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
+}
+
+.star[aria-pressed="true"] {
+  border-color: var(--colour-accent);
+  background: var(--colour-accent);
+  color: var(--colour-white);
+}
+
+.star:hover {
+  border-color: var(--colour-accent);
+}
+
+.handle:focus-visible,
+.pickHandle:focus-visible,
+.star:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.more > :first-child {
+  flex: 1 0 100%;
+}
+
+@media (min-width: 1024px) {
+  .title {
+    font: var(--type-admin-title);
+  }
+
+  .head {
+    margin-bottom: 28px;
+  }
+
+  .wide {
+    display: inline;
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 620px) minmax(0, 340px);
+    gap: 20px;
+  }
+
+  .card {
+    padding: 22px 23px 24px;
+  }
+
+  .picks {
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .row {
+    grid-template-areas: "handle thumb text tag star";
+    grid-template-columns: auto 60px minmax(0, 1fr) auto auto;
+    min-height: 76px;
+    gap: 0 14px;
+    padding: 8px 20px 8px 8px;
+  }
+
+  .thumb {
+    width: 60px;
+    height: 60px;
+  }
+
+  .star {
+    grid-area: star;
+    margin-left: 0;
+  }
+
+  .more > :first-child {
+    flex: 0 0 auto;
+    min-width: 158px;
+  }
+}

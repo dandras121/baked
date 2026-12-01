@@ -184,3 +184,5 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.4a | 942:8671 FAQ rows (48 high, category column) | Rows grouped under category headings (§9.12 Proposal) with a 44 px ⠿ handle, so about 56 high; the category column is the heading instead |
 | 9.4c | §9.12 Page photos (“one row per page with a photo band”, the “We got you.” circle) | Bohoka 2026-11-30: only the two About Linda photos — no page band is drawn; the circle stays the design slot `Placeholder-fast changing cakes` (later: the cakes photographed from above, cycling) |
 | 9.4c | 942:8671 “Every page has one photo band at the top. …” | Only its second sentence is shown |
+| 9.5 | CLAUDE.md §4.4 one slice | 9.5 split into 9.5a (the list) and 9.5b (Add photos, Edit photo) |
+| 9.5a | 1633:11774 Add photos, Edit, the EDIT PHOTO panel | Come with 9.5b; meanwhile the rows have no Edit and the right column is empty |

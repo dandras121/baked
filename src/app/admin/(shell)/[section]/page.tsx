@@ -8,7 +8,6 @@ import { requireMember } from "@/lib/admin/session";
 /** Which slice brings each screen (BUILD-PLAN). */
 const COMING: Record<string, string> = {
   enquiries: "9.8",
-  gallery: "9.x",
   testimonials: "9.x",
   emails: "9.x",
   settings: "9.x",
