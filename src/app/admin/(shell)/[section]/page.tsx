@@ -9,7 +9,6 @@ import { requireMember } from "@/lib/admin/session";
 const COMING: Record<string, string> = {
   enquiries: "9.8",
   emails: "9.x",
-  settings: "9.x",
   team: "9.x",
 };
 

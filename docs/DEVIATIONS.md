@@ -188,3 +188,4 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.5a | 1633:11774 Add photos, Edit, the EDIT PHOTO panel | Come with 9.5b; meanwhile the rows have no Edit and the right column is empty |
 | 9.6 | CLAUDE.md §4.4 one slice | 9.6 split into 9.6a (screen, Check now, sync) and 9.6b (Connect Google) |
 | 9.6a | 1797:12951 “Connected as … · Disconnect” | Comes with 9.6b; until then the box says where the reviews come from |
+| 9.7a | 944:8627 Settings fields | As §9.14 / §11.1 say over the drawing: the address in two fields, a Town field, the kitchen's allergens as tick boxes (not a text field), Facebook as its address and its name (not the name alone) |

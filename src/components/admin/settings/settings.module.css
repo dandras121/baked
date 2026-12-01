@@ -1,0 +1,169 @@
+/*
+ * Settings (§9.14). Desktop 944:8627: the title and “These feed the site …”, Save (240 × 42) top right; PRICES and
+ * DELIVERY side by side (470 each), BUSINESS DETAILS and ALLERGENS AND SOCIAL full width with two columns. Phone
+ * 1251:9944: Save full width under the title, the cards stacked, one column.
+ */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.save {
+  flex: 1 0 100%;
+}
+
+.saved {
+  margin: 0 0 14px;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.alert {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--colour-error-border);
+  border-radius: 10px;
+  background: var(--colour-error-wash);
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.hint {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 17px;
+}
+
+.pair,
+.columns {
+  display: grid;
+  gap: 14px;
+}
+
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.short {
+  max-width: 190px;
+}
+
+.allergens {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.tick {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  cursor: pointer;
+}
+
+.tick input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--colour-ink);
+}
+
+@media (min-width: 1024px) {
+  .title {
+    font: var(--type-admin-title);
+  }
+
+  .head {
+    margin-bottom: 26px;
+  }
+
+  .save {
+    flex: 0 0 auto;
+    min-width: 120px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .full {
+    grid-column: 1 / -1;
+  }
+
+  .card {
+    padding: 22px 23px 26px;
+  }
+
+  .wide {
+    max-width: 410px;
+  }
+
+  .pair {
+    max-width: 410px;
+    gap: 20px;
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 24px;
+  }
+
+  .ticks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
