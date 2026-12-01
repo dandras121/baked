@@ -1,0 +1,431 @@
+/*
+ * Emails (§9.16). Desktop 962:9022: the title and its line, Send me a test (180 × 42) top right; CUSTOMER E-MAILS
+ * as a 640 list (EMAIL 20 · WHAT SETS IT OFF 230 · WHEN 450 · STATE 560), the note under it; on the right (310) WHAT
+ * YOU CAN CHANGE, WHERE REPLIES GO and SENDING. Phone 965:9062: each row as its name, its timing under it and the
+ * state on the right; no trigger column, no cards, no Send me a test (§10 Phone parity).
+ */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.title {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.subtitle {
+  max-width: 700px;
+  margin: 4px 0 0;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.head .test {
+  display: none;
+}
+
+.saved {
+  margin: 0 0 14px;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.list {
+  display: grid;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.list > .eyebrow {
+  display: none;
+}
+
+.columns {
+  display: none;
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name state"
+    "when state"
+    "line line";
+  align-items: center;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.name {
+  grid-area: name;
+  color: var(--colour-ink);
+  font: var(--type-admin-cell);
+  font-weight: 500;
+}
+
+.trigger {
+  display: none;
+  grid-area: trigger;
+  color: var(--colour-body);
+  font: var(--type-admin-meaning);
+}
+
+.when {
+  grid-area: when;
+  color: var(--colour-meta);
+  font: var(--type-admin-meaning);
+}
+
+.state {
+  display: flex;
+  grid-area: state;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: var(--colour-admin-tag);
+  color: var(--colour-body);
+  font: var(--type-admin-tab);
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.tag.on {
+  background: var(--colour-admin-tag-on);
+  color: var(--colour-display);
+}
+
+/* The switch: the drawn tag, inside a 44 × 44 hit area (§10.13). */
+.switch {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  margin: -10px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 100px;
+  background: none;
+  cursor: pointer;
+}
+
+.switch:hover .tag {
+  background: var(--colour-admin-tag-hover);
+  color: var(--colour-ink);
+}
+
+.switch:hover .tag.on {
+  background: var(--colour-admin-tag-on-hover);
+  color: var(--colour-display);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.rowSaved,
+.rowError {
+  grid-area: line;
+  margin: 6px 0 2px;
+  font: var(--type-small);
+}
+
+.rowSaved {
+  color: var(--colour-ink);
+  font-weight: 600;
+}
+
+.rowError {
+  color: var(--colour-error);
+}
+
+.note {
+  margin: 18px 0 0;
+  color: var(--colour-body);
+  font: var(--type-small);
+  line-height: 18px;
+}
+
+.side {
+  display: none;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 17px 19px 19px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.label {
+  padding: 0;
+  color: var(--colour-meta);
+  font: var(--type-admin-meaning);
+}
+
+.card .input {
+  height: 44px;
+  padding: 0 13px;
+  font: var(--type-admin-meaning);
+  line-height: 18px;
+}
+
+.card .area {
+  height: 80px;
+  min-height: 80px;
+  padding: 11px 13px;
+  resize: vertical;
+}
+
+.saveRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.saveRow .save {
+  flex: none;
+  min-width: 120px;
+  min-height: 38px;
+  font: var(--type-button);
+  letter-spacing: var(--type-button-ls);
+}
+
+.small {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-admin-tab);
+  line-height: 16px;
+}
+
+.address {
+  margin: 0;
+  color: var(--colour-ink);
+  font: var(--type-admin-value-phone);
+  font-variation-settings: var(--font-display-axes);
+  overflow-wrap: anywhere;
+}
+
+.cardText {
+  margin: 0;
+  color: var(--colour-body);
+  font: var(--type-small);
+  line-height: 18px;
+}
+
+.link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-self: start;
+  margin: -8px 0 -12px;
+  color: var(--colour-display);
+  font: var(--type-small);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: var(--colour-ink);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px 0;
+  margin: 2px 0 4px;
+  font: var(--type-admin-meaning);
+}
+
+.facts dt {
+  color: var(--colour-meta);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--colour-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dialogBody {
+  display: grid;
+  gap: 14px;
+}
+
+.pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  margin-top: 4px;
+}
+
+.choice {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  color: var(--colour-ink);
+  font: var(--type-small);
+  cursor: pointer;
+}
+
+.choice input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--colour-ink);
+}
+
+.dialogButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (min-width: 1024px) {
+  .title {
+    font: var(--type-admin-title);
+  }
+
+  .head {
+    flex-wrap: nowrap;
+    margin-bottom: 14px;
+  }
+
+  .head > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .head .test {
+    display: inline-flex;
+    flex: 0 0 auto;
+    min-width: 180px;
+    height: 42px;
+    min-height: 42px;
+    margin-top: 8px;
+    padding-block: 0;
+    font: var(--type-button);
+    letter-spacing: var(--type-button-ls);
+  }
+
+  .list > .eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 210px 220px 110px auto;
+    padding: 0 20px 10px;
+    color: var(--colour-accent);
+    font: var(--type-admin-head);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+  }
+
+  .row {
+    grid-template-columns: 210px 220px 110px auto;
+    grid-template-areas:
+      "name trigger when state"
+      "line line line line";
+    column-gap: 0;
+    min-height: 48px;
+    padding: 6px 0 6px 20px;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .trigger {
+    display: block;
+    padding-right: 10px;
+  }
+
+  .when {
+    color: var(--colour-body);
+  }
+
+  .rowSaved,
+  .rowError {
+    margin: 4px 0 6px;
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 640px) 310px;
+    justify-content: space-between;
+    gap: 30px;
+  }
+
+  .side {
+    grid-template-columns: none;
+    padding-top: 0;
+  }
+}

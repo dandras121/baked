@@ -1,0 +1,85 @@
+"use server";
+
+import { SITE_URL } from "@/app/layout";
+import { sendTestMail } from "@/db/admin-emails-repo";
+import { connect } from "@/db/client";
+import { updateMailSettings } from "@/db/mail-settings-repo";
+import {
+  checkEmailTexts,
+  isSwitchKey,
+  type EmailTextErrors,
+  type EmailTexts,
+  type SwitchKey,
+} from "@/lib/admin/emails";
+import { memberForSave } from "@/lib/admin/session";
+import { mailTransport } from "@/lib/mail/transport";
+
+type Simple = { kind: "saved" | "signed-out" | "failed" };
+
+/** A switch saves at once (§9.16); turning one back on sends nothing late (§11.5). Owner only. */
+export async function setEmailSwitchAction(
+  key: SwitchKey,
+  on: boolean,
+): Promise<Simple> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  if (!isSwitchKey(key) || typeof on !== "boolean") return { kind: "failed" };
+  const { db, close } = connect();
+  try {
+    await updateMailSettings(db, { [key]: on });
+    return { kind: "saved" };
+  } catch (e) {
+    console.error("email switch", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+export type SaveTextsOutcome =
+  Simple | { kind: "invalid"; errors: EmailTextErrors };
+
+/** Sign-off and the “A year later” note · Save (§9.16, §11.5): from the next e-mail on. */
+export async function saveEmailTextsAction(
+  t: EmailTexts,
+): Promise<SaveTextsOutcome> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  const r = checkEmailTexts(t ?? { signOff: "", yearNote: "" });
+  if (!r.ok) return { kind: "invalid", errors: r.errors };
+  const { db, close } = connect();
+  try {
+    await updateMailSettings(db, r.value);
+    return { kind: "saved" };
+  } catch (e) {
+    console.error("email texts", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+export type TestOutcome =
+  { kind: "sent"; to: string } | { kind: "signed-out" | "failed" };
+
+/** Send me a test (§9.16): the chosen e-mail with sample data, “[Test] ” subject, to the signed-in person. */
+export async function sendTestAction(id: string): Promise<TestOutcome> {
+  const member = await memberForSave("owner");
+  if (!member) return { kind: "signed-out" };
+  const { db, close } = connect();
+  try {
+    const r = await sendTestMail(
+      db,
+      mailTransport(),
+      SITE_URL,
+      String(id),
+      member.email,
+    );
+    return r === "sent"
+      ? { kind: "sent", to: member.email }
+      : { kind: "failed" };
+  } catch (e) {
+    console.error("test e-mail", e);
+    return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}

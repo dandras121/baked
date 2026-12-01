@@ -1,5 +1,6 @@
 // The mail queue (§8.4): never twice (the key), retries until the deadline, every attempt rendered afresh.
 import { and, desc, eq, lte } from "drizzle-orm";
+import { TEST_PREFIX } from "@/lib/admin/emails";
 import { renderEmail, type Business } from "@/lib/mail/layout";
 import { afterFailure, DEFAULT_DEADLINE_MS, whenDue } from "@/lib/mail/queue";
 import { mailFrom, type Transport } from "@/lib/mail/transport";
@@ -78,7 +79,7 @@ export async function mailContext(db: Db, origin: string) {
     postcode: s.postcode,
     phone: s.phone,
   };
-  // Settings → Emails sign-off (§11.5); its admin field arrives with 9.16.
+  // Settings → Emails sign-off (§11.5, §9.16).
   return { business, origin, signOff: m.signOff, replyTo: s.email };
 }
 
@@ -152,7 +153,11 @@ export async function processMail(
       tally.failed++;
       continue;
     }
-    const mail = renderEmail(email, ctx);
+    const rendered0 = renderEmail(email, ctx);
+    // Send me a test (§9.16): the subject starts “[Test] ”.
+    const mail = (row.data as { test?: boolean }).test
+      ? { ...rendered0, subject: `${TEST_PREFIX}${rendered0.subject}` }
+      : rendered0;
     // E-mail 1's legal PDFs, filled with the facts kept with the order (§8.1); the same file on a resend.
     const files: { name: string; base64: string; contentType: string }[] = [];
     for (const a of email.attachments ?? []) {

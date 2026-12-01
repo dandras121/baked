@@ -190,3 +190,7 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.6a | 1797:12951 “Connected as … · Disconnect” | Comes with 9.6b; until then the box says where the reviews come from |
 | 9.7a | 944:8627 Settings fields | As §9.14 / §11.1 say over the drawing: the address in two fields, a Town field, the kitchen's allergens as tick boxes (not a text field), Facebook as its address and its name (not the name alone) |
 | 9.7a | Fix outside the slice | The cake page renders blocking (`instant = false`): without it, saving Settings (or the lead times, 9.3b) broke every cake page with a 500 |
+| 9.7 | CLAUDE.md §4.4 one slice | 9.7b split again: 9.7b Emails without the log, 9.7c the send log (Send again, Fix and send), Team becomes 9.7d |
+| 9.7b | 965:9062 Send me a test on the phone | Not on the phone: §10 Phone parity (SITE-FLOWS) makes Send me a test, Sending and Where replies go desktop only, and the docs win over Figma |
+| 9.7b | 962:9022 / 965:9062 THE LAST 30 DAYS | Comes with 9.7c |
+| 9.7b | §9.16 “Choose one of the eleven sends” | Twelve: the list has had e-mail 18 since 2026-10-23 (13 rows minus 5b) |

@@ -91,4 +91,4 @@ export function mailTransport(): Transport {
 
 /** From “Baked by Linda <info@bakedbylinda.co.uk>” (§8.4 Sender). */
 export const mailFrom = () =>
-  process.env.MAIL_FROM ?? "Baked by Linda <info@bakedbylinda.co.uk>";
+  process.env.MAIL_FROM || "Baked by Linda <info@bakedbylinda.co.uk>";

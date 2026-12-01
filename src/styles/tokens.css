@@ -75,6 +75,9 @@
   --colour-admin-text-border: rgb(122 87 194 / 0.45); /* Send a text border · 1598:10477 */
   --colour-admin-line: rgb(36 27 51 / 0.35); /* admin filter pill and search border · 934:8247, 934:8316 */
   --colour-admin-tag-cancelled: rgb(122 87 194 / 0.15); /* Orders “Cancelled” tag · 1201:9212 */
+  --colour-admin-tag-on: rgb(122 87 194 / 0.15); /* Emails “On” tag · 962:9089 */
+  --colour-admin-tag-on-hover: rgb(122 87 194 / 0.25); /* the same, pointer over its switch · Proposal (admin hover, §9.16) */
+  --colour-admin-tag-hover: rgb(36 27 51 / 0.14); /* Emails “Off” tag, pointer over its switch · Proposal (admin hover, §9.16) */
   --colour-admin-day-booked: rgb(122 87 194 / 0.15); /* Availability day with cakes booked · 942:8580 */
   --colour-admin-badge: rgb(36 27 51 / 0.75); /* Gallery ON HOME number badge · 1633:11774 */
   --colour-admin-day-closed: rgb(36 27 51 / 0.05); /* Availability day closed by Linda · 942:8625 */

@@ -159,8 +159,12 @@ export const TEMPLATES: Record<string, Template> = {
   },
   /** E-mail 5 · A year later: data { orderId, late }; on the broadcast stream with List-Unsubscribe (§8.4). */
   "year-later": async (d, db, origin, now) => {
+    // A test (§9.16) shows Linda's own note as saved now.
     const v = d.sample
-      ? SAMPLE_YEAR(origin)
+      ? {
+          ...SAMPLE_YEAR(origin),
+          ...(d.test ? { note: (await readMailSettings(db)).yearNote } : {}),
+        }
       : await yearLaterView(db, Number(d.orderId), origin, !!d.late, now);
     return v && yearLaterEmail(v, origin);
   },
