@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import {
   saveEmailTextsAction,
@@ -219,7 +218,6 @@ function Row({
 
 /** WHAT YOU CAN CHANGE (962:9134): the sign-off and the “A year later” note, Save (§11.5). Desktop only. */
 function TextsCard({ initial }: { initial: EmailTexts }) {
-  const router = useRouter();
   const [t, setT] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<EmailTextErrors>({});
@@ -248,7 +246,6 @@ function TextsCard({ initial }: { initial: EmailTexts }) {
         if (r.kind === "saved") {
           setSaved(t);
           setLine({ text: "Saved — the next e-mails use it." });
-          router.refresh();
         } else if (r.kind === "invalid") setErrors(r.errors);
         else
           setLine({
