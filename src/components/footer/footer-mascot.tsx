@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import styles from "./site-footer.module.css";
 
 /**
@@ -12,7 +12,19 @@ import styles from "./site-footer.module.css";
  * JavaScript, without IntersectionObserver or with reduced motion it simply sits in place.
  */
 export function FooterMascot() {
-  const pathname = usePathname();
+  // Reading the address inside <Suspense> (see DesktopNav); the fallback mascot simply sits in place.
+  return (
+    <Suspense fallback={<FooterMascotView pathname={null} />}>
+      <FooterMascotRouted />
+    </Suspense>
+  );
+}
+
+function FooterMascotRouted() {
+  return <FooterMascotView pathname={usePathname()} />;
+}
+
+function FooterMascotView({ pathname }: { pathname: string | null }) {
   const sentinel = useRef<HTMLSpanElement>(null);
   const mark = useRef<HTMLImageElement>(null);
 

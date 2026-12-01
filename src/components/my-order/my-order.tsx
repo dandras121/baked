@@ -2,7 +2,14 @@
 
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { LineView } from "@/db/draft-repo";
 import { removeFromMyOrder } from "@/app/(site)/order/actions";
 import { ButtonLink } from "@/components/ui/button";
@@ -25,6 +32,15 @@ import styles from "./my-order.module.css";
  * The order is read from /api/order, so the pages stay static.
  */
 export function MyOrderButton() {
+  // Reading the address inside <Suspense> (see DesktopNav). The button appears only once the order is read anyway.
+  return (
+    <Suspense fallback={null}>
+      <MyOrderRouted />
+    </Suspense>
+  );
+}
+
+function MyOrderRouted() {
   const pathname = usePathname();
   const [order, setOrder] = useState<MyOrder>(EMPTY_ORDER);
   const [open, setOpen] = useState(false);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type MouseEvent } from "react";
+import { Suspense, useState, type MouseEvent } from "react";
 import { activeIndexFor, NAV_ITEMS } from "./nav-items";
 import styles from "./desktop-nav.module.css";
 
@@ -15,8 +15,22 @@ const samePath = (a: string, b: string) =>
  * Clicking the item of the page you are on reloads that page.
  */
 export function DesktopNav() {
-  const pathname = usePathname();
-  const active = activeIndexFor(pathname);
+  // Outside <Suspense>, reading the address stops the page from being re-rendered on the server (the
+  // /cakes/[slug] template): the fallback is the same nav without a current item.
+  return (
+    <Suspense fallback={<DesktopNavView pathname={null} />}>
+      <DesktopNavRouted />
+    </Suspense>
+  );
+}
+
+function DesktopNavRouted() {
+  return <DesktopNavView pathname={usePathname()} />;
+}
+
+function DesktopNavView({ pathname: at }: { pathname: string | null }) {
+  const pathname = at ?? "";
+  const active = at === null ? -1 : activeIndexFor(pathname);
 
   // `bold`: the item drawn SemiBold. A click moves it at once (the weight change itself is a 200 ms
   // transition, Bohoka 2026-10-30); any route change (Back / Forward, other links) follows the page.

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { connect } from "@/db/client";
 import { readSettings, writeSettings } from "@/db/settings-repo";
 import { SETTINGS_TAG } from "@/db/site-settings";
@@ -32,8 +32,9 @@ export async function saveSettingsAction(
   try {
     const now = await readSettings(db);
     await writeSettings(db, { ...now, ...r.value });
+    // Every page that shows a Setting reads it through the tagged cache, so the tag is enough. (Not revalidatePath
+    // of the whole layout: that re-renders the /cakes/[slug] template without its address, which fails.)
     updateTag(SETTINGS_TAG);
-    revalidatePath("/", "layout");
     return { kind: "saved" };
   } catch (e) {
     console.error("save settings", e);

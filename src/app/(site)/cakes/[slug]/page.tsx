@@ -8,6 +8,10 @@ import { getSiteSettings } from "@/db/site-settings";
 
 // The cake page (§5.1). Hidden and deleted cakes are 404 (§11.3).
 
+// The page waits for its (cached) cake: when Settings or a cake change, Next renders the /cakes/[slug] template
+// again without a slug, and a page that reads `params` must then be allowed to block (else it answers 500).
+export const instant = false;
+
 // Unknown and hidden slugs never reach this page: src/proxy.ts answers them with a real 404.
 export async function generateStaticParams() {
   const slugs = await getVisibleSlugs();
