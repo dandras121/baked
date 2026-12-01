@@ -140,6 +140,15 @@ test("Send me a test: choose one, it goes to the signed-in person with “[Test]
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop only (§10 Phone parity)");
+  const note = `A test note ${Date.now()}`;
+  {
+    const { db, close } = connect();
+    try {
+      await updateMailSettings(db, { yearNote: note });
+    } finally {
+      await close();
+    }
+  }
   const email = await signIn(page, "Linda");
   await page.goto("/admin/emails");
   await page.getByRole("button", { name: "Send me a test" }).click();
@@ -167,7 +176,7 @@ test("Send me a test: choose one, it goes to the signed-in person with “[Test]
     expect(m.status).toBe("sent");
     expect(m.subject).toBe("[Test] Is it nearly that time again?");
     expect(m.stream).toBe("transactional");
-    expect(m.text).toContain("Another birthday coming? I would love to help.");
+    expect(m.text).toContain(note);
   } finally {
     await close();
   }
