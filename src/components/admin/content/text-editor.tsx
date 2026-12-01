@@ -74,6 +74,9 @@ const Anchor = Extension.create({
  * The admin text editor (§9.12, §11.8): plain text with links and business details as chips; pasted text keeps only
  * that (anything else is dropped). The value is the stored small format (rich-text.ts).
  */
+/** A click on a format button leaves the cursor (and the selection) in the text, so typing goes on there. */
+const keepCursor = (e: React.MouseEvent) => e.preventDefault();
+
 export function TextEditor({
   id,
   label,
@@ -229,6 +232,7 @@ export function TextEditor({
               className={styles.tool}
               aria-pressed={state?.[k] ?? false}
               disabled={!editor}
+              onMouseDown={keepCursor}
               onClick={run}
             >
               {words}
@@ -239,6 +243,7 @@ export function TextEditor({
           className={styles.tool}
           aria-pressed={state?.link ?? false}
           disabled={!editor || (state?.empty && !state?.link)}
+          onMouseDown={keepCursor}
           onClick={() => {
             if (state?.link) {
               editor?.chain().focus().extendMarkRange("link").unsetLink().run();
