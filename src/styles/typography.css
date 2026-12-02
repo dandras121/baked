@@ -244,6 +244,10 @@
   font: var(--type-admin-meaning);
 }
 
+.type-admin-person {
+  font: var(--type-admin-person);
+}
+
 .type-label {
   font: var(--type-label);
   letter-spacing: var(--type-label-ls);

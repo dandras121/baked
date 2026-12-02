@@ -170,6 +170,7 @@
   --type-admin-quote-phone: 400 15px/22px var(--font-ui); /* the same on the phone · 1797:13035 */
   --type-admin-key: 600 12px/16px var(--font-ui); /* Availability legend term · 942:8657 */
   --type-admin-meaning: 400 12px/16px var(--font-ui); /* Availability legend meaning · 942:8658 */
+  --type-admin-person: 600 14px/18px var(--font-ui); /* Team: a person's name · 944:8721 */
   --type-label: 500 max(calc(11px * var(--type-scale)), min(11px, 14px))/normal var(--font-ui); /* field label (caps) · input 630:3005 */
   --type-question: 400 max(calc(18px * var(--type-scale)), min(18px, 14px))/1.45 var(--font-display); /* FAQ question · 1745:12853 */
   --type-answer: 400 max(calc(15px * var(--type-scale)), min(15px, 14px))/1.67 var(--font-ui); /* FAQ answer · 1745:12865 */

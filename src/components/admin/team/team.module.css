@@ -75,10 +75,7 @@
 
 .name {
   color: var(--colour-ink);
-  font: var(--type-admin-cell);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 18px;
+  font: var(--type-admin-person);
   overflow-wrap: anywhere;
 }
 
