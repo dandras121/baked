@@ -339,6 +339,92 @@
   gap: 10px;
 }
 
+/* THE LAST 30 DAYS (962:9160 …; phone 965:9062): who · which e-mail, the time under it, the result; read-only. */
+.log {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.logColumns {
+  display: none;
+}
+
+.log > .rowSaved,
+.log > .rowError {
+  grid-area: auto;
+  margin: 0;
+}
+
+.logRows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "who result"
+    "when result";
+  align-items: center;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-surface);
+}
+
+.logWho {
+  grid-area: who;
+  min-width: 0;
+  color: var(--colour-ink);
+  font: var(--type-admin-cell);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.logEmail {
+  display: none;
+  grid-area: email;
+  color: var(--colour-body);
+  font: var(--type-admin-meaning);
+}
+
+.logWhen {
+  grid-area: when;
+  color: var(--colour-meta);
+  font: var(--type-admin-meaning);
+}
+
+.logResult {
+  display: flex;
+  grid-area: result;
+}
+
+.tag.failed {
+  background: var(--colour-error-wash);
+  color: var(--colour-error);
+}
+
+/* Send again: desktop only (the phone log is read-only, §9.16). */
+.logAction {
+  display: none;
+  grid-area: action;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
 @media (min-width: 1024px) {
   .title {
     font: var(--type-admin-title);
@@ -409,6 +495,62 @@
     margin: 4px 0 6px;
   }
 
+  .log {
+    margin-top: 36px;
+  }
+
+  .logColumns {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr)
+      140px;
+    padding: 0 20px 0;
+    color: var(--colour-accent);
+    font: var(--type-admin-head);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+  }
+
+  .logRow {
+    grid-template-columns:
+      minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr)
+      140px;
+    grid-template-areas: "who email when result action";
+    column-gap: 0;
+    min-height: 48px;
+    padding: 6px 20px;
+  }
+
+  .logWho {
+    font-weight: 600;
+    padding-right: 10px;
+  }
+
+  .logPhoneOnly {
+    display: none;
+  }
+
+  .logEmail {
+    display: block;
+    padding-right: 10px;
+  }
+
+  .logWhen {
+    color: var(--colour-body);
+  }
+
+  .logAction {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .logAction .again {
+    min-width: 140px;
+    min-height: 34px;
+    font: var(--type-button);
+    letter-spacing: var(--type-button-ls);
+  }
+
   .side {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -418,6 +560,12 @@
 }
 
 @media (min-width: 1200px) {
+  /* The drawn columns: WHO 20 · WHICH EMAIL 230 · WHEN 480 · RESULT 650 · the button at 820 (140). */
+  .logColumns,
+  .logRow {
+    grid-template-columns: 210px 250px 170px 170px minmax(140px, 1fr);
+  }
+
   .layout {
     grid-template-columns: minmax(0, 640px) 310px;
     justify-content: space-between;

@@ -3,6 +3,7 @@
 import { SITE_URL } from "@/app/layout";
 import { sendTestMail } from "@/db/admin-emails-repo";
 import { connect } from "@/db/client";
+import { readLog, sendAgain, type LogRow } from "@/db/email-log-repo";
 import { updateMailSettings } from "@/db/mail-settings-repo";
 import {
   checkEmailTexts,
@@ -79,6 +80,27 @@ export async function sendTestAction(id: string): Promise<TestOutcome> {
   } catch (e) {
     console.error("test e-mail", e);
     return { kind: "failed" };
+  } finally {
+    await close();
+  }
+}
+
+export type AgainOutcome =
+  { kind: "sent" | "gone" | "failed"; log: LogRow[] } | { kind: "signed-out" };
+
+/** Send again (§9.16): the same e-mail to the same address, logged as its own send; the log comes back fresh. */
+export async function sendAgainAction(id: number): Promise<AgainOutcome> {
+  if (!(await memberForSave("owner"))) return { kind: "signed-out" };
+  const { db, close } = connect();
+  try {
+    let kind: "sent" | "gone" | "failed";
+    try {
+      kind = await sendAgain(db, mailTransport(), SITE_URL, Number(id));
+    } catch (e) {
+      console.error("send again", e);
+      kind = "failed";
+    }
+    return { kind, log: await readLog(db) };
   } finally {
     await close();
   }

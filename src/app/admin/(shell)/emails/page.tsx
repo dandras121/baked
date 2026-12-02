@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { EmailsScreen } from "@/components/admin/emails/emails-screen";
 import { connect, databaseUrl } from "@/db/client";
+import { readLog } from "@/db/email-log-repo";
 import { readMailSettings } from "@/db/mail-settings-repo";
 import { readSettings } from "@/db/settings-repo";
 import { requireMember } from "@/lib/admin/session";
@@ -21,10 +22,11 @@ export default async function Page() {
   const visit = visitStamp();
   const { db, close } = connect();
   try {
-    const [mail, settings, sending] = await Promise.all([
+    const [mail, settings, sending, log] = await Promise.all([
       readMailSettings(db),
       readSettings(db),
       sendingStatus(),
+      readLog(db),
     ]);
     return (
       <EmailsScreen
@@ -39,6 +41,7 @@ export default async function Page() {
         texts={{ signOff: mail.signOff, yearNote: mail.yearNote }}
         replyTo={settings.email}
         sending={sending}
+        log={log}
       />
     );
   } finally {

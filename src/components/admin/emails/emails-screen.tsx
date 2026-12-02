@@ -23,7 +23,9 @@ import {
   type EmailTexts,
   type SwitchKey,
 } from "@/lib/admin/emails";
+import type { LogRow } from "@/db/email-log-repo";
 import type { SendingStatus } from "@/lib/mail/sending-status";
+import { EmailLog } from "./email-log";
 import styles from "./emails.module.css";
 
 type Switches = Record<SwitchKey, boolean>;
@@ -34,18 +36,21 @@ const SIGNED_OUT = "You are signed out — sign in again. Nothing was saved.";
 /**
  * Emails (§9.16; 962:9022, phone 965:9062), Owner: the thirteen rows (what sets each off, when, and its state — the
  * switchable ones save at once), the note on “Always on”; on desktop also Send me a test, WHAT YOU CAN CHANGE (the
- * sign-off and the “A year later” note, Save), WHERE REPLIES GO and SENDING. The send log follows in 9.7c.
+ * sign-off and the “A year later” note, Save), WHERE REPLIES GO and SENDING; then THE LAST 30 DAYS.
  */
 export function EmailsScreen({
   switches,
   texts,
   replyTo,
   sending,
+  log,
 }: {
   switches: Switches;
   texts: EmailTexts;
   replyTo: string;
   sending: SendingStatus;
+  /** THE LAST 30 DAYS (9.7c). */
+  log: LogRow[];
 }) {
   const [on, setOn] = useState(switches);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -156,6 +161,7 @@ export function EmailsScreen({
           </section>
         </div>
       </div>
+      <EmailLog initial={log} />
     </>
   );
 }

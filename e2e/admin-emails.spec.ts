@@ -66,7 +66,11 @@ test("the screen: thirteen rows, the corrected texts, the states; desktop cards 
       page.getByText("A customer pays, or you save an order you added"),
     ).toBeVisible();
     await expect(page.getByLabel("Sign-off")).toHaveValue("Linda");
-    await expect(page.getByText("info@bakedbylinda.co.uk")).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Where replies go" })
+        .getByText("info@bakedbylinda.co.uk"),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Change in Settings" }),
     ).toHaveAttribute("href", "/admin/settings#s-business");
