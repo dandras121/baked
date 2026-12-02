@@ -1307,6 +1307,9 @@ export const teamMembers = pgTable(
     /** active · invited (an invite not yet used, slice 9.x) */
     status: text("status").notNull().default("active"),
     version: integer("version").notNull().default(1),
+    /** Who changed the row last (“member:{name}”) and when — for “{Name} changed this at {10:42}” (§9.1). */
+    changedBy: text("changed_by"),
+    changedAt: timestamp("changed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1315,6 +1318,20 @@ export const teamMembers = pgTable(
     check("member_role", sql`${t.role} in ('owner', 'helper')`),
     check("member_status", sql`${t.status} in ('active', 'invited')`),
   ],
+);
+
+/** Settings and Team changes (§9.1 History: “logged the same way (no screen)”): when, who (the name then), what. */
+export const adminLog = pgTable(
+  "admin_log",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    byName: text("by_name").notNull(),
+    /** team · settings */
+    area: text("area").notNull(),
+    what: text("what").notNull(),
+  },
+  (t) => [index("admin_log_at").on(t.at)],
 );
 
 /** Admin sessions (§9.2): the cookie holds a random id, the server keeps only its hash. 30 days from sign-in, never

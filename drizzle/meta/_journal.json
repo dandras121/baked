@@ -358,6 +358,13 @@
       "when": 1796200257974,
       "tag": "0050_mail_bounces",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796208590468,
+      "tag": "0051_team_changes",
+      "breakpoints": true
     }
   ]
 }

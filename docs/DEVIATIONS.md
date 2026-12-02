@@ -197,3 +197,7 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.7 | CLAUDE.md §4.4 one slice | 9.7c split: 9.7c the log and Send again, 9.7d the bounces (Delivered / Bounced, Fix and send, the flag); Team becomes 9.7e |
 | 9.7c | 962:9189 “Bounced” row with Fix and send, 962:9197 the bounce note | Come with 9.7d (the bounces need Postmark's answers) |
 | 9.7d | 962:9189 Fix and send on the phone | Not on the phone: §9.16 says the log is read-only there; the order's and Today's “Fix and send” link shows from tablet width |
+| 9.7 | CLAUDE.md §4.4 one slice | 9.7e split: 9.7e Team without invites, 9.7f Invite someone, the invited rows, the invite e-mail and Join the team |
+| 9.7e | 944:8721 Invite someone | Comes with 9.7f |
+| 9.7e | 944:8722 the Helper's line in WHAT EACH ROLE MAY DO | The Appendix A.3 words (“Today and orders: hand over, Nobody was in, …”) instead of the Figma sample; the docs win |
+| 9.7e | 944:8721 device names (“This iPhone”, “MacBook Air”, “Fiona’s phone”) | The browser can tell “Safari on iPhone”, not the name the owner gave the device; this device is “This device” |
