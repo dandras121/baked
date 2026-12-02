@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { connect, databaseUrl } from "@/db/client";
 import { recentMail } from "@/db/mail-repo";
+import { answerAction } from "./actions";
 import styles from "./mail.module.css";
 
 // Read on every visit (the database), never prerendered.
@@ -56,6 +57,25 @@ export default async function Page({
               {open.lastError ? ` · ${open.lastError}` : ""}
               {open.stream === "broadcast" ? " · broadcast stream" : ""}
             </p>
+            {open.providerId &&
+              (open.status === "sent" || open.status === "delivered") && (
+                <form action={answerAction} className={styles.answers}>
+                  <input type="hidden" name="id" value={open.id} />
+                  <span>Answer as Postmark would:</span>
+                  {(
+                    [
+                      ["delivered", "Delivered"],
+                      ["soft", "Soft bounce"],
+                      ["hard", "Hard bounce"],
+                      ["spam", "Spam complaint"],
+                    ] as const
+                  ).map(([what, label]) => (
+                    <button key={what} name="what" value={what}>
+                      {label}
+                    </button>
+                  ))}
+                </form>
+              )}
             {open.headers != null && typeof open.headers === "object" && (
               <p className={styles.meta}>
                 {Object.entries(open.headers as Record<string, string>).map(

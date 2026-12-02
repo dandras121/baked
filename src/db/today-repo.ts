@@ -181,6 +181,7 @@ function base(
   if (o.checkDay && String(o.date) >= day) flags.push("check-day");
   if (kind === "no-choice") flags.push("no-choice");
   if (kind === "not-collected") flags.push("not-collected");
+  if (o.emailBouncedAt) flags.push("email-bounced");
   const attemptToday = a ? String(a.day) === day : String(o.date) === day;
   return {
     orderId: o.id,

@@ -99,3 +99,24 @@
   display: inline-block;
   margin-left: 8px;
 }
+
+/* Postmark's answers, tried on the outbox (§8.4; 9.7d). */
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 12px;
+  color: var(--colour-body);
+}
+
+.answers button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--colour-ink);
+  border-radius: 100px;
+  background: var(--colour-white);
+  color: var(--colour-ink);
+  font: inherit;
+  cursor: pointer;
+}

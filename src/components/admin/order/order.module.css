@@ -590,3 +590,31 @@ select.input {
 .handDate {
   max-width: 240px;
 }
+
+/* “E-mail bounced” under the address (§8.4 Failures): Fix and send is in Emails (Owner). */
+.bounced {
+  display: block;
+  color: var(--colour-error);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+/* Fix and send lives in Emails, which is read-only on the phone (§9.16): the link from tablet width up. */
+.bounced .fixLink {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .bounced .fixLink {
+    display: inline;
+  }
+
+  .bounced .fixLink a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    margin-block: -12px;
+    color: inherit;
+    text-decoration: underline;
+  }
+}

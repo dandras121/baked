@@ -744,6 +744,9 @@ export const orders = pgTable(
     /** “Booked after its hold ran out — check the day” (§9.3): set when a paid booking or move lands on a day that
      *  is now full, closed or too soon; **Checked** clears it, and it no longer shows after the order's date. */
     checkDay: boolean("check_day").notNull().default(false),
+    /** “E-mail bounced” (§8.4 Failures): a hard bounce or a spam complaint on one of its e-mails; **Fix and send**
+     *  (§9.16) or a corrected address clears it. */
+    emailBouncedAt: timestamp("email_bounced_at", { withTimezone: true }),
     /** A size-up payment is going through (§6.4): nothing else can change until it finishes or the lock lapses. */
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     /** A move paid for with a size-up (§6.4): the new day held for 20 minutes, owned by the order (§11.6). */
@@ -833,12 +836,21 @@ export const mailSends = pgTable(
       .notNull()
       .defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** The mail provider's answer (§8.4, §9.16): hard · soft · spam · inactive, with when and its own words. */
+    bounce: text("bounce"),
+    bouncedAt: timestamp("bounced_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
   },
   (t) => [
     check(
       "mail_status",
-      sql`${t.status} in ('queued', 'sent', 'failed', 'failed-too-late')`,
+      sql`${t.status} in ('queued', 'sent', 'delivered', 'bounced', 'failed', 'failed-too-late')`,
     ),
+    check(
+      "mail_bounce",
+      sql`${t.bounce} is null or ${t.bounce} in ('hard', 'soft', 'spam', 'inactive')`,
+    ),
+    index("mail_provider").on(t.providerId),
     check("mail_stream", sql`${t.stream} in ('transactional', 'broadcast')`),
     index("mail_due").on(t.status, t.nextAttemptAt),
   ],
@@ -1128,6 +1140,8 @@ export const enquiries = pgTable(
     ),
     /** The photo's caption, kept when Linda deletes the photo (§9.18); the thumbnail then shows the placeholder. */
     inspiredCaption: text("inspired_caption"),
+    /** “E-mail bounced” (§8.4 Failures), as on an order. */
+    emailBouncedAt: timestamp("email_bounced_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

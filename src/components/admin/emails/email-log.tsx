@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { sendAgainAction } from "@/app/admin/(shell)/emails/actions";
+import {
+  fixAndSendAction,
+  sendAgainAction,
+} from "@/app/admin/(shell)/emails/actions";
+import form from "@/components/admin/add-order/add-order.module.css";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field-error";
 import { Overlay } from "@/components/ui/overlay";
 import type { LogRow } from "@/db/email-log-repo";
 import { LOG_PAGE, againQuestion } from "@/lib/admin/email-log";
+import { FIX_WORDS } from "@/lib/mail/bounces";
 import styles from "./emails.module.css";
 
 const AGAIN_WORDS = {
@@ -16,8 +22,8 @@ const AGAIN_WORDS = {
 
 /**
  * THE LAST 30 DAYS (§9.16; 962:9160 …, phone 965:9062): every customer e-mail, e-mail 4 and the alerts, newest first,
- * 25 at a time — WHO, WHICH EMAIL, WHEN, RESULT and Send again (asks first). Read-only on the phone. Fix and send
- * comes with the bounces (9.7d).
+ * 25 at a time — WHO, WHICH EMAIL, WHEN, RESULT and Send again (asks first); a Bounced row has Fix and send (962:9189):
+ * the address opens, Save and send corrects it on the order or enquiry and sends again. Read-only on the phone.
  */
 export function EmailLog({ initial }: { initial: LogRow[] }) {
   const [log, setLog] = useState(initial);
@@ -27,6 +33,30 @@ export function EmailLog({ initial }: { initial: LogRow[] }) {
   const [line, setLine] = useState<{ text: string; error?: boolean } | null>(
     null,
   );
+
+  const [fixing, setFixing] = useState<LogRow | null>(null);
+  const [address, setAddress] = useState("");
+  const [fixError, setFixError] = useState<string | null>(null);
+
+  const fix = async (row: LogRow) => {
+    setBusy(true);
+    const r = await fixAndSendAction(row.id, address);
+    setBusy(false);
+    if (r.kind === "invalid") {
+      setFixError(FIX_WORDS.invalid);
+      return;
+    }
+    if ("log" in r) setLog(r.log);
+    setFixing(null);
+    setLine(
+      r.kind === "sent"
+        ? { text: FIX_WORDS.sent(address.trim()) }
+        : {
+            text: r.kind === "gone" ? FIX_WORDS.gone : AGAIN_WORDS[r.kind],
+            error: true,
+          },
+    );
+  };
 
   const again = async (row: LogRow) => {
     setBusy(true);
@@ -86,20 +116,37 @@ export function EmailLog({ initial }: { initial: LogRow[] }) {
                     {r.result}
                   </span>
                 </span>
-                {r.canAgain && (
+                {(r.canAgain || r.canFix) && (
                   <span className={styles.logAction}>
-                    <Button
-                      variant="outline"
-                      size="compact"
-                      className={styles.again}
-                      aria-label={`Send again: ${r.email} to ${r.who}`}
-                      onClick={() => {
-                        setLine(null);
-                        setAsking(r);
-                      }}
-                    >
-                      Send again
-                    </Button>
+                    {r.canFix ? (
+                      <Button
+                        variant="outline"
+                        size="compact"
+                        className={styles.again}
+                        aria-label={`Fix and send: ${r.email} to ${r.who}`}
+                        onClick={() => {
+                          setLine(null);
+                          setFixError(null);
+                          setAddress(r.to);
+                          setFixing(r);
+                        }}
+                      >
+                        Fix and send
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="compact"
+                        className={styles.again}
+                        aria-label={`Send again: ${r.email} to ${r.who}`}
+                        onClick={() => {
+                          setLine(null);
+                          setAsking(r);
+                        }}
+                      >
+                        Send again
+                      </Button>
+                    )}
                   </span>
                 )}
               </li>
@@ -121,6 +168,59 @@ export function EmailLog({ initial }: { initial: LogRow[] }) {
           )}
         </>
       )}
+      <p className={styles.bounceNote}>{FIX_WORDS.note}</p>
+      <Overlay
+        open={fixing !== null}
+        onClose={() => setFixing(null)}
+        title="Fix and send"
+        description={
+          fixing
+            ? `“${fixing.email.replace(/ \(sent again\)$/, "")}” to ${fixing.who} bounced. Correct the address: it is saved on the ${fixing.fixOn} and the e-mail goes again.`
+            : undefined
+        }
+        classNames={{ body: styles.dialogBody }}
+      >
+        <form
+          className={styles.fixForm}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (fixing) void fix(fixing);
+          }}
+        >
+          <div className={form.field}>
+            <label htmlFor="e-fix" className={styles.label}>
+              E-mail address
+            </label>
+            <input
+              id="e-fix"
+              type="email"
+              autoComplete="off"
+              className={`${form.input} ${styles.input}`}
+              value={address}
+              aria-invalid={fixError ? true : undefined}
+              aria-describedby="e-fix-error"
+              onChange={(e) => {
+                setAddress(e.target.value);
+                setFixError(null);
+              }}
+            />
+            <FieldError id="e-fix-error" message={fixError} />
+          </div>
+          <div className={styles.dialogButtons}>
+            <Button type="submit" busy={busy} busyLabel="Sending">
+              Save and send
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFixing(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Overlay>
       <Overlay
         open={asking !== null}
         onClose={() => setAsking(null)}

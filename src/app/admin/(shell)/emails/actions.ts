@@ -2,6 +2,7 @@
 
 import { SITE_URL } from "@/app/layout";
 import { sendTestMail } from "@/db/admin-emails-repo";
+import { fixAndSend } from "@/db/bounce-repo";
 import { connect } from "@/db/client";
 import { readLog, sendAgain, type LogRow } from "@/db/email-log-repo";
 import { updateMailSettings } from "@/db/mail-settings-repo";
@@ -100,6 +101,40 @@ export async function sendAgainAction(id: number): Promise<AgainOutcome> {
       console.error("send again", e);
       kind = "failed";
     }
+    return { kind, log: await readLog(db) };
+  } finally {
+    await close();
+  }
+}
+
+export type FixOutcome =
+  | { kind: "sent" | "gone" | "failed"; log: LogRow[] }
+  | { kind: "invalid" | "signed-out" };
+
+/** Fix and send (§9.16): the corrected address on the order or enquiry, the e-mail again to it; the log comes back. */
+export async function fixAndSendAction(
+  id: number,
+  address: string,
+): Promise<FixOutcome> {
+  const member = await memberForSave("owner");
+  if (!member) return { kind: "signed-out" };
+  const { db, close } = connect();
+  try {
+    let kind: "sent" | "gone" | "failed" | "invalid";
+    try {
+      kind = await fixAndSend(
+        db,
+        mailTransport(),
+        SITE_URL,
+        Number(id),
+        String(address ?? ""),
+        member.name,
+      );
+    } catch (e) {
+      console.error("fix and send", e);
+      kind = "failed";
+    }
+    if (kind === "invalid") return { kind };
     return { kind, log: await readLog(db) };
   } finally {
     await close();

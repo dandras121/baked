@@ -14,17 +14,29 @@ export type Outgoing = {
 };
 
 export type Sent =
-  { ok: true; id: string } | { ok: false; error: string; retry: boolean };
+  | { ok: true; id: string }
+  | {
+      ok: false;
+      error: string;
+      retry: boolean;
+      /** Postmark refused it: the address is inactive (a hard bounce or a spam complaint earlier, §8.4). */
+      inactive?: boolean;
+    };
 
 export type Transport = {
   name: "outbox" | "postmark";
   send(m: Outgoing): Promise<Sent>;
+  /** Lets the provider send to an address it stopped after a bounce (Fix and send, §8.4). */
+  reactivate?(address: string): Promise<void>;
 };
 
 const outbox: Transport = {
   name: "outbox",
   async send() {
-    return { ok: true, id: `outbox-${Date.now().toString(36)}` };
+    return {
+      ok: true,
+      id: `outbox-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    };
   },
 };
 
@@ -75,10 +87,33 @@ function postmark(token: string): Transport {
           error:
             `${res.status} ${body.ErrorCode ?? ""} ${body.Message ?? ""}`.trim(),
           retry: body.ErrorCode !== 406 && res.status !== 422,
+          inactive: body.ErrorCode === 406,
         };
       } catch (e) {
         return { ok: false, error: String(e), retry: true };
       }
+    },
+    async reactivate(address) {
+      const headers = {
+        Accept: "application/json",
+        "X-Postmark-Server-Token": token,
+      };
+      const res = await fetch(
+        `https://api.postmarkapp.com/bounces?count=50&offset=0&inactive=true&emailFilter=${encodeURIComponent(address)}`,
+        { headers },
+      );
+      const body = (await res.json().catch(() => ({}))) as {
+        Bounces?: { ID: number; Email: string; CanActivate?: boolean }[];
+      };
+      for (const b of body.Bounces ?? [])
+        if (
+          b.CanActivate !== false &&
+          b.Email.toLowerCase() === address.toLowerCase()
+        )
+          await fetch(`https://api.postmarkapp.com/bounces/${b.ID}/activate`, {
+            method: "PUT",
+            headers,
+          });
     },
   };
 }

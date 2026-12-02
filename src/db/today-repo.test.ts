@@ -172,6 +172,14 @@ describe.skipIf(!url)("database: Today (§9.3)", () => {
     expect(n.subtitle).toMatchObject({ out: 1, collections: 0, payments: 0 });
   });
 
+  it("“E-mail bounced” on a row whose order has a bounced e-mail (§8.4 Failures)", async () => {
+    await order({ customerName: "Bounced Bea", emailBouncedAt: new Date() }, [
+      "The Lothian",
+    ]);
+    const rows = await todayBoard(db(), day);
+    expect(rows[0].flags).toEqual(["email-bounced"]);
+  });
+
   it("still to pay in one go matches the order-by-order sum (§10.6)", async () => {
     const a = await order({ customerName: "Paid Pat" });
     const b = await order({

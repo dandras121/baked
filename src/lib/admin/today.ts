@@ -3,13 +3,18 @@ import { WINDOWS } from "@/lib/handover";
 import { numberInWords } from "@/lib/words";
 
 export type TodayFlag =
-  "check-day" | "change-waiting" | "no-choice" | "not-collected";
+  | "check-day"
+  | "change-waiting"
+  | "no-choice"
+  | "not-collected"
+  | "email-bounced";
 
 export const FLAG_LINES: Record<TodayFlag, string> = {
   "check-day": "Booked after its hold ran out — check the day",
   "change-waiting": "Change waiting for payment",
   "no-choice": "No choice yet — ring them",
   "not-collected": "Not collected yet — ring them",
+  "email-bounced": "E-mail bounced",
 };
 
 const WINDOW_START: Record<string, number> = {

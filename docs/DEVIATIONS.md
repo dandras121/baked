@@ -196,3 +196,4 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.7b | §9.16 “Choose one of the eleven sends” | Twelve: the list has had e-mail 18 since 2026-10-23 (13 rows minus 5b) |
 | 9.7 | CLAUDE.md §4.4 one slice | 9.7c split: 9.7c the log and Send again, 9.7d the bounces (Delivered / Bounced, Fix and send, the flag); Team becomes 9.7e |
 | 9.7c | 962:9189 “Bounced” row with Fix and send, 962:9197 the bounce note | Come with 9.7d (the bounces need Postmark's answers) |
+| 9.7d | 962:9189 Fix and send on the phone | Not on the phone: §9.16 says the log is read-only there; the order's and Today's “Fix and send” link shows from tablet width |

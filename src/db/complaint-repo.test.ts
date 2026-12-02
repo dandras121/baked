@@ -50,7 +50,12 @@ describe.skipIf(!url)("database: complaints (§7.5, §10.7)", () => {
         confirmedAt: new Date("2026-08-31T10:00:00Z"),
       });
   });
-  afterAll(() => conn?.close());
+  afterAll(async () => {
+    // Leaves no order dated 12 September behind for the Today tests.
+    await db().delete(complaints);
+    await db().delete(orders).where(eq(orders.number, "BBL-2026-9147"));
+    await conn?.close();
+  });
 
   const send = (over = {}, spam = false) =>
     saveComplaint(

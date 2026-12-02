@@ -391,3 +391,24 @@
   color: var(--colour-meta);
   font: var(--type-small);
 }
+
+/* “E-mail bounced” → Fix and send in Emails (Owner, §8.4 Failures): a text link, colour only, 44 px tall; from
+   tablet width up, as the Emails log is read-only on the phone (§9.16). */
+.flagLink {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .flagLink {
+    display: inline;
+  }
+
+  .flagLink a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    margin-block: -12px;
+    color: inherit;
+    text-decoration: underline;
+  }
+}

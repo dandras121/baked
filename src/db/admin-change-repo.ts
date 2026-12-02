@@ -246,6 +246,9 @@ async function write(
       collectionTime: value.collectionTime,
       customerName: value.customerName,
       email: value.email,
+      // A corrected address clears “E-mail bounced” (§8.4 Failures).
+      emailBouncedAt:
+        (value.email ?? "") === (o.email ?? "") ? o.emailBouncedAt : null,
       phone: value.phone,
       phoneE164: value.phoneE164,
       deliveryChargePence: a.charge,

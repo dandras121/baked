@@ -124,7 +124,9 @@ const OFF_FOR_MANUAL = new Set(["2", "3", "3b", "12", "13", "18"]);
 export function canSendAgain(f: AgainFacts, now: Date): boolean {
   const n = f.number;
   if (!n || n === "4") return false;
-  if (f.status === "queued" || f.orderGone) return false;
+  // A bounced e-mail goes again only through Fix and send (§9.16).
+  if (f.status === "queued" || f.status === "bounced" || f.orderGone)
+    return false;
   const today = londonDate(now);
   const o = f.order;
   if (o && (o.status === "cancelled" || o.status === "refunded"))
@@ -138,6 +140,21 @@ export function canSendAgain(f: AgainFacts, now: Date): boolean {
   if (n === "15") return f.payOpen === true;
   if (n === "5" || n === "18") return f.listOpen === true;
   return true;
+}
+
+/**
+ * Fix and send (§9.16, §8.4): a bounced customer e-mail about an order or an enquiry that still exists, which could
+ * otherwise be sent again today (the same rules as Send again).
+ */
+export function canFixAndSend(
+  f: AgainFacts & { aboutKept: boolean },
+  now: Date,
+): boolean {
+  return (
+    f.status === "bounced" &&
+    f.aboutKept &&
+    canSendAgain({ ...f, status: "sent" }, now)
+  );
 }
 
 /** The confirm (§9.16): “Send “Order confirmed” to Mairi again?” — the first name, or the address. */

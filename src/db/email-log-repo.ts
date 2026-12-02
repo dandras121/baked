@@ -5,6 +5,7 @@ import {
   LOG_DAYS,
   TEMPLATE_NUMBER,
   againKey,
+  canFixAndSend,
   canSendAgain,
   emailName,
   resultOf,
@@ -38,10 +39,23 @@ export type LogRow = {
   when: string;
   result: LogResult;
   canAgain: boolean;
+  /** Bounced, and Fix and send may correct the address and send it (§9.16). */
+  canFix: boolean;
+  /** The address it went to (Fix and send opens it). */
+  to: string;
+  /** Where Fix and send saves the address. */
+  fixOn: "order" | "enquiry";
 };
 
 /** What a key says it is about: `order:{id}:…`, `pay:{link}`, `enquiry:{ref}:6`, `complaint:{ref}:17`, `daily:{to}:…`. */
-function aboutOf(key: string) {
+export function aboutOf(key: string): {
+  order?: number;
+  num?: string;
+  ver?: string;
+  pay?: number;
+  enquiry?: string;
+  complaint?: string;
+} {
   const [kind, ref, num, ver] = key.split(":");
   if (kind === "order") return { order: Number(ref), num, ver };
   if (kind === "pay") return { pay: Number(ref) };
@@ -177,6 +191,15 @@ async function describe(db: Db, sends: Send[], now: Date): Promise<LogRow[]> {
       when: whenLabel(s.sentAt ?? s.createdAt, now),
       result: resultOf(s.status),
       canAgain: canSendAgain(facts, now),
+      canFix: canFixAndSend(
+        {
+          ...facts,
+          aboutKept: Boolean(o || (a.enquiry && enqBy.has(a.enquiry))),
+        },
+        now,
+      ),
+      to: s.to,
+      fixOn: o ? "order" : "enquiry",
     });
   }
   return out;
@@ -202,6 +225,18 @@ export async function readLog(db: Db, now = new Date()): Promise<LogRow[]> {
   return describe(db, sends, now);
 }
 
+/** One send of the log (the last 30 days, not hidden) with how it reads there; null when it is not in the log. */
+export async function logSend(db: Db, id: number, now = new Date()) {
+  const since = new Date(now.getTime() - LOG_DAYS * 86_400_000);
+  const [s] = await db
+    .select()
+    .from(mailSends)
+    .where(and(eq(mailSends.id, id), shown(since, now)));
+  if (!s) return null;
+  const [row] = await describe(db, [s], now);
+  return { send: s, row };
+}
+
 /**
  * Send again (§9.16, §8.4): the same e-mail to the same address, rendered again from what it was sent with (the stored
  * event for 8, 12, 13 and 15; the order's snapshot and kept facts for 1; today's data for the others). A manual send:
@@ -214,14 +249,20 @@ export async function sendAgain(
   id: number,
   now = new Date(),
 ): Promise<"sent" | "failed" | "gone"> {
-  const since = new Date(now.getTime() - LOG_DAYS * 86_400_000);
-  const [s] = await db
-    .select()
-    .from(mailSends)
-    .where(and(eq(mailSends.id, id), shown(since, now)));
-  if (!s) return "gone";
-  const [row] = await describe(db, [s], now);
-  if (!row.canAgain) return "gone";
+  const found = await logSend(db, id, now);
+  if (!found?.row.canAgain) return "gone";
+  return resend(db, transport, origin, found.send, found.send.to, now);
+}
+
+/** Queues a send's e-mail again under its own key (a manual send), to `to`, and sends what is due. */
+export async function resend(
+  db: Db,
+  transport: Transport,
+  origin: string,
+  s: Send,
+  to: string,
+  now: Date,
+): Promise<"sent" | "failed" | "gone"> {
   const key = againKey(s.key, now);
   const q = await queueMail(
     db,
@@ -229,7 +270,7 @@ export async function sendAgain(
       key,
       template: s.template,
       data: s.data as Record<string, unknown>,
-      to: s.to,
+      to,
       replyTo: s.replyTo,
       stream: s.stream === "broadcast" ? "broadcast" : "transactional",
     },

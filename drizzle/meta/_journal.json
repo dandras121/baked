@@ -351,6 +351,13 @@
       "when": 1796127857306,
       "tag": "0049_google_connection",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796200257974,
+      "tag": "0050_mail_bounces",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { renderEmail, type Business } from "@/lib/mail/layout";
 import { afterFailure, DEFAULT_DEADLINE_MS, whenDue } from "@/lib/mail/queue";
 import { mailFrom, type Transport } from "@/lib/mail/transport";
 import type { connect } from "./client";
+import { markBounced } from "./bounce-repo";
 import { legalPdfFor } from "./legal-pdf-repo";
 import { readMailSettings } from "./mail-settings-repo";
 import { TEMPLATES } from "./mail-templates";
@@ -199,6 +200,20 @@ export async function processMail(
         })
         .where(eq(mailSends.id, row.id));
       tally.sent++;
+    } else if (result.inactive) {
+      // Postmark's “inactive recipient”: a hard bounce, with no retries (§8.4 Failures).
+      await db
+        .update(mailSends)
+        .set({ ...rendered, lastError: result.error })
+        .where(eq(mailSends.id, row.id));
+      await markBounced(
+        db,
+        { ...row, subject: mail.subject },
+        "inactive",
+        now,
+        now,
+      );
+      tally.failed++;
     } else {
       const next = afterFailure(attempts, now, row.deadline, result.retry);
       await db

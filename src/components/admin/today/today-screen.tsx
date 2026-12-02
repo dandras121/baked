@@ -192,6 +192,12 @@ function TodayRowView({
           <span key={f} className={styles.flag}>
             {FLAG_LINES[f]}
             {f === "check-day" && <Checked orderId={r.orderId} />}
+            {f === "email-bounced" && owner && (
+              <span className={styles.flagLink}>
+                {" · "}
+                <Link href="/admin/emails">Fix and send</Link>
+              </span>
+            )}
           </span>
         ))}
         {r.missed && (

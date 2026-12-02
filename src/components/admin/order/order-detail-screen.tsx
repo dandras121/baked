@@ -325,7 +325,25 @@ export function OrderDetailScreen({
                 "Phone",
                 <a href={`tel:${o.phoneE164 ?? o.phone}`}>{phone}</a>,
               )}
-              {row("Email", o.email)}
+              {row(
+                "Email",
+                o.emailBouncedAt ? (
+                  <>
+                    {o.email}
+                    <span className={styles.bounced}>
+                      E-mail bounced
+                      {owner && (
+                        <span className={styles.fixLink}>
+                          {" · "}
+                          <Link href="/admin/emails">Fix and send</Link>
+                        </span>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  o.email
+                ),
+              )}
               {owner && row("Marketing", marketingLine(o.consents))}
               {o.cakeFor && row("For", o.cakeFor)}
             </dl>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   againKey,
   againQuestion,
+  canFixAndSend,
   canSendAgain,
   emailName,
   resultOf,
@@ -136,5 +137,32 @@ describe("Send again (§9.16, §8.4)", () => {
     expect(
       canSendAgain(f({ number: "5", listOpen: true }, { kind: "manual" }), now),
     ).toBe(false);
+  });
+});
+
+describe("Fix and send (§9.16, §8.4)", () => {
+  const b = (
+    over: Partial<AgainFacts> = {},
+    order: Partial<NonNullable<AgainFacts["order"]>> = {},
+    aboutKept = true,
+  ) => ({ ...f({ status: "bounced", ...over }, order), aboutKept });
+
+  it("a bounced e-mail goes again only through Fix and send", () => {
+    expect(canSendAgain(f({ status: "bounced" }), now)).toBe(false);
+    expect(canFixAndSend(b(), now)).toBe(true);
+    expect(canFixAndSend(b({ status: "sent" }), now)).toBe(false);
+    expect(canFixAndSend(b({ status: "failed" }), now)).toBe(false);
+  });
+
+  it("only while the order or enquiry is kept and Send again's rules allow it", () => {
+    expect(canFixAndSend(b({}, {}, false), now)).toBe(false);
+    expect(canFixAndSend(b({ number: "4" }), now)).toBe(false);
+    expect(canFixAndSend(b({ number: "2" }, { date: "2026-12-03" }), now)).toBe(
+      false,
+    );
+    expect(
+      canFixAndSend(b({ number: "1" }, { status: "cancelled" }), now),
+    ).toBe(false);
+    expect(canFixAndSend(b({ number: "5", listOpen: false }), now)).toBe(false);
   });
 });

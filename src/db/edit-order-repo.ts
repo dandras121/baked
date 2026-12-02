@@ -187,6 +187,9 @@ export async function editManualOrder(
       {
         customerName: v.name,
         email: v.email,
+        // A corrected address clears “E-mail bounced” (§8.4 Failures).
+        emailBouncedAt:
+          (v.email ?? "") === (o.email ?? "") ? o.emailBouncedAt : null,
         phone: v.phone,
         phoneE164: v.phoneE164,
         date: v.date,

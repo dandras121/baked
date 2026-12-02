@@ -411,6 +411,21 @@
   color: var(--colour-error);
 }
 
+/* Fix and send's dialog: the address, then Save and send · Cancel. */
+.fixForm {
+  display: grid;
+  gap: 20px;
+}
+
+/* Under the log: what a bounce means (962:9197). */
+.bounceNote {
+  max-width: 700px;
+  margin: 16px 0 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 18px;
+}
+
 /* Send again: desktop only (the phone log is read-only, §9.16). */
 .logAction {
   display: none;
