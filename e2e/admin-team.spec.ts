@@ -1,8 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { eq, like } from "drizzle-orm";
+import { desc, eq, like } from "drizzle-orm";
 import { connect } from "../src/db/client";
-import { adminLog, adminSessions, teamMembers } from "../src/db/schema";
+import {
+  adminLog,
+  adminSessions,
+  mailSends,
+  teamMembers,
+} from "../src/db/schema";
 import { sessionHash } from "../src/lib/admin/sign-in";
 import { settled, signIn } from "./admin-helpers";
 
@@ -47,6 +52,9 @@ test.afterAll(async () => {
       .delete(teamMembers)
       .where(like(teamMembers.email, `%-${stamp}@${DOMAIN}`));
     await db.delete(adminLog).where(like(adminLog.what, `%Teamtest${stamp}%`));
+    await db
+      .delete(mailSends)
+      .where(like(mailSends.to, `%-${stamp}@${DOMAIN}`));
   } finally {
     await close();
   }
@@ -251,5 +259,195 @@ test.describe("changes (shared data: desktop only, serial)", () => {
       .getByRole("button", { name: "Sign out: this device" })
       .click();
     await expect(page).toHaveURL(/\/admin\/sign-in/);
+  });
+});
+
+// Slice 9.7f: invites (§9.15 Invite someone, §8.3, §9.2 Invited person).
+test.describe("invites (shared data: desktop only, serial)", () => {
+  test.describe.configure({ mode: "serial" });
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== "desktop", "Shared data: one viewport");
+  });
+
+  async function linkFor(email: string) {
+    const { db, close } = connect();
+    try {
+      const rows = await db
+        .select()
+        .from(mailSends)
+        .where(eq(mailSends.to, email))
+        .orderBy(desc(mailSends.id));
+      return (rows[0].data as { view: { link: string } }).view.link;
+    } finally {
+      await close();
+    }
+  }
+
+  test("Invite someone: empty form, the errors, sent; the row reads Invited; already invited / on the team", async ({
+    page,
+  }) => {
+    const owner = await signIn(page, "Una");
+    await page.goto("/admin/team");
+    const line = await page.getByText(/can sign in$/).innerText();
+    await page.getByRole("button", { name: "Invite someone" }).click();
+    const dialog = page.getByRole("dialog", { name: "Invite someone" });
+    await expect(dialog.getByLabel("Name")).toHaveValue("");
+    await expect(
+      dialog.getByRole("radio", { name: /Helper/ }),
+    ).not.toBeChecked();
+    await expect(
+      dialog.getByRole("radio", { name: /Owner/ }),
+    ).not.toBeChecked();
+    await dialog.getByRole("button", { name: "Send the invite" }).click();
+    await expect(
+      dialog.getByText("Between 2 and 80 characters."),
+    ).toBeVisible();
+    await expect(dialog.getByText("Choose Helper or Owner.")).toBeVisible();
+    await settled(page);
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .include("dialog[open]")
+      .analyze();
+    expect(axe.violations).toEqual([]);
+
+    const email = `nia-${stamp}@${DOMAIN}`;
+    await dialog.getByLabel("Name").fill(`Nia Teamtest${stamp}`);
+    await dialog.getByLabel("E-mail").fill(email);
+    await dialog.getByRole("radio", { name: /Helper/ }).check();
+    await dialog.getByRole("button", { name: "Send the invite" }).click();
+    await expect(page.getByText(`Invite sent to ${email}.`)).toBeVisible();
+    await expect(dialog).toBeHidden();
+    const row = page.getByRole("listitem").filter({ hasText: email });
+    await expect(row.getByText(/Invited \d{1,2} [A-Z][a-z]{2}$/)).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Resend/ })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Withdraw/ })).toBeVisible();
+    await expect(page.getByText(/can sign in$/)).toHaveText(line);
+    expect(await linkFor(email)).toMatch(/\/admin\/join\/[\w-]{40,}$/);
+
+    await page.getByRole("button", { name: "Invite someone" }).click();
+    await dialog.getByLabel("Name").fill("Nia Again");
+    await dialog.getByLabel("E-mail").fill(email);
+    await dialog.getByRole("radio", { name: /Owner/ }).check();
+    await dialog.getByRole("button", { name: "Send the invite" }).click();
+    await expect(
+      dialog.getByText("Nia already has an invite — use Resend."),
+    ).toBeVisible();
+    await dialog.getByLabel("E-mail").fill(owner);
+    await dialog.getByRole("button", { name: "Send the invite" }).click();
+    await expect(dialog.getByText("Una is already on the team.")).toBeVisible();
+  });
+
+  test("Join the team: opening the link changes nothing; the button signs in as Helper; then the link is used", async ({
+    page,
+    browser,
+  }) => {
+    await signIn(page, "Uma");
+    await page.goto("/admin/team");
+    const email = `jo-${stamp}@${DOMAIN}`;
+    await page.getByRole("button", { name: "Invite someone" }).click();
+    const dialog = page.getByRole("dialog", { name: "Invite someone" });
+    await dialog.getByLabel("Name").fill(`Jo Teamtest${stamp}`);
+    await dialog.getByLabel("E-mail").fill(email);
+    await dialog.getByRole("radio", { name: /Helper/ }).check();
+    await dialog.getByRole("button", { name: "Send the invite" }).click();
+    await expect(page.getByText(`Invite sent to ${email}.`)).toBeVisible();
+    const link = new URL(await linkFor(email)).pathname;
+
+    const other = await browser.newContext();
+    const them = await other.newPage();
+    const res = await them.goto(link);
+    expect(res?.headers()["referrer-policy"]).toBe("no-referrer");
+    expect(res?.headers()["x-robots-tag"]).toContain("noindex");
+    await expect(
+      them.getByRole("heading", { name: "Join Baked by Linda as Helper" }),
+    ).toBeVisible();
+    await them.reload();
+    const { db, close } = connect();
+    try {
+      const [m] = await db
+        .select()
+        .from(teamMembers)
+        .where(eq(teamMembers.email, email));
+      expect(m.status).toBe("invited");
+    } finally {
+      await close();
+    }
+    const axe = await new AxeBuilder({ page: them })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(axe.violations).toEqual([]);
+    await them.getByRole("button", { name: "Join the team" }).click();
+    await expect(them).toHaveURL(/\/admin\/today$/);
+    // A Helper: Team is not theirs.
+    await them.goto("/admin/team");
+    await expect(them).toHaveURL(/\/admin\/today\?for=owner$/);
+
+    await them.goto(link);
+    await expect(
+      them.getByText(
+        "This invite has been used or has run out — ask Linda for a new one.",
+      ),
+    ).toBeVisible();
+    await other.close();
+
+    await page.reload();
+    const row = page.getByRole("listitem").filter({ hasText: email });
+    await expect(row.getByText("Today and orders only")).toBeVisible();
+    await expect(
+      row.getByRole("button", { name: /Change access/ }),
+    ).toBeVisible();
+  });
+
+  test("Resend: a new link, the earlier one stops working; Withdraw: the row and its link go", async ({
+    page,
+  }) => {
+    await signIn(page, "Ula");
+    await page.goto("/admin/team");
+    const email = `kit-${stamp}@${DOMAIN}`;
+    await page.getByRole("button", { name: "Invite someone" }).click();
+    const dialog = page.getByRole("dialog", { name: "Invite someone" });
+    await dialog.getByLabel("Name").fill(`Kit Teamtest${stamp}`);
+    await dialog.getByLabel("E-mail").fill(email);
+    await dialog.getByRole("radio", { name: /Owner/ }).check();
+    await dialog.getByRole("button", { name: "Send the invite" }).click();
+    await expect(page.getByText(`Invite sent to ${email}.`)).toBeVisible();
+    const first = await linkFor(email);
+
+    const row = page.getByRole("listitem").filter({ hasText: email });
+    await row.getByRole("button", { name: /^Resend/ }).click();
+    await expect(
+      page.getByText(
+        `Invite sent again to ${email} — the earlier link no longer works.`,
+      ),
+    ).toBeVisible();
+    const second = await linkFor(email);
+    expect(second).not.toBe(first);
+
+    const old = await page.context().newPage();
+    await old.goto(new URL(first).pathname);
+    await expect(
+      old.getByRole("heading", { name: "This invite cannot be used" }),
+    ).toBeVisible();
+    await old.goto(new URL(second).pathname);
+    await expect(
+      old.getByRole("heading", { name: "Join Baked by Linda as Owner" }),
+    ).toBeVisible();
+
+    await row.getByRole("button", { name: /^Withdraw/ }).click();
+    const confirm = page.getByRole("dialog", {
+      name: "Withdraw Kit’s invite?",
+    });
+    await expect(
+      confirm.getByText("The link in the e-mail stops working at once."),
+    ).toBeVisible();
+    await confirm.getByRole("button", { name: "Withdraw the invite" }).click();
+    await expect(
+      page.getByText(`Kit Teamtest${stamp}'s invite is withdrawn.`),
+    ).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await old.reload();
+    await expect(
+      old.getByRole("heading", { name: "This invite cannot be used" }),
+    ).toBeVisible();
   });
 });

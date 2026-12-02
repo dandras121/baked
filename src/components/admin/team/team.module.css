@@ -5,7 +5,14 @@
  * “Owner · Everything” over a full-width button; the cards stacked.
  */
 .head {
+  display: grid;
+  gap: 18px;
   margin-bottom: 18px;
+}
+
+/* Invite someone: full width on the phone (1251:10026), 180 × 42 top right from 1024 (944:8721). */
+.invite {
+  width: 100%;
 }
 
 .title {
@@ -97,7 +104,8 @@
 }
 
 .action,
-.you {
+.you,
+.inviteActions {
   grid-area: action;
   width: 100%;
   min-height: 44px;
@@ -113,6 +121,17 @@
   color: var(--colour-ink);
   font: var(--type-button);
   letter-spacing: var(--type-button-ls);
+}
+
+/* An open invite: Resend · Withdraw as text links (not drawn). */
+.inviteActions {
+  display: flex;
+  gap: 24px;
+  margin: -6px 0 -12px;
+}
+
+.inviteActions .signOut {
+  justify-content: flex-start;
 }
 
 .cards {
@@ -331,7 +350,24 @@
 
 @media (min-width: 1024px) {
   .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
     margin-bottom: 26px;
+  }
+
+  .invite {
+    width: auto;
+    min-width: 180px;
+    height: 42px;
+    min-height: 42px;
+    margin-top: 8px;
+    padding-block: 0;
+  }
+
+  .inviteActions {
+    justify-content: flex-end;
+    margin: 0;
   }
 
   .title {

@@ -39,6 +39,7 @@ export const NOINDEX_PATHS = [
 
 /** Token pages: noindex and no referrer (§10.5, CLAUDE.md rule 10). */
 export const TOKEN_PATHS = [
+  "/admin/join/:path*",
   "/my-order/:path*",
   "/pay/:path*",
   "/delivery/:path*",

@@ -4,8 +4,11 @@ import { useState } from "react";
 import {
   changeRoleAction,
   editMemberAction,
+  inviteAction,
   removeMemberAction,
+  resendInviteAction,
   signOutDeviceAction,
+  withdrawInviteAction,
   type TeamResult,
 } from "@/app/admin/(shell)/team/actions";
 import form from "@/components/admin/add-order/add-order.module.css";
@@ -18,6 +21,7 @@ import {
   peopleLine,
   ROLES,
   TEAM_WORDS,
+  type InviteErrors,
   type MemberErrors,
   type Role,
 } from "@/lib/admin/team";
@@ -37,7 +41,8 @@ const OUTCOME_WORDS: Record<string, string> = {
 /**
  * Team and access (§9.15; 944:8721, phone 1251:10026): everyone who can sign in with their role — “You” is a label,
  * the others have Change access (Helper · Owner, Edit name and e-mail, Remove from the team); WHAT EACH ROLE MAY DO;
- * SIGNED IN RIGHT NOW with Sign out per device. Owner only.
+ * SIGNED IN RIGHT NOW with Sign out per device. Invite someone (9.7f): open invites as rows with Resend · Withdraw.
+ * Owner only.
  */
 export function TeamScreen({ initial }: { initial: TeamView }) {
   const [view, setView] = useState(initial);
@@ -45,6 +50,8 @@ export function TeamScreen({ initial }: { initial: TeamView }) {
   const [access, setAccess] = useState<Person | null>(null);
   const [removing, setRemoving] = useState<Person | null>(null);
   const [editing, setEditing] = useState<Person | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [withdrawing, setWithdrawing] = useState<Person | null>(null);
 
   /** Takes a save's answer: the fresh screen, and the line to show (or the error for the dialog). */
   const take = (r: TeamResult, done: string): string | null => {
@@ -61,8 +68,19 @@ export function TeamScreen({ initial }: { initial: TeamView }) {
   return (
     <>
       <div className={styles.head}>
-        <h1 className={styles.title}>Team</h1>
-        <p className={styles.subtitle}>{peopleLine(view.people.length)}</p>
+        <div>
+          <h1 className={styles.title}>Team</h1>
+          <p className={styles.subtitle}>{peopleLine(view.active)}</p>
+        </div>
+        <Button
+          className={styles.invite}
+          onClick={() => {
+            setLine(null);
+            setInviting(true);
+          }}
+        >
+          Invite someone
+        </Button>
       </div>
       {line && (
         <p
@@ -85,10 +103,47 @@ export function TeamScreen({ initial }: { initial: TeamView }) {
               <span className={styles.roleName}>{ROLES[p.role].label}</span>
               <span className={styles.roleShort}>
                 <span className={styles.phoneDot}>{" · "}</span>
-                {ROLES[p.role].short}
+                {p.invited ?? ROLES[p.role].short}
               </span>
             </span>
-            {p.you ? (
+            {p.invited ? (
+              <span className={styles.inviteActions}>
+                <button
+                  type="button"
+                  className={styles.signOut}
+                  aria-label={`Resend the invite: ${p.name}`}
+                  onClick={async () => {
+                    setLine(null);
+                    const r = await resendInviteAction(p.id);
+                    if ("view" in r) setView(r.view);
+                    setLine(
+                      r.kind === "sent"
+                        ? { text: TEAM_WORDS.resent(r.email) }
+                        : {
+                            text:
+                              r.kind === "gone"
+                                ? TEAM_WORDS.inviteGone
+                                : (OUTCOME_WORDS[r.kind] ?? TEAM_WORDS.failed),
+                            error: true,
+                          },
+                    );
+                  }}
+                >
+                  Resend
+                </button>
+                <button
+                  type="button"
+                  className={styles.signOut}
+                  aria-label={`Withdraw the invite: ${p.name}`}
+                  onClick={() => {
+                    setLine(null);
+                    setWithdrawing(p);
+                  }}
+                >
+                  Withdraw
+                </button>
+              </span>
+            ) : p.you ? (
               <span className={styles.you}>You</span>
             ) : (
               <Button
@@ -213,6 +268,38 @@ export function TeamScreen({ initial }: { initial: TeamView }) {
           }}
         />
       </Overlay>
+      <Overlay
+        open={withdrawing !== null}
+        onClose={() => setWithdrawing(null)}
+        title={
+          withdrawing
+            ? `Withdraw ${firstName(withdrawing.name)}’s invite?`
+            : "Withdraw the invite?"
+        }
+        description={TEAM_WORDS.withdrawLine}
+        classNames={{ body: styles.dialogBody }}
+      >
+        <Confirm
+          label="Withdraw the invite"
+          onCancel={() => setWithdrawing(null)}
+          onConfirm={async () => {
+            if (!withdrawing) return null;
+            const r = await withdrawInviteAction(withdrawing.id);
+            const err = take(r, TEAM_WORDS.withdrawn(withdrawing.name));
+            if (!err) setWithdrawing(null);
+            return r.kind === "gone" ? TEAM_WORDS.inviteGone : err;
+          }}
+        />
+      </Overlay>
+      <InviteDialog
+        open={inviting}
+        onClose={() => setInviting(false)}
+        onSent={(r) => {
+          if ("view" in r) setView(r.view);
+          if (r.kind === "sent")
+            setLine({ text: TEAM_WORDS.inviteSent(r.email) });
+        }}
+      />
       <EditDialog
         person={editing}
         onClose={() => setEditing(null)}
@@ -459,6 +546,147 @@ function EditDialog({
         <div className={styles.buttons}>
           <Button type="submit" busy={busy} className={styles.save}>
             Save
+          </Button>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Not now
+          </Button>
+        </div>
+      </form>
+    </Overlay>
+  );
+}
+
+/** Invite someone (§9.15; not drawn): Name, E-mail, Helper · Owner (none chosen), the note, Send the invite · Not now. */
+function InviteDialog({
+  open,
+  onClose,
+  onSent,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSent: (r: TeamResult) => void;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("");
+  const [errors, setErrors] = useState<InviteErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    // Opens empty every time (§0.6).
+    if (open) {
+      setName("");
+      setEmail("");
+      setRole("");
+      setErrors({});
+      setError(null);
+    }
+  }
+  return (
+    <Overlay
+      open={open}
+      onClose={onClose}
+      eyebrow="Team"
+      title="Invite someone"
+      classNames={{ body: styles.dialogBody }}
+    >
+      <form
+        className={styles.dialogBody}
+        noValidate
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          const r = await inviteAction({ name, email, role });
+          setBusy(false);
+          setError(null);
+          if (r.kind === "invalid") {
+            setErrors(r.errors);
+            return;
+          }
+          if (r.kind === "already-on" || r.kind === "already-invited") {
+            setErrors({
+              email:
+                r.kind === "already-on"
+                  ? TEAM_WORDS.alreadyOn(r.first)
+                  : TEAM_WORDS.alreadyInvited(r.first),
+            });
+            onSent(r);
+            return;
+          }
+          setErrors({});
+          if (r.kind === "sent") {
+            onSent(r);
+            onClose();
+            return;
+          }
+          setError(OUTCOME_WORDS[r.kind] ?? TEAM_WORDS.failed);
+        }}
+      >
+        <div className={form.field}>
+          <label htmlFor="i-name" className={styles.label}>
+            Name
+          </label>
+          <input
+            id="i-name"
+            className={`${form.input} ${styles.input}`}
+            value={name}
+            autoComplete="off"
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby="i-name-error"
+            onChange={(e) => setName(e.target.value)}
+          />
+          <FieldError id="i-name-error" message={errors.name ?? null} />
+        </div>
+        <div className={form.field}>
+          <label htmlFor="i-email" className={styles.label}>
+            E-mail
+          </label>
+          <input
+            id="i-email"
+            type="email"
+            className={`${form.input} ${styles.input}`}
+            value={email}
+            autoComplete="off"
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby="i-email-error"
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <FieldError id="i-email-error" message={errors.email ?? null} />
+        </div>
+        <fieldset
+          className={styles.pick}
+          aria-invalid={errors.role ? true : undefined}
+          aria-describedby="i-role-error"
+        >
+          <legend className={styles.label}>Access</legend>
+          {(["helper", "owner"] as const).map((r) => (
+            <label key={r} className={styles.choice}>
+              <input
+                type="radio"
+                name="invite-role"
+                value={r}
+                checked={role === r}
+                onChange={() => setRole(r)}
+              />
+              <span>
+                <span className={styles.choiceName}>{ROLES[r].label}</span>
+                <span className={styles.choiceLine}>{ROLES[r].short}</span>
+              </span>
+            </label>
+          ))}
+          <FieldError id="i-role-error" message={errors.role ?? null} />
+        </fieldset>
+        <p className={styles.note}>{TEAM_WORDS.inviteNote}</p>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.buttons}>
+          <Button type="submit" busy={busy} className={styles.save}>
+            Send the invite
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>
             Not now

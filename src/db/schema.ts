@@ -1304,12 +1304,20 @@ export const teamMembers = pgTable(
     email: text("email").notNull().unique(),
     /** owner · helper */
     role: text("role").notNull(),
-    /** active · invited (an invite not yet used, slice 9.x) */
+    /** active · invited (an invite not yet used, 9.7f) */
     status: text("status").notNull().default("active"),
     version: integer("version").notNull().default(1),
     /** Who changed the row last (“member:{name}”) and when — for “{Name} changed this at {10:42}” (§9.1). */
     changedBy: text("changed_by"),
     changedAt: timestamp("changed_at", { withTimezone: true }),
+    /** An open invite (§9.15, §9.2): the link's token, kept only as a hash; a Resend replaces it. */
+    inviteHash: text("invite_hash").unique(),
+    invitedAt: timestamp("invited_at", { withTimezone: true }),
+    inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
+    /** Who sent the invite (the name as it was), for the e-mail. */
+    invitedBy: text("invited_by"),
+    /** Invites sent to this row, so each Resend is its own e-mail (never-twice key). */
+    inviteSends: integer("invite_sends").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

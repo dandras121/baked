@@ -1,10 +1,11 @@
 // Team and access (§9.15): the people, Change access, Remove from the team, Edit, and Signed-in devices. At least one
 // Owner is checked inside one transaction (§9.1); a removed person's sessions end with the row, so at once.
-import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import {
   checkMember,
   deviceLabel,
   deviceLine,
+  invitedLine,
   type MemberErrors,
   type MemberInput,
   type Role,
@@ -24,6 +25,8 @@ export type TeamPerson = {
   email: string;
   role: Role;
   version: number;
+  /** An open invite (9.7f): sent when, and until when its link works; null for someone on the team. */
+  invite: { at: Date; expiresAt: Date } | null;
 };
 
 export type TeamDevice = {
@@ -47,11 +50,14 @@ export async function teamScreen(db: Db, now = new Date()) {
       email: teamMembers.email,
       role: teamMembers.role,
       version: teamMembers.version,
+      status: teamMembers.status,
+      invitedAt: teamMembers.invitedAt,
+      inviteExpiresAt: teamMembers.inviteExpiresAt,
     })
     .from(teamMembers)
-    .where(eq(teamMembers.status, "active"))
+    .where(inArray(teamMembers.status, ["active", "invited"]))
     .orderBy(
-      sql`case when ${teamMembers.role} = 'owner' then 0 else 1 end`,
+      sql`case when ${teamMembers.status} = 'invited' then 2 when ${teamMembers.role} = 'owner' then 0 else 1 end`,
       asc(teamMembers.createdAt),
       asc(teamMembers.id),
     );
@@ -70,7 +76,22 @@ export async function teamScreen(db: Db, now = new Date()) {
       and(gt(adminSessions.expiresAt, now), eq(teamMembers.status, "active")),
     )
     .orderBy(sql`${adminSessions.lastUsedAt} desc`);
-  return { people: people as TeamPerson[], devices: devices as TeamDevice[] };
+  return {
+    people: people.map(
+      ({ status, invitedAt, inviteExpiresAt, ...p }): TeamPerson => ({
+        ...p,
+        role: p.role as Role,
+        invite:
+          status === "invited"
+            ? {
+                at: invitedAt ?? new Date(0),
+                expiresAt: inviteExpiresAt ?? new Date(0),
+              }
+            : null,
+      }),
+    ),
+    devices: devices as TeamDevice[],
+  };
 }
 
 export type TeamOutcome =
@@ -85,6 +106,7 @@ const asPerson = (m: Member): TeamPerson => ({
   email: m.email,
   role: m.role as Role,
   version: m.version,
+  invite: null,
 });
 
 /** Locks every active Owner row, so two Owners demoting or removing each other at once cannot leave none (§9.1). */
@@ -246,7 +268,13 @@ export async function signOutDevice(
 
 /** What the screen shows (strings worked out on the server, so the client needs no clock). */
 export type TeamView = {
-  people: (TeamPerson & { you: boolean })[];
+  /** People on the team (they can sign in), for “{n} people can sign in”. */
+  active: number;
+  people: (Omit<TeamPerson, "invite"> & {
+    you: boolean;
+    /** “Invited 2 Dec” (· the link has run out) for an open invite; null for someone on the team. */
+    invited: string | null;
+  })[];
   devices: { key: string; label: string; line: string; current: boolean }[];
 };
 
@@ -263,7 +291,12 @@ export async function teamView(
     ...devices.filter((d) => !mine(d)),
   ];
   return {
-    people: people.map((p) => ({ ...p, you: p.id === me.memberId })),
+    active: people.filter((p) => !p.invite).length,
+    people: people.map(({ invite, ...p }) => ({
+      ...p,
+      you: p.id === me.memberId,
+      invited: invite ? invitedLine(invite.at, invite.expiresAt, now) : null,
+    })),
     devices: ordered.map((d) => ({
       key: d.key,
       current: d.key === me.sessionKey,

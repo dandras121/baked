@@ -1,5 +1,6 @@
 // Team and access (§9.15; 944:8721, phone 1251:10026, Edit 1801:13103): the words, the checks and the device lines.
 import { isEmail } from "@/lib/contact";
+import { londonDate } from "@/lib/london-time";
 
 export type Role = "owner" | "helper";
 
@@ -36,7 +37,75 @@ export const TEAM_WORDS = {
   failed: "Nothing was saved — please try again.",
   signedOut: "You are signed out — sign in again. Nothing was changed.",
   gone: "That person is no longer on the team.",
+  /** Invite someone (§9.15): nothing is sent in either case. */
+  alreadyOn: (first: string) => `${first} is already on the team.`,
+  alreadyInvited: (first: string) =>
+    `${first} already has an invite — use Resend.`,
+  role: "Choose Helper or Owner.",
+  inviteSent: (email: string) => `Invite sent to ${email}.`,
+  resent: (email: string) =>
+    `Invite sent again to ${email} — the earlier link no longer works.`,
+  withdrawLine: "The link in the e-mail stops working at once.",
+  inviteNote:
+    "They get an e-mail with a link that works for 7 days. Opening it changes nothing until they press Join the team.",
+  withdrawn: (name: string) => `${name}'s invite is withdrawn.`,
+  inviteGone: "That invite is no longer open — nothing was sent.",
 };
+
+/** The invite link (§8.3): 7 days; a new one (Resend) ends the earlier link. */
+export const INVITE = { days: 7 } as const;
+
+/** Join the team (§9.2 Invited person). */
+export const JOIN_WORDS = {
+  title: (role: Role) => `Join Baked by Linda as ${ROLES[role].label}`,
+  line: (first: string, email: string) =>
+    `Hello ${first}. Joining signs you in on this device; next time, sign in with a code sent to ${email}.`,
+  button: "Join the team",
+  gone: "This invite has been used or has run out — ask Linda for a new one.",
+  goneTitle: "This invite cannot be used",
+  failed: "Nothing has changed — please try again.",
+};
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** “Invited 2 Dec” (London; the year when not this year), and “· the link has run out” once it has. */
+export function invitedLine(at: Date, expiresAt: Date, now: Date) {
+  const [y, m, d] = londonDate(at).split("-").map(Number);
+  const year = y === Number(londonDate(now).slice(0, 4)) ? "" : ` ${y}`;
+  const ran = expiresAt <= now ? " · the link has run out" : "";
+  return `Invited ${d} ${MONTHS[m - 1]}${year}${ran}`;
+}
+
+export type InviteInput = MemberInput & { role: string };
+export type InviteErrors = MemberErrors & { role?: string };
+
+/** Invite someone (§9.15): name 2–80, a full address, Helper or Owner (none chosen until Linda picks one). */
+export function checkInvite(
+  v: InviteInput,
+):
+  | { ok: true; value: MemberInput & { role: Role } }
+  | { ok: false; errors: InviteErrors } {
+  const r = checkMember(v);
+  const errors: InviteErrors = r.ok ? {} : { ...r.errors };
+  const role = v.role === "owner" || v.role === "helper" ? v.role : null;
+  if (!role) errors.role = TEAM_WORDS.role;
+  return r.ok && role
+    ? { ok: true, value: { ...r.value, role } }
+    : { ok: false, errors };
+}
 
 /** “2 people can sign in” (944:8762). */
 export const peopleLine = (n: number) =>
