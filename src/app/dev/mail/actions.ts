@@ -33,7 +33,12 @@ export async function answerAction(form: FormData) {
       .where(eq(mailSends.id, id));
     if (!row?.providerId) return;
     const now = new Date();
-    const messageId = row.providerId;
+    // Outbox ids made in the same millisecond (before 9.7d) can repeat: this send gets its own first.
+    const messageId = `${row.providerId.replace(/~\d+$/, "")}~${id}`;
+    await db
+      .update(mailSends)
+      .set({ providerId: messageId })
+      .where(eq(mailSends.id, id));
     const ev: MailEvent =
       what === "delivered"
         ? { kind: "delivered", messageId, at: now }
