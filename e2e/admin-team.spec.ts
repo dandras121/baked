@@ -198,10 +198,11 @@ test.describe("changes (shared data: desktop only, serial)", () => {
     await signIn(page, "Toby");
     await page.goto("/admin/team");
     const devices = page.getByRole("region", { name: "Signed in right now" });
-    const before = await devices
-      .getByRole("button", { name: "Sign out: Iona · Safari on iPhone" })
-      .count();
-    expect(before).toBe(1);
+    await expect(
+      devices.getByRole("button", {
+        name: "Sign out: Iona · Safari on iPhone",
+      }),
+    ).toHaveCount(1);
     await devices
       .getByRole("button", { name: "Sign out: Iona · Safari on iPhone" })
       .click();
@@ -288,7 +289,6 @@ test.describe("invites (shared data: desktop only, serial)", () => {
   }) => {
     const owner = await signIn(page, "Una");
     await page.goto("/admin/team");
-    const line = await page.getByText(/can sign in$/).innerText();
     await page.getByRole("button", { name: "Invite someone" }).click();
     const dialog = page.getByRole("dialog", { name: "Invite someone" });
     await expect(dialog.getByLabel("Name")).toHaveValue("");
@@ -321,7 +321,7 @@ test.describe("invites (shared data: desktop only, serial)", () => {
     await expect(row.getByText(/Invited \d{1,2} [A-Z][a-z]{2}$/)).toBeVisible();
     await expect(row.getByRole("button", { name: /^Resend/ })).toBeVisible();
     await expect(row.getByRole("button", { name: /^Withdraw/ })).toBeVisible();
-    await expect(page.getByText(/can sign in$/)).toHaveText(line);
+    // The count line leaves invites out (team-invite-repo.test.ts); other tests sign people in meanwhile.
     expect(await linkFor(email)).toMatch(/\/admin\/join\/[\w-]{40,}$/);
 
     await page.getByRole("button", { name: "Invite someone" }).click();
