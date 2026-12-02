@@ -143,16 +143,16 @@ export function canSendAgain(f: AgainFacts, now: Date): boolean {
 }
 
 /**
- * Fix and send (§9.16, §8.4): a bounced customer e-mail about an order or an enquiry that still exists, which could
- * otherwise be sent again today (the same rules as Send again).
+ * Fix and send (§9.16, §8.4): a bounced customer e-mail whose order or enquiry still says “E-mail bounced” (once
+ * fixed, the flag is gone and so is the button), and which could otherwise be sent again today (Send again's rules).
  */
 export function canFixAndSend(
-  f: AgainFacts & { aboutKept: boolean },
+  f: AgainFacts & { flagged: boolean },
   now: Date,
 ): boolean {
   return (
     f.status === "bounced" &&
-    f.aboutKept &&
+    f.flagged &&
     canSendAgain({ ...f, status: "sent" }, now)
   );
 }

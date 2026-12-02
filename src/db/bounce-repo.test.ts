@@ -263,6 +263,13 @@ describe.skipIf(!url)(
         .where(like(mailSends.key, `order:${o.id}:2:%:again:%`));
       expect(again).toHaveLength(1);
       expect(again[0].to).toBe(fixed);
+      // Fixed: the bounced row offers nothing more, and a second Fix and send sends nothing.
+      expect(
+        (await readLog(db(), now)).find((r) => r.id === s.id)?.canFix,
+      ).toBe(false);
+      expect(
+        await fixAndSend(db(), transport, origin, s.id, fixed, "Linda", now),
+      ).toBe("gone");
     });
 
     it("an enquiry's bounce flags the enquiry; Fix and send corrects its address", async () => {

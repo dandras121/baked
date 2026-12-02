@@ -144,8 +144,8 @@ describe("Fix and send (§9.16, §8.4)", () => {
   const b = (
     over: Partial<AgainFacts> = {},
     order: Partial<NonNullable<AgainFacts["order"]>> = {},
-    aboutKept = true,
-  ) => ({ ...f({ status: "bounced", ...over }, order), aboutKept });
+    flagged = true,
+  ) => ({ ...f({ status: "bounced", ...over }, order), flagged });
 
   it("a bounced e-mail goes again only through Fix and send", () => {
     expect(canSendAgain(f({ status: "bounced" }), now)).toBe(false);
@@ -154,7 +154,7 @@ describe("Fix and send (§9.16, §8.4)", () => {
     expect(canFixAndSend(b({ status: "failed" }), now)).toBe(false);
   });
 
-  it("only while the order or enquiry is kept and Send again's rules allow it", () => {
+  it("only while the order or enquiry says “E-mail bounced” and Send again's rules allow it", () => {
     expect(canFixAndSend(b({}, {}, false), now)).toBe(false);
     expect(canFixAndSend(b({ number: "4" }), now)).toBe(false);
     expect(canFixAndSend(b({ number: "2" }, { date: "2026-12-03" }), now)).toBe(

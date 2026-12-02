@@ -97,6 +97,7 @@ async function describe(db: Db, sends: Send[], now: Date): Promise<LogRow[]> {
           date: orders.date,
           kind: orders.kind,
           customerEmails: orders.customerEmails,
+          bounced: orders.emailBouncedAt,
         })
         .from(orders)
         .where(inArray(orders.id, orderIds))
@@ -108,7 +109,11 @@ async function describe(db: Db, sends: Send[], now: Date): Promise<LogRow[]> {
   const [enq, comp, team, attempts] = await Promise.all([
     refs("enquiry").length
       ? db
-          .select({ ref: enquiries.reference, name: enquiries.name })
+          .select({
+            ref: enquiries.reference,
+            name: enquiries.name,
+            bounced: enquiries.emailBouncedAt,
+          })
           .from(enquiries)
           .where(inArray(enquiries.reference, refs("enquiry")))
       : [],
@@ -133,6 +138,7 @@ async function describe(db: Db, sends: Send[], now: Date): Promise<LogRow[]> {
       : [],
   ]);
   const enqBy = new Map(enq.map((e) => [e.ref, e.name]));
+  const enqFlagged = new Set(enq.filter((e) => e.bounced).map((e) => e.ref));
   const compBy = new Map(comp.map((c) => [c.ref, c.name]));
   const teamBy = new Map(team.map((t) => [t.email.toLowerCase(), t.name]));
   const today = londonDate(now);
@@ -194,7 +200,9 @@ async function describe(db: Db, sends: Send[], now: Date): Promise<LogRow[]> {
       canFix: canFixAndSend(
         {
           ...facts,
-          aboutKept: Boolean(o || (a.enquiry && enqBy.has(a.enquiry))),
+          flagged: o
+            ? Boolean(o.bounced)
+            : Boolean(a.enquiry && enqFlagged.has(a.enquiry)),
         },
         now,
       ),
