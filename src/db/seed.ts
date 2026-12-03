@@ -9,6 +9,7 @@ import {
   ensureSampleCatalogue,
   ensureSampleMedia,
 } from "./cake-repo";
+import { ensureSampleEnquiries } from "./enquiries-admin-repo";
 import { ensureFaq } from "./faq-repo";
 import { ensureSampleGallery } from "./gallery-repo";
 import { ensureLegalPages } from "./legal-repo";
@@ -58,6 +59,8 @@ export async function seed(url?: string) {
     await ensureFaq(db);
     await db.delete(legalRevisions);
     await ensureLegalPages(db);
+    // The Enquiries list (9.8a): the four drawn on 936:8383, added once.
+    await ensureSampleEnquiries(db);
   } finally {
     await close();
   }
@@ -67,7 +70,7 @@ if (process.argv[1]?.endsWith("seed.ts")) {
   seed()
     .then(() =>
       console.log(
-        "Seeded: settings, closed days, gallery, sample catalogue, sample reviews, FAQ, legal pages",
+        "Seeded: settings, closed days, gallery, sample catalogue, sample reviews, FAQ, legal pages, sample enquiries",
       ),
     )
     .catch((e) => {

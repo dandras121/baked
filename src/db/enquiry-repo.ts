@@ -2,7 +2,7 @@
 // One per form key, so a repeated press or a retry returns the same reference. Linda gets “New enquiry” (§8.3);
 // a filled honeypot is kept as possible spam, with no e-mail at all.
 import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   dateAnswer,
   enquiryEmailRows,
@@ -13,29 +13,14 @@ import type { CalendarDate } from "@/lib/london-time";
 import { toE164 } from "@/lib/phone";
 import type { connect } from "./client";
 import { queueMail } from "./mail-repo";
-import { enquiries, galleryPhotos, referenceCounters, uploads } from "./schema";
+import { nextReference } from "./reference-repo";
+import { enquiries, galleryPhotos, uploads } from "./schema";
 import { attachPictures } from "./upload-repo";
 import { readSettings } from "./settings-repo";
 
 type Db = ReturnType<typeof connect>["db"];
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** The next BBL-YYYY-{kind}-NNNN of the year (§10.7). */
-export async function nextReference(
-  tx: Db | Tx,
-  kind: "E" | "C",
-  year: number,
-) {
-  const [row] = await tx
-    .insert(referenceCounters)
-    .values({ kind, year, last: 1 })
-    .onConflictDoUpdate({
-      target: [referenceCounters.kind, referenceCounters.year],
-      set: { last: sql`${referenceCounters.last} + 1` },
-    })
-    .returning({ last: referenceCounters.last });
-  return `BBL-${year}-${kind}-${String(row.last).padStart(4, "0")}`;
-}
+export { nextReference };
 
 /** A showing gallery photo for the “Inspired by” card (§7.1); an unknown or hidden id is ignored. */
 export async function inspiredPhoto(db: Db, id: number) {

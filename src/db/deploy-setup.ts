@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { INITIAL_SETTINGS } from "@/lib/settings";
 import { connect, databaseUrl } from "./client";
 import { googleReviews } from "./schema";
+import { ensureSampleEnquiries } from "./enquiries-admin-repo";
 import { ensureFaq } from "./faq-repo";
 import { ensureSampleGallery } from "./gallery-repo";
 import { ensureFirstOwner } from "./team-repo";
@@ -53,6 +54,8 @@ async function main() {
         console.log("deploy-setup: preview sample cake media added");
       if (await ensureSampleGallery(db))
         console.log("deploy-setup: preview sample gallery added");
+      if (await ensureSampleEnquiries(db))
+        console.log("deploy-setup: preview sample enquiries added");
       const [review] = await db
         .select({ id: googleReviews.id })
         .from(googleReviews)

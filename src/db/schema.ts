@@ -1125,8 +1125,21 @@ export const enquiries = pgTable(
     reference: text("reference").notNull().unique(),
     token: text("token").notNull().unique(),
     formKey: text("form_key").notNull().unique(),
-    /** new · spam (a filled honeypot: hidden from New, deleted after 30 days, §10.10). */
+    /**
+     * new · replied · ordered · closed (§9.10, §7.3) · spam (a filled honeypot: hidden from New, deleted after 30
+     * days, §10.10; Not spam moves it to New).
+     */
     status: text("status").notNull().default("new"),
+    /** What Reopen goes back to after Close this enquiry (§9.10). */
+    statusBeforeClose: text("status_before_close"),
+    /** The order it was turned into (§7.3; Ordered). */
+    orderId: integer("order_id").references(() => orders.id, {
+      onDelete: "set null",
+    }),
+    /** For “{Name} changed this at {10:42}” when two people act on one enquiry (§9.1). */
+    version: integer("version").notNull().default(1),
+    changedBy: text("changed_by"),
+    changedAt: timestamp("changed_at", { withTimezone: true }),
     answers: jsonb("answers").notNull(),
     withGaps: boolean("with_gaps").notNull().default(false),
     callMe: boolean("call_me").notNull().default(false),
@@ -1147,7 +1160,10 @@ export const enquiries = pgTable(
       .defaultNow(),
   },
   (t) => [
-    check("enquiry_status", sql`${t.status} in ('new', 'spam')`),
+    check(
+      "enquiry_status",
+      sql`${t.status} in ('new', 'replied', 'ordered', 'closed', 'spam')`,
+    ),
     index("enquiries_created").on(t.createdAt),
   ],
 );

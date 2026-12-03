@@ -1,0 +1,121 @@
+// Enquiries (§9.10; 936:8383, phone 1251:9371): the statuses, the filters, the header and the row words — the rules
+// that need no database.
+import { londonDate, type CalendarDate } from "@/lib/london-time";
+
+export type EnquiryStatus = "new" | "replied" | "ordered" | "closed" | "spam";
+
+export const ENQUIRY_TAG: Record<EnquiryStatus, string> = {
+  new: "New",
+  replied: "Replied",
+  ordered: "Ordered",
+  closed: "Closed",
+  spam: "Possible spam",
+};
+
+export const ENQUIRY_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "new", label: "New" },
+  { key: "replied", label: "Replied" },
+  { key: "ordered", label: "Ordered" },
+  { key: "closed", label: "Closed" },
+  { key: "spam", label: "Possible spam" },
+] as const;
+
+export type EnquiryFilter = (typeof ENQUIRY_FILTERS)[number]["key"];
+
+/** The filter from the URL; anything else reads as All. Possible spam is offered only while there is any. */
+export function readEnquiryFilter(v: string | undefined): EnquiryFilter {
+  return ENQUIRY_FILTERS.find((f) => f.key === v)?.key ?? "all";
+}
+
+/** “New and Replied on top, Ordered and Closed under ‘Earlier’” (§9.10). */
+export const isOpen = (s: string) => s === "new" || s === "replied";
+
+/** All splits the list at the first Ordered or Closed row, under “Earlier”; a filter, or no open row, does not. */
+export function splitEarlier<T extends { status: string }>(
+  rows: T[],
+  filter: EnquiryFilter,
+) {
+  const at = rows.findIndex((r) => !isOpen(r.status));
+  if (filter !== "all" || at <= 0) return { top: rows, earlier: [] as T[] };
+  return { top: rows.slice(0, at), earlier: rows.slice(at) };
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** “20 June 2027”, “3 October” — the year only when it is not this year (§9.10 row). */
+export function dayMonth(date: CalendarDate, today: CalendarDate) {
+  const [y, m, d] = date.split("-").map(Number);
+  const year = String(y) === today.slice(0, 4) ? "" : ` ${y}`;
+  return `${d} ${MONTHS[m - 1]}${year}`;
+}
+
+/** “4 hours ago”, “1 day ago” … up to 6 days, then the date (§9.10); under an hour “just now” / “{n} minutes ago”. */
+export function ageLabel(at: Date, now: Date) {
+  const mins = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days <= 6) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return dayMonth(londonDate(at), londonDate(now));
+}
+
+/** The header (§9.10): “{2} waiting · oldest {4 hours} ago”; none waiting: “Nothing waiting”. Waiting = New. */
+export function waitingLine(waiting: number, oldest: Date | null, now: Date) {
+  if (!waiting || !oldest) return "Nothing waiting";
+  const age = ageLabel(oldest, now);
+  // Past 6 days the age is a date: “oldest from 12 November”.
+  return `${waiting} waiting · oldest ${/ago$|just now/.test(age) ? age : `from ${age}`}`;
+}
+
+const tidy = (v: string) => v.replace(/\s*–\s*/g, "–");
+
+/**
+ * The row's second line (§9.10): occasion · date (or “flexible”) · servings · budget, gaps left out; “Not sure yet”
+ * says nothing here, so it is left out too.
+ */
+export function rowLine(
+  a: {
+    occasion?: string;
+    date?: string;
+    flexible?: boolean;
+    servings?: string;
+    budget?: string;
+  },
+  today: CalendarDate,
+) {
+  const answer = (v: string | undefined) =>
+    v && v.trim() && v !== "Not sure yet" ? tidy(v.trim()) : null;
+  const date =
+    a.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date)
+      ? dayMonth(a.date, today)
+      : a.flexible
+        ? "flexible"
+        : null;
+  return [answer(a.occasion), date, answer(a.servings), answer(a.budget)]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export const ENQUIRY_WORDS = {
+  notice:
+    "Reply by email from your own inbox. Once you have agreed it, use Turn into an order — an enquiry never becomes an order by itself.",
+  earlier: "Earlier",
+  empty: "No enquiries here.",
+  emptyAll: "No enquiries yet.",
+};

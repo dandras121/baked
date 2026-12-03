@@ -202,3 +202,5 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.7e | 944:8722 the Helper's line in WHAT EACH ROLE MAY DO | The Appendix A.3 words (“Today and orders: hand over, Nobody was in, …”) instead of the Figma sample; the docs win |
 | 9.7e | 944:8721 device names (“This iPhone”, “MacBook Air”, “Fiona’s phone”) | The browser can tell “Safari on iPhone”, not the name the owner gave the device; this device is “This device” |
 | 9.7f | §8.3 “Linda has added you” | The inviter's first name (whoever sent the invite), so a second Owner's invite says their name |
+| 9.8a | 1251:9371 Replied and Closed tags lilac on the phone | Grey as on desktop (936:8383), so a status has one colour everywhere; New stays lilac |
+| 9.8a | 936:8383 “oldest 4 hours ago” with Gordon Bell (1 day) also waiting | Sample text; the oldest waiting one is shown (here “oldest 1 day ago”) |

@@ -1,0 +1,271 @@
+/*
+ * Enquiries (§9.10). Desktop 936:8383: the title and “{n} waiting · oldest …”, the note (980 × 58, paper, 13/18),
+ * rows 72 high (name 14 semibold · the answers' line 13/17 · the age at 599 · the status at 739 · Open 90 × 40 at
+ * 869). Phone 1251:9371: the note white with a lilac edge (12), each enquiry a card with a full-width Open.
+ */
+.head {
+  margin: 0 0 16px;
+}
+
+.title {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 16px;
+  border: 1px solid var(--colour-admin-line);
+  border-radius: 100px;
+  color: var(--colour-ink);
+  font: var(--type-admin-pill);
+  text-decoration: none;
+}
+
+/* Hit area 44 high without moving the pills. */
+.pill::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+
+.pill[aria-current="page"] {
+  border-color: var(--colour-ink);
+  background: var(--colour-ink);
+  color: var(--colour-paper);
+}
+
+.pill:hover:not([aria-current="page"]) {
+  border-color: var(--colour-ink);
+}
+
+.pill:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0 0 20px;
+  padding: 15px;
+  border: 1px solid var(--colour-admin-notice-border);
+  border-radius: 10px;
+  background: var(--colour-white);
+  color: var(--colour-body);
+  font: var(--type-admin-meaning);
+  line-height: 17px;
+}
+
+.earlier {
+  margin: 28px 0 12px;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.rows {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "who who"
+    "age state"
+    "open open";
+  align-items: center;
+  row-gap: 10px;
+  column-gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-white);
+  color: var(--colour-body);
+  text-decoration: none;
+}
+
+.row:hover {
+  border-color: var(--colour-admin-line);
+}
+
+.who {
+  display: grid;
+  grid-area: who;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  color: var(--colour-ink);
+  font: var(--type-admin-person);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  color: var(--colour-body);
+  font: var(--type-admin-cell);
+  overflow-wrap: anywhere;
+}
+
+.age {
+  grid-area: age;
+  color: var(--colour-meta);
+  font: var(--type-admin-meaning);
+}
+
+.state {
+  grid-area: state;
+  justify-self: end;
+}
+
+.tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: var(--colour-admin-tag);
+  color: var(--colour-body);
+  font: var(--type-admin-tab);
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.tag.on {
+  background: var(--colour-admin-tag-on);
+  color: var(--colour-display);
+}
+
+/* Drawn as an outline button; the whole row is the link, so this is its shape only. */
+.open {
+  display: flex;
+  grid-area: open;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border: 1px solid var(--colour-ink);
+  border-radius: 100px;
+  color: var(--colour-ink);
+  font: var(--type-button);
+  letter-spacing: var(--type-button-ls);
+}
+
+.row:hover .open {
+  background: var(--colour-ink);
+  color: var(--colour-paper);
+}
+
+.more {
+  display: grid;
+  justify-items: stretch;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.moreButton {
+  width: 100%;
+}
+
+.showing {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  text-align: center;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--colour-body);
+  font: var(--type-body-sm);
+}
+
+@media (min-width: 1024px) {
+  .head {
+    margin: 0 0 24px;
+  }
+
+  .title {
+    font: var(--type-admin-title);
+  }
+
+  .notice {
+    max-width: 980px;
+    margin-bottom: 24px;
+    padding: 19px;
+    border-color: var(--colour-line-rule);
+    background: var(--colour-paper);
+    font: var(--type-admin-cell);
+    line-height: 18px;
+  }
+
+  .rows,
+  .more,
+  .earlier {
+    max-width: 980px;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) 140px 130px 90px;
+    grid-template-areas: "who age state open";
+    column-gap: 0;
+    min-height: 72px;
+    padding: 0 19px;
+  }
+
+  .who {
+    gap: 5px;
+    padding-right: 16px;
+  }
+
+  .name,
+  .line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .state {
+    justify-self: start;
+  }
+
+  .open {
+    min-height: 40px;
+    height: 40px;
+  }
+
+  .more {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .moreButton {
+    width: 180px;
+    height: 42px;
+    min-height: 42px;
+  }
+}
