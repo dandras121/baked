@@ -48,6 +48,65 @@ function alertDetail(e: Enquiry, phone: string | null, pictures: number) {
     .concat(".");
 }
 
+/**
+ * Linda's “New enquiry” alert (§8.3) and e-mail 6 (§8.2; only with an e-mail address), once per reference: when the
+ * enquiry is sent, or when Linda marks a possible-spam one Not spam (§9.10).
+ */
+export async function queueEnquiryMails(
+  db: Db,
+  v: {
+    reference: string;
+    token: string;
+    enquiry: Enquiry;
+    phone: string | null;
+    pictures: number;
+    inspired: string | null;
+  },
+  today: CalendarDate,
+  now = new Date(),
+) {
+  const e = v.enquiry;
+  await queueMail(
+    db,
+    {
+      key: `alert:enquiry:${v.reference}`,
+      template: "alert",
+      data: {
+        kind: "new-enquiry",
+        view: {
+          reference: v.reference,
+          occasion: e.occasion || "Occasion not answered",
+          date: e.date || null,
+          today,
+          detail: `${alertDetail(e, v.phone, v.pictures)} When: ${dateAnswer(e, today)}.`,
+        },
+      },
+      to: (await readSettings(db)).email,
+      replyTo: e.email.trim() || null,
+    },
+    now,
+  );
+  if (e.email.trim())
+    await queueMail(
+      db,
+      {
+        key: `enquiry:${v.reference}:6`,
+        template: "enquiry-received",
+        data: {
+          view: {
+            reference: v.reference,
+            token: v.token,
+            rows: enquiryEmailRows(e, today, v.pictures, v.inspired),
+            callMe: e.callMe,
+            withGaps: missing(e).length > 0,
+          },
+        },
+        to: e.email.trim(),
+      },
+      now,
+    );
+}
+
 export async function saveEnquiry(
   db: Db,
   input: {
@@ -107,49 +166,17 @@ export async function saveEnquiry(
     return { reference, token, pictures };
   });
   if (!input.spam)
-    await queueMail(
+    await queueEnquiryMails(
       db,
       {
-        key: `alert:enquiry:${saved.reference}`,
-        template: "alert",
-        data: {
-          kind: "new-enquiry",
-          view: {
-            reference: saved.reference,
-            occasion: e.occasion || "Occasion not answered",
-            date: e.date || null,
-            today,
-            detail: `${alertDetail(e, phone, saved.pictures)} When: ${dateAnswer(e, today)}.`,
-          },
-        },
-        to: (await readSettings(db)).email,
-        replyTo: e.email.trim() || null,
+        reference: saved.reference,
+        token: saved.token,
+        enquiry: e,
+        phone,
+        pictures: saved.pictures,
+        inspired: inspired?.caption ?? null,
       },
-      now,
-    );
-  // E-mail 6 (§8.2): only with an e-mail address, never for possible spam; once per reference.
-  if (!input.spam && e.email.trim())
-    await queueMail(
-      db,
-      {
-        key: `enquiry:${saved.reference}:6`,
-        template: "enquiry-received",
-        data: {
-          view: {
-            reference: saved.reference,
-            token: saved.token,
-            rows: enquiryEmailRows(
-              e,
-              today,
-              saved.pictures,
-              inspired?.caption ?? null,
-            ),
-            callMe: e.callMe,
-            withGaps: missing(e).length > 0,
-          },
-        },
-        to: e.email.trim(),
-      },
+      today,
       now,
     );
   return {

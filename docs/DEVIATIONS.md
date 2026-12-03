@@ -204,3 +204,5 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.7f | §8.3 “Linda has added you” | The inviter's first name (whoever sent the invite), so a second Owner's invite says their name |
 | 9.8a | 1251:9371 Replied and Closed tags lilac on the phone | Grey as on desktop (936:8383), so a status has one colour everywhere; New stays lilac |
 | 9.8a | 936:8383 “oldest 4 hours ago” with Gordon Bell (1 day) also waiting | Sample text; the oldest waiting one is shown (here “oldest 1 day ago”) |
+| 9.8b | 936:8459 Close note “Closed enquiries are deleted after 12 months.” | Appendix A (1607:10601): “Enquiries that do not become an order are deleted 12 months after they were sent.” |
+| 9.8b | 936:8459 Turn into an order | Comes with 9.8c |

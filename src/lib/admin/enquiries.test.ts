@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   ageLabel,
   dayMonth,
+  detailRows,
+  detailSubtitle,
+  photosLabel,
+  replyHref,
   readEnquiryFilter,
   rowLine,
   splitEarlier,
@@ -93,5 +97,60 @@ describe("Earlier (§9.10)", () => {
       top: rows.slice(2),
       earlier: [],
     });
+  });
+});
+
+describe("the detail (§9.10)", () => {
+  const today = "2026-12-03";
+  it("lists every answer, Not answered for gaps, Prefers only for a phone call", () => {
+    const rows = detailRows(
+      {
+        occasion: "Wedding",
+        date: "2027-06-20",
+        flexible: true,
+        servings: "70 – 120",
+        area: "West Lothian",
+        venue: "Hopetoun House, EH30 9SL",
+        budget: "",
+        finish: "Buttercream",
+        flavour: "Lemon & elderflower",
+        dietary: ["No nuts"],
+        callMe: true,
+      },
+      today,
+    );
+    expect(rows).toEqual([
+      ["Occasion", "Wedding"],
+      ["Date", "20 June 2027 · flexible"],
+      ["Servings", "70 – 120"],
+      ["Where", "West Lothian · Hopetoun House, EH30 9SL"],
+      ["Budget", "Not answered"],
+      ["Finish", "Buttercream"],
+      ["Flavour", "Lemon & elderflower"],
+      ["Dietary", "No nuts"],
+      ["Prefers", "A phone call"],
+    ]);
+    const bare = detailRows({}, today);
+    expect(bare.map(([, v]) => v)).toEqual(Array(8).fill("Not answered"));
+  });
+  it("says the occasion, the age and gaps in the subtitle", () => {
+    const now = new Date("2026-12-03T12:00:00Z");
+    const at = new Date("2026-12-03T08:00:00Z");
+    expect(detailSubtitle("Wedding", at, now, false)).toBe(
+      "Wedding · sent 4 hours ago",
+    );
+    expect(detailSubtitle("", at, now, true)).toBe(
+      "sent 4 hours ago · sent with gaps",
+    );
+    expect(
+      detailSubtitle("Birthday", new Date("2026-11-24T10:00:00Z"), now, false),
+    ).toBe("Birthday · sent 24 November");
+  });
+  it("opens her mail app with the reference in the subject", () => {
+    expect(replyHref("mairi@example.co.uk", "BBL-2026-E-0312")).toBe(
+      "mailto:mairi@example.co.uk?subject=Your%20cake%20enquiry%20%E2%80%94%20BBL-2026-E-0312",
+    );
+    expect(photosLabel(1)).toBe("1 photo attached");
+    expect(photosLabel(3)).toBe("3 photos attached");
   });
 });

@@ -1,5 +1,6 @@
 // Enquiries (§9.10; 936:8383, phone 1251:9371): the statuses, the filters, the header and the row words — the rules
 // that need no database.
+import type { EnquiryAnswers } from "@/lib/bespoke";
 import { londonDate, type CalendarDate } from "@/lib/london-time";
 
 export type EnquiryStatus = "new" | "replied" | "ordered" | "closed" | "spam";
@@ -118,4 +119,93 @@ export const ENQUIRY_WORDS = {
   earlier: "Earlier",
   empty: "No enquiries here.",
   emptyAll: "No enquiries yet.",
+};
+
+const NOT_ANSWERED = "Not answered";
+const or = (v: string | undefined) => v?.trim() || NOT_ANSWERED;
+
+/** “20 June 2027 · flexible” (936:8459): the year only when not this year, as in the list. */
+function detailDate(a: Partial<EnquiryAnswers>, today: CalendarDate) {
+  if (!a.date || !/^\d{4}-\d{2}-\d{2}$/.test(a.date))
+    return a.flexible ? "Flexible — no date yet" : NOT_ANSWERED;
+  const d = dayMonth(a.date, today);
+  return a.flexible ? `${d} · flexible` : d;
+}
+
+/**
+ * WHAT THEY ASKED FOR (§9.10 Detail; 936:8459): every answer, “Not answered” for a gap; Prefers only when they asked
+ * for a phone call. Dietary answers cleared after 90 days (§10.10) read “Not answered”.
+ */
+export function detailRows(
+  a: Partial<EnquiryAnswers>,
+  today: CalendarDate,
+): [string, string][] {
+  const where = [a.area, a.venue?.trim()].filter(Boolean).join(" · ");
+  const rows: [string, string][] = [
+    ["Occasion", or(a.occasion)],
+    ["Date", detailDate(a, today)],
+    ["Servings", or(a.servings)],
+    ["Where", or(where)],
+    ["Budget", or(a.budget)],
+    ["Finish", or(a.finish)],
+    ["Flavour", or(a.flavour)],
+    ["Dietary", a.dietary?.length ? a.dietary.join(", ") : NOT_ANSWERED],
+  ];
+  if (a.callMe) rows.push(["Prefers", "A phone call"]);
+  return rows;
+}
+
+/** “Wedding · sent 4 hours ago” (936:8459); past 6 days “sent 24 November”; “· sent with gaps” (§9.10). */
+export function detailSubtitle(
+  occasion: string | undefined,
+  at: Date,
+  now: Date,
+  withGaps: boolean,
+) {
+  return [
+    occasion?.trim(),
+    `sent ${ageLabel(at, now)}`,
+    withGaps && "sent with gaps",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Reply by email (§7.3): her own mail app, subject “Your cake enquiry — {reference}”. */
+export const replyHref = (email: string, reference: string) =>
+  `mailto:${email}?subject=${encodeURIComponent(`Your cake enquiry — ${reference}`)}`;
+
+/** “3 photos attached” (936:8459), “1 photo attached”. */
+export const photosLabel = (n: number) =>
+  `${n} photo${n === 1 ? "" : "s"} attached`;
+
+export const DETAIL_WORDS = {
+  asked: "What they asked for",
+  words: "In their words",
+  next: "What next",
+  reply: "Reply by email",
+  replyNote: (first: string, reference: string) =>
+    `Opens your email with ${first}’s address and the reference ${reference} in the subject. Agree the cake, the date and the price there.`,
+  ringNote:
+    "There is no e-mail address. Ring them to agree the cake, the date and the price.",
+  close: "Close this enquiry",
+  closeNote:
+    "For one you cannot take, or one that went quiet. Nothing is sent to the customer. Enquiries that do not become an order are deleted 12 months after they were sent.",
+  closeTitle: (first: string) =>
+    `Close this enquiry? Nothing is sent to ${first}.`,
+  closeIt: "Close it",
+  keepIt: "Keep it",
+  closed: "Closed — nothing was sent to the customer.",
+  reopen: "Reopen",
+  reopenNote: (back: string) => `Reopen puts it back to ${back}.`,
+  spamNote:
+    "This came in as possible spam: a field people cannot see was filled in. Nothing was sent to you or to them.",
+  notSpam: "Not spam",
+  notSpamNote:
+    "Moves it to New and sends the New enquiry e-mail to you and the confirmation to them.",
+  movedToNew: "Moved to New — the e-mails are on their way.",
+  orderedBefore: "Has ordered before",
+  thatDay: (booked: number, cap: number) =>
+    `That day: ${booked} of ${cap} booked`,
+  failed: "That did not work — nothing changed. Please try again.",
 };

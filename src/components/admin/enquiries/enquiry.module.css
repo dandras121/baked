@@ -1,0 +1,328 @@
+/*
+ * Enquiry detail (§9.10). Desktop 936:8459: the name (Fraunces Light 40) and “Wedding · sent 4 hours ago”; the
+ * enquiry card 600 wide (WHAT THEY ASKED FOR: labels 12 meta, values at 130 px, 13 ink; IN THEIR WORDS 14; the photos
+ * three across, 176 × 132) and WHAT NEXT 350 wide (buttons 302 × 42, notes 12/17). Below 1200 WHAT NEXT goes under
+ * (§9.1). Phone 1253:9642: “‹ Back to enquiries”, each label over its value, the cards stacked.
+ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px 0 0;
+  color: var(--colour-accent);
+  font: var(--type-small);
+  text-decoration: none;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.title {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: var(--colour-admin-tag);
+  color: var(--colour-ink);
+  font: var(--type-admin-tab);
+  font-weight: 500;
+  line-height: 15px;
+}
+
+.subtitle {
+  margin: 4px 0 20px;
+  color: var(--colour-body);
+  font: var(--type-contact-note);
+}
+
+.columns {
+  display: grid;
+  gap: 16px;
+}
+
+.card,
+.next {
+  min-width: 0;
+  padding: 15px 13px 19px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 10px;
+  background: var(--colour-white);
+}
+
+.label {
+  margin: 0 0 10px;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.ruled {
+  margin-top: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--colour-line-rule);
+}
+
+.spaced {
+  margin-top: 30px;
+}
+
+.pairs {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.pair {
+  display: grid;
+  gap: 1px;
+}
+
+.pair dt {
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 16px;
+}
+
+.pair dd {
+  margin: 0;
+  color: var(--colour-ink);
+  font: var(--type-admin-pair);
+  overflow-wrap: anywhere;
+}
+
+.pair dd a {
+  color: inherit;
+}
+
+.pair dd a.ref {
+  color: var(--colour-accent);
+}
+
+.meta {
+  display: block;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 16px;
+}
+
+.bounced {
+  display: block;
+  color: var(--colour-error);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.inspired {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.inspired img,
+.thumbSlot {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--colour-placeholder);
+}
+
+.words {
+  margin: 0;
+  color: var(--colour-ink);
+  font: var(--type-admin-pair);
+  line-height: 20px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 103 / 78;
+  border-radius: 10px;
+  background: var(--colour-placeholder);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo:focus-visible,
+.download:focus-visible,
+.back:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--colour-accent);
+  font: var(--type-small);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: start;
+}
+
+.next .label {
+  margin-bottom: 12px;
+}
+
+.note {
+  margin: 0 0 12px;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 17px;
+}
+
+.state {
+  margin: 0 0 6px;
+  color: var(--colour-ink);
+  font: var(--type-admin-pair);
+}
+
+.line {
+  margin: 0 0 6px;
+  color: var(--colour-error);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.rule {
+  width: 100%;
+  margin: 6px 0 10px;
+  border: 0;
+  border-top: 1px solid var(--colour-line-rule);
+}
+
+.dialogBody {
+  display: grid;
+  gap: 16px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.buttons > * {
+  flex: 1 1 120px;
+}
+
+@media (min-width: 1024px) {
+  .back {
+    display: none;
+  }
+
+  .title {
+    font: var(--type-admin-title);
+  }
+
+  .subtitle {
+    margin: 4px 0 24px;
+  }
+
+  .columns {
+    max-width: 600px;
+  }
+
+  .card,
+  .next {
+    padding: 23px 23px 27px;
+  }
+
+  .next {
+    padding-bottom: 23px;
+  }
+
+  .pairs {
+    gap: 7px;
+  }
+
+  .pair {
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 0;
+    align-items: baseline;
+  }
+
+  /* The label sits level with the thumbnail (936:8459). */
+  .pair:has(.inspired) {
+    align-items: center;
+  }
+
+  /* Buttons 302 × 42 (936:8459). */
+  .next > a,
+  .next > button {
+    height: 42px;
+    min-height: 42px;
+    padding-block: 0;
+  }
+
+  .photos {
+    gap: 12px;
+  }
+
+  .photo {
+    aspect-ratio: 176 / 132;
+  }
+
+  .words {
+    font: var(--type-admin-person);
+    font-weight: 400;
+    line-height: 20px;
+  }
+
+  .buttons > * {
+    flex: 0 0 auto;
+    min-width: 140px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .columns {
+    grid-template-columns: minmax(0, 600px) 350px;
+    gap: 30px;
+    max-width: none;
+  }
+}

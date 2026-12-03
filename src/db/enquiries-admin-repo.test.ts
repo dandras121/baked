@@ -1,8 +1,14 @@
+import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { connect } from "./client";
-import { ensureSampleEnquiries, listEnquiries } from "./enquiries-admin-repo";
-import { enquiries, referenceCounters } from "./schema";
+import {
+  enquiryDetail,
+  ensureSampleEnquiries,
+  listEnquiries,
+  moveEnquiry,
+} from "./enquiries-admin-repo";
+import { enquiries, orders, referenceCounters } from "./schema";
 
 const url = process.env.TEST_DATABASE_URL;
 const now = new Date("2026-12-03T12:00:00Z");
@@ -93,5 +99,128 @@ describe.skipIf(!url)("database: the Enquiries list (§9.10)", () => {
       occasion: "Wedding",
       date: "2027-06-20",
     });
+  });
+
+  const reload = async (ref: string) => (await enquiryDetail(db(), ref))!.row;
+
+  it("Reply by email moves New to Replied, once; a second press changes nothing", async () => {
+    await add("new", 2, "Mairi");
+    const ref = `BBL-2026-E-${9000 + n}`;
+    const a = await reload(ref);
+    const done = await moveEnquiry(
+      db(),
+      a.id,
+      a.version,
+      "replied",
+      "member:Linda",
+      now,
+    );
+    expect(done).toMatchObject({
+      ok: true,
+      row: { status: "replied", version: 2, changedBy: "member:Linda" },
+    });
+    const again = await moveEnquiry(
+      db(),
+      a.id,
+      2,
+      "replied",
+      "member:Linda",
+      now,
+    );
+    expect(again).toMatchObject({
+      ok: false,
+      line: null,
+      row: { status: "replied" },
+    });
+  });
+
+  it("Close keeps the status to go back to; Reopen returns to it", async () => {
+    await add("replied", 2, "Priya");
+    const a = await reload(`BBL-2026-E-${9000 + n}`);
+    const closed = await moveEnquiry(
+      db(),
+      a.id,
+      a.version,
+      "close",
+      "member:Linda",
+      now,
+    );
+    expect(closed).toMatchObject({
+      ok: true,
+      row: { status: "closed", statusBeforeClose: "replied" },
+    });
+    const back = await moveEnquiry(
+      db(),
+      a.id,
+      a.version + 1,
+      "reopen",
+      "member:Linda",
+      now,
+    );
+    expect(back).toMatchObject({
+      ok: true,
+      row: { status: "replied", statusBeforeClose: null },
+    });
+  });
+
+  it("an out-of-date version is refused with who changed it and when", async () => {
+    await add("new", 2, "Gordon");
+    const a = await reload(`BBL-2026-E-${9000 + n}`);
+    await moveEnquiry(db(), a.id, a.version, "close", "member:Fiona", now);
+    const late = await moveEnquiry(
+      db(),
+      a.id,
+      a.version,
+      "replied",
+      "member:Linda",
+      now,
+    );
+    expect(late.ok).toBe(false);
+    expect(!late.ok && late.line).toMatch(
+      /^Fiona changed this at \d{1,2}:\d{2}/,
+    );
+    expect((await reload(a.reference)).status).toBe("closed");
+  });
+
+  it("Not spam moves possible spam to New; nothing else does", async () => {
+    await add("spam", 2, "Spammy");
+    const a = await reload(`BBL-2026-E-${9000 + n}`);
+    expect(
+      await moveEnquiry(db(), a.id, a.version, "close", "member:Linda", now),
+    ).toMatchObject({ ok: false, line: null });
+    expect(
+      await moveEnquiry(db(), a.id, a.version, "not-spam", "member:Linda", now),
+    ).toMatchObject({ ok: true, row: { status: "new" } });
+  });
+
+  it("the detail finds orders sent from the same e-mail, any case", async () => {
+    await add("new", 2, "Mairi");
+    const ref = `BBL-2026-E-${9000 + n}`;
+    await db()
+      .update(enquiries)
+      .set({ email: "Mairi@Example.co.uk" })
+      .where(eq(enquiries.reference, ref));
+    const [o] = await db()
+      .select({ number: orders.number, email: orders.email })
+      .from(orders)
+      .limit(1);
+    if (o) {
+      // Another test's order, lent for a moment and given its address back.
+      await db()
+        .update(orders)
+        .set({ email: "mairi@example.co.uk" })
+        .where(eq(orders.number, o.number));
+      try {
+        expect((await enquiryDetail(db(), ref))!.orderedBefore).toContain(
+          o.number,
+        );
+      } finally {
+        await db()
+          .update(orders)
+          .set({ email: o.email })
+          .where(eq(orders.number, o.number));
+      }
+    }
+    expect(await enquiryDetail(db(), "BBL-2026-E-0000")).toBeNull();
   });
 });
