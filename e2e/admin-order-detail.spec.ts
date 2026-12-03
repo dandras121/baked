@@ -299,7 +299,10 @@ test("a Helper: no money, no marketing, no Refund in Stripe; the back link on th
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, "Fiona", "helper");
   await open(page, "Mairi");
-  await expect(page.getByText("Mairi Sinclair", { exact: true })).toBeVisible();
+  // The page itself, not the print sheet (9.9a) that is hidden on screen.
+  await expect(
+    page.getByText("Mairi Sinclair", { exact: true }).locator("visible=true"),
+  ).toBeVisible();
   await expect(page.getByRole("region", { name: "Money" })).toHaveCount(0);
   await expect(page.getByText(/wording stored/)).toHaveCount(0);
   await expect(
