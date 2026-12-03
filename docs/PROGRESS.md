@@ -155,7 +155,7 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 9.7e | Team: roles, Change access, Edit, Remove, signed-in devices | ✅ accepted 2026-12-02 | 6a38e0c | |
 | 9.7f | Team: Invite someone, invited rows (Resend · Withdraw), the invite e-mail, Join the team | ✅ accepted 2026-12-03 | a16dea0 | |
 | 9.8a | Enquiries: the list — header, note, filters with Possible spam, rows, Earlier, Show 20 more | ✅ accepted 2026-12-03 | c12d2ab | |
-| 9.8b | Enquiry detail: answers, contact, photos, Inspired by, Has ordered before, That day; Reply by email, Close / Reopen, Not spam | 🔶 built, waiting for Bohoka | | |
+| 9.8b | Enquiry detail: answers, contact, photos, Inspired by, Has ordered before, That day; Reply by email, Close / Reopen, Not spam | 🔶 built, waiting for Bohoka | 15299c4 | |
 | 8.6d | Edit the order (manual orders) | ☐ | | |
 | 8.7 | Payment links, Record a payment, Record a refund | ☐ | | |
 | 8.8 | Money | ☐ | | |
