@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+import { COMPLAINT_WORDS } from "@/lib/admin/complaints";
 import type { EnquiryListRow } from "@/db/enquiries-admin-repo";
 import {
   ageLabel,
@@ -26,6 +27,7 @@ export function EnquiriesScreen({
   rows,
   total,
   spam,
+  complaints,
   now,
   today,
 }: {
@@ -35,6 +37,8 @@ export function EnquiriesScreen({
   rows: EnquiryListRow[];
   total: number;
   spam: number;
+  /** Every complaint (§9.10): the link under the list, so a complaint whose e-mail was lost is still reachable. */
+  complaints: number;
   now: Date;
   today: string;
 }) {
@@ -133,6 +137,9 @@ export function EnquiriesScreen({
           </div>
         </>
       )}
+      <Link href="/admin/complaints" className={styles.complaints}>
+        {COMPLAINT_WORDS.link(complaints)} →
+      </Link>
     </>
   );
 }

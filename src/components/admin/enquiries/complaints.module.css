@@ -1,0 +1,183 @@
+/*
+ * Complaints (§9.10; list 1801:13318, complaint 1801:13365) and the website message (§8.3): one white card, 620
+ * wide on desktop — the eyebrow (10 caps, accent), the title (Fraunces Light 28/34), rows 12/17 with a rule under
+ * each (label or reference in the display colour on the left, the value in meta on the right), then the texts.
+ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px 0 4px;
+  color: var(--colour-accent);
+  font: var(--type-small);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.card {
+  max-width: 620px;
+  padding: 27px 20px 28px;
+  border: 1px solid var(--colour-line-rule);
+  border-radius: 16px;
+  background: var(--colour-white);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 10px 0 16px;
+  color: var(--colour-display);
+  font: var(--type-admin-card-title);
+  font-variation-settings: var(--font-display-axes);
+  overflow-wrap: anywhere;
+}
+
+.intro,
+.note {
+  margin: 0 0 14px;
+  color: var(--colour-body);
+  font: var(--type-small);
+  line-height: 17px;
+}
+
+.note {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--colour-paper);
+}
+
+.rows,
+.pairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li,
+.pair {
+  border-bottom: 1px solid var(--colour-line-rule);
+}
+
+.row,
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+  min-height: 44px;
+  padding: 6px 0;
+  font: var(--type-small);
+  line-height: 17px;
+}
+
+/* Not links: the drawn 33 px rows (1801:13365). */
+.pair {
+  min-height: 0;
+  padding: 8px 0;
+}
+
+.row {
+  color: var(--colour-display);
+  text-decoration: none;
+}
+
+.row:hover .ref {
+  text-decoration: underline;
+}
+
+.row:focus-visible,
+.back:focus-visible,
+.pair a:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
+.side,
+.pair dd {
+  margin: 0;
+  color: var(--colour-meta);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.pair dt {
+  color: var(--colour-display);
+}
+
+.pair dd a {
+  position: relative;
+  color: inherit;
+}
+
+/* 44 px hit area without taller rows. */
+.pair dd a::after {
+  content: "";
+  position: absolute;
+  inset: -14px -4px;
+}
+
+.tag {
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 100px;
+  background: var(--colour-admin-tag);
+  color: var(--colour-ink);
+  font: var(--type-admin-tab);
+}
+
+.label {
+  margin: 16px 0 4px;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 16px;
+}
+
+.text {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 17px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--colour-body);
+  font: var(--type-small);
+}
+
+.more {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.showing {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: 27px 31px 28px;
+  }
+}
+
+.kept {
+  margin: 20px 0 0;
+}

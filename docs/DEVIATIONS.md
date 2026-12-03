@@ -209,3 +209,6 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.8c | 1607:10612 Date “Saturday 20 June 2027” filled in | Filled only when the customer's date is not flexible (Mairi's sample is flexible, so it is empty): a flexible date is not agreed yet, and the turn note asks Linda to add it |
 | 9.8c | 1607:10612 Address “Hopetoun House, South Queensferry EH30 9SL” in one field | The form has Address · Town · Postcode (from 8.5b); a UK postcode at the end goes to Postcode, the part before it (after the last comma) to Town, the rest to Address |
 | 9.8c | 1607:10612 Tiers, Serves, Inscription, Total filled in | Sample values: the enquiry has ranges (“70–120”, “£250–400”), not the agreed numbers, so they open empty |
+| 9.8d | 1801:13318 / 1801:13365 drawn as cards on their own | Built as admin pages (sidebar or tab bar, “‹ Back to …”) with the drawn card inside, 620 wide on desktop and full width on the phone; the list rows are 44 high (hit area, §10.13) instead of 33 |
+| 9.8d | 1801:13365 “What would help: A call would be nice.” | Sample text: the form asks for one of Repair · Replacement cake · Partial refund · Full refund (§7.5), so the page shows the chosen one |
+| 9.8d | 1801:13365 Export this customer’s data · Delete this customer | Come with 9.9 (with the Customer data card on Enquiry detail) |

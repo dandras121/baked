@@ -501,7 +501,12 @@ export function OrderDetailScreen({
                   <li key={`c${c.id}`}>
                     <span className={styles.when}>
                       {historyWhen(c.createdAt, formatAdminTime(c.createdAt))} ·
-                      Complaint {c.reference}
+                      <Link
+                        href={`/admin/complaints/${c.reference}`}
+                        className={styles.complaintLink}
+                      >
+                        Complaint {c.reference}
+                      </Link>
                     </span>
                     <p>{c.body}</p>
                   </li>

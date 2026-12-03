@@ -155,6 +155,7 @@
   --type-admin-title: 300 40px/46px var(--font-display); /* admin screen title (Sign in, Check your email) · 932:8159 */
   --type-admin-tag: 700 9px/12px var(--font-ui); /* “ADMIN” under the wordmark · 932:8158 */
   --type-admin-title-sm: 300 30px/36px var(--font-display); /* admin sheet title (Put it on your home screen) · 950:9038 */
+  --type-admin-card-title: 300 28px/34px var(--font-display); /* admin read-only card title (Complaints, a complaint) · 1801:13357 */
   --type-admin-nav: 400 13px/17px var(--font-ui); /* admin sidebar item · 930:8038 */
   --type-admin-tab: 400 11px/14px var(--font-ui); /* admin tab bar label, sidebar role line · 946:8779 */
   --type-admin-stat: 500 30px/34px var(--font-ui); /* admin stat tile number · 930:8465 */

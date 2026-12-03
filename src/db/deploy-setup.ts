@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { INITIAL_SETTINGS } from "@/lib/settings";
 import { connect, databaseUrl } from "./client";
 import { googleReviews } from "./schema";
+import { ensureSampleComplaints } from "./complaints-admin-repo";
 import { ensureSampleEnquiries } from "./enquiries-admin-repo";
 import { ensureFaq } from "./faq-repo";
 import { ensureSampleGallery } from "./gallery-repo";
@@ -56,6 +57,8 @@ async function main() {
         console.log("deploy-setup: preview sample gallery added");
       if (await ensureSampleEnquiries(db))
         console.log("deploy-setup: preview sample enquiries added");
+      if (await ensureSampleComplaints(db))
+        console.log("deploy-setup: preview sample complaints added");
       const [review] = await db
         .select({ id: googleReviews.id })
         .from(googleReviews)

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { EnquiriesScreen } from "@/components/admin/enquiries/enquiries-screen";
 import { connect, databaseUrl } from "@/db/client";
+import { complaintCount } from "@/db/complaints-admin-repo";
 import { listEnquiries } from "@/db/enquiries-admin-repo";
 import { readEnquiryFilter, waitingLine } from "@/lib/admin/enquiries";
 import { readShown } from "@/lib/admin/orders";
@@ -26,7 +27,10 @@ export default async function Page({
   if (!databaseUrl()) return null;
   const { db, close } = connect();
   try {
-    const list = await listEnquiries(db, { filter, shown });
+    const [list, complaints] = await Promise.all([
+      listEnquiries(db, { filter, shown }),
+      complaintCount(db),
+    ]);
     return (
       <EnquiriesScreen
         waiting={waitingLine(list.waiting, list.oldest, now)}
@@ -35,6 +39,7 @@ export default async function Page({
         rows={list.rows}
         total={list.total}
         spam={list.spam}
+        complaints={complaints}
         now={now}
         today={londonDate(now)}
       />

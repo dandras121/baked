@@ -180,6 +180,11 @@
   font: var(--type-admin-title-sm);
 }
 
+.type-admin-card-title {
+  font: var(--type-admin-card-title);
+  font-variation-settings: var(--font-display-axes);
+}
+
 .type-admin-nav {
   font: var(--type-admin-nav);
 }

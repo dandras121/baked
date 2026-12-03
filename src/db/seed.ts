@@ -9,6 +9,7 @@ import {
   ensureSampleCatalogue,
   ensureSampleMedia,
 } from "./cake-repo";
+import { ensureSampleComplaints } from "./complaints-admin-repo";
 import { ensureSampleEnquiries } from "./enquiries-admin-repo";
 import { ensureFaq } from "./faq-repo";
 import { ensureSampleGallery } from "./gallery-repo";
@@ -61,6 +62,8 @@ export async function seed(url?: string) {
     await ensureLegalPages(db);
     // The Enquiries list (9.8a): the four drawn on 936:8383, added once.
     await ensureSampleEnquiries(db);
+    // The Complaints list (9.8d): the two drawn on 1801:13318, added once.
+    await ensureSampleComplaints(db);
   } finally {
     await close();
   }

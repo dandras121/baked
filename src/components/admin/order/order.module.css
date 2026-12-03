@@ -66,6 +66,23 @@
   color: var(--colour-accent);
 }
 
+/* MESSAGES: a complaint note opens the complaint (§9.10). */
+.complaintLink {
+  position: relative;
+  color: var(--colour-accent);
+}
+
+.complaintLink::after {
+  content: "";
+  position: absolute;
+  inset: -14px -4px;
+}
+
+.complaintLink:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
 /* Phone: one column; the sections and the actions share one order (948:8816): where and when, the allergy note, the
    cakes, the actions, then money, messages and history (§9.1 Phone parity). */
 .columns {

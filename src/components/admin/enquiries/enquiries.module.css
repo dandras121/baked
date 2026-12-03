@@ -196,6 +196,27 @@
   text-align: center;
 }
 
+/* “Complaints (2) →” under the list (1801:13318). */
+.complaints {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  color: var(--colour-accent);
+  font: var(--type-small);
+  text-decoration: none;
+}
+
+.complaints:hover {
+  text-decoration: underline;
+}
+
+.complaints:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
 .empty {
   margin: 0;
   padding: 24px 0;
