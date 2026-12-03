@@ -30,6 +30,11 @@
   min-height: 44px;
 }
 
+.headActions {
+  display: flex;
+  gap: 12px;
+}
+
 .wide {
   display: none;
 }

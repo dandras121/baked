@@ -650,3 +650,54 @@ select.input {
     text-decoration: underline;
   }
 }
+
+/* Print the order (§9.17): the button sits after the refund line (936:8285). */
+.printButton {
+  margin-top: 4px;
+}
+
+/* The sheet: hidden on screen; on paper it is the only thing (one A4 page, no money, no buttons). */
+.printSheet {
+  display: none;
+}
+
+.printTitle {
+  margin: 0 0 16px;
+  color: var(--colour-ink);
+  font: var(--type-admin-title-sm);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.printPairs {
+  margin: 0 0 20px;
+}
+
+.printCake {
+  margin: 0 0 16px;
+  break-inside: avoid;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  :global(html),
+  :global(body) {
+    background: var(--colour-white);
+  }
+
+  :global(body) > *:not(.printSheet) {
+    display: none !important;
+  }
+
+  .printSheet {
+    display: block;
+    color: var(--colour-ink);
+  }
+
+  .printSheet .line {
+    color: var(--colour-ink);
+  }
+}

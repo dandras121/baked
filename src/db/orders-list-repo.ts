@@ -13,6 +13,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { paidCell, searchWords, type OrderFilter } from "@/lib/admin/orders";
+import type { CsvOrder } from "@/lib/admin/orders-csv";
 import {
   addDays,
   londonInstant,
@@ -36,14 +37,10 @@ export type OrderListRow = {
   status: string;
 };
 
-export async function listOrders(
+/** The orders a filter and a search match (§9.4) — the list and Export CSV (§9.17) use the same. */
+export async function ordersMatching(
   db: Db,
-  o: {
-    filter: OrderFilter;
-    q?: string;
-    shown: number;
-    today: CalendarDate;
-  },
+  o: { filter: OrderFilter; q?: string; today: CalendarDate },
 ) {
   const conds: SQL[] = [];
   const monday = weekStart(o.today);
@@ -80,19 +77,34 @@ export async function listOrders(
       );
     conds.push(or(...any)!);
   }
-  const where = conds.length ? and(...conds) : undefined;
-  // The total and the page at once; upcoming by date ascending, then the past by date descending (§9.4).
+  return conds.length ? and(...conds) : undefined;
+}
+
+/** The list order (§9.4): upcoming by date ascending, then the past by date descending. */
+export const listOrder = (today: CalendarDate) => [
+  sql`case when ${orders.date} >= ${today} then ${orders.date} end asc nulls last`,
+  sql`${orders.date} desc`,
+  sql`${orders.id} desc`,
+];
+
+export async function listOrders(
+  db: Db,
+  o: {
+    filter: OrderFilter;
+    q?: string;
+    shown: number;
+    today: CalendarDate;
+  },
+) {
+  const where = await ordersMatching(db, o);
+  // The total and the page at once.
   const [[{ total }], page] = await Promise.all([
     db.select({ total: count() }).from(orders).where(where),
     db
       .select()
       .from(orders)
       .where(where)
-      .orderBy(
-        sql`case when ${orders.date} >= ${o.today} then ${orders.date} end asc nulls last`,
-        sql`${orders.date} desc`,
-        sql`${orders.id} desc`,
-      )
+      .orderBy(...listOrder(o.today))
       .limit(o.shown),
   ]);
   const ids = page.map((p) => p.id);
@@ -152,4 +164,55 @@ export async function ordersYear(db: Db, today: CalendarDate) {
     stillToPayAll(db),
   ]);
   return { count: n, taken, still };
+}
+
+/** Export CSV (§9.17): every order the filter and search match (not only the rows shown), in the list's order. */
+export async function exportOrders(
+  db: Db,
+  o: { filter: OrderFilter; q?: string; today: CalendarDate },
+): Promise<CsvOrder[]> {
+  const where = await ordersMatching(db, o);
+  const list = await db
+    .select()
+    .from(orders)
+    .where(where)
+    .orderBy(...listOrder(o.today));
+  const ids = list.map((x) => x.id);
+  const [lines, money] = await Promise.all([
+    ids.length
+      ? db
+          .select()
+          .from(orderLines)
+          .where(inArray(orderLines.orderId, ids))
+          .orderBy(orderLines.orderId, orderLines.position)
+      : [],
+    moneyByOrder(db, ids),
+  ]);
+  return list.map((x) => {
+    const m = money.get(x.id);
+    return {
+      number: x.number,
+      placedAt: x.confirmedAt,
+      date: String(x.date),
+      handover: x.handover,
+      deliveryWindow: x.deliveryWindow,
+      collectionTime: x.collectionTime,
+      name: x.customerName,
+      email: x.email,
+      phone: x.phoneE164 ?? x.phone,
+      address: x.address,
+      town: x.town,
+      postcode: x.postcode,
+      allergyNote: x.allergyNote,
+      status: x.status,
+      consents: x.consents,
+      money: {
+        totalPence: m?.totalPence ?? x.totalPence,
+        paidPence: (m?.netPaidPence ?? 0) + (m?.refundedPence ?? 0),
+        stillToPayPence: m?.stillToPayPence ?? 0,
+        refundedPence: m?.refundedPence ?? 0,
+      },
+      lines: lines.filter((l) => l.orderId === x.id),
+    };
+  });
 }

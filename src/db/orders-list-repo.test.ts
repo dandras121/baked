@@ -2,7 +2,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { INITIAL_SETTINGS } from "@/lib/settings";
 import { connect } from "./client";
-import { listOrders } from "./orders-list-repo";
+import { exportOrders, listOrders } from "./orders-list-repo";
 import { orderLines, orders, refunds } from "./schema";
 import { ensureSettings } from "./settings-repo";
 
@@ -166,5 +166,45 @@ describe.skipIf(!url)("database: the Orders list (§9.4)", () => {
       .rows;
     expect(r.find((x) => x.name === "Coll")?.where).toBe("Collection");
     expect(r.find((x) => x.name === "Off")?.paid).toBe("£185 · refunded");
+  });
+
+  it("Export CSV takes every order the filter and search match, not only the rows shown, with their money", async () => {
+    for (let i = 0; i < 23; i++)
+      await order({ customerName: `Many ${i}`, date: "2026-09-20" });
+    await order({
+      customerName: "Elsewhere Shona",
+      date: "2026-09-21",
+      town: "Bathgate",
+      totalPence: 9500,
+      amountReceivedPence: 0,
+    });
+    await order({
+      customerName: "Done",
+      date: "2026-09-01",
+      status: "completed",
+    });
+    const all = await exportOrders(db(), { filter: "all", today });
+    expect(all).toHaveLength(25);
+    expect(
+      (await listOrders(db(), { filter: "all", shown: 20, today })).rows,
+    ).toHaveLength(20);
+    const found = await exportOrders(db(), {
+      filter: "all",
+      q: "bathgate",
+      today,
+    });
+    expect(found.map((o) => o.name)).toEqual(["Elsewhere Shona"]);
+    expect(found[0].money).toEqual({
+      totalPence: 9500,
+      paidPence: 0,
+      stillToPayPence: 9500,
+      refundedPence: 0,
+    });
+    expect(found[0].lines.map((l) => l.name)).toEqual(["The Lothian"]);
+    expect(
+      (await exportOrders(db(), { filter: "completed", today })).map(
+        (o) => o.name,
+      ),
+    ).toEqual(["Done"]);
   });
 });

@@ -10,6 +10,7 @@ import {
   type OrderFilter,
 } from "@/lib/admin/orders";
 import { OrderSearch } from "./order-search";
+import { ExportCsv } from "./export-csv";
 import styles from "./orders.module.css";
 
 /**
@@ -54,10 +55,18 @@ export function OrdersScreen({
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
         </div>
         {owner && (
-          <ButtonLink href="/admin/orders/new" className={styles.add}>
-            <span className={styles.wide}>Add an order</span>
-            <span className={styles.narrow}>Add</span>
-          </ButtonLink>
+          <div className={styles.headActions}>
+            <ButtonLink href="/admin/orders/new" className={styles.add}>
+              <span className={styles.wide}>Add an order</span>
+              <span className={styles.narrow}>Add</span>
+            </ButtonLink>
+            {/* Desktop only (§9.1 Phone parity): every order this filter and search match (§9.17). */}
+            <ExportCsv
+              filter={filter}
+              q={q}
+              className={`${styles.add} ${styles.deskOnly}`}
+            />
+          </div>
         )}
       </div>
 

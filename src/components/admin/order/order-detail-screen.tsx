@@ -34,13 +34,14 @@ import {
 import { CopyOrderLink } from "./copy-link";
 import { HandMoney, RemoveHandLine } from "./hand-money";
 import { LinkActions } from "./link-actions";
+import { PrintOrder } from "./print-order";
 import { SendPayLink } from "./send-pay-link";
 import styles from "./order.module.css";
 
 /**
  * Order detail (§9.5; desktop 936:8285 + collection fragment 1607:10904, phone 948:8816). 8.4b: every block, the
  * Collection time field, Mark handed over / Undo, Nobody was in, Message the customer, Copy the order link, Refund in
- * Stripe and HISTORY. Cancel (8.4c), Change (8.6), payments (8.7), Print and the data buttons (9.9) come later.
+ * Stripe and HISTORY. Cancel (8.4c), Change (8.6), payments (8.7), Print the order (9.9a); the data buttons come later.
  */
 export function OrderDetailScreen({
   d,
@@ -737,6 +738,47 @@ export function OrderDetailScreen({
               <p className={styles.note}>{refund.why}</p>
             </div>
           )}
+          <div className={`${styles.buttons} ${styles.printButton}`}>
+            <PrintOrder className={styles.button}>
+              {/* One A4 page for the kitchen (§9.17): no money, no buttons. */}
+              <h1 className={styles.printTitle}>{o.number}</h1>
+              <dl className={`${styles.pairs} ${styles.printPairs}`}>
+                {row("Date", formatLongDate(date, today))}
+                {o.handover === "delivery"
+                  ? row("Window", windowLabel(o.deliveryWindow))
+                  : row("Collection", o.collectionTime || "Time to agree")}
+                {row("Name", o.customerName)}
+                {row("Phone", phone)}
+                {row(
+                  o.handover === "delivery" ? "Address" : "From",
+                  o.handover === "delivery" ? where : kitchen,
+                )}
+                {o.cakeFor && row("For", o.cakeFor)}
+              </dl>
+              {d.lines.map((l) => (
+                <div key={l.id} className={styles.printCake}>
+                  <h2 className={styles.cakeName}>{l.name}</h2>
+                  <p className={styles.line}>{l.sizeLine}</p>
+                  {l.flavour && <p className={styles.line}>{l.flavour}</p>}
+                  {l.options && <p className={styles.line}>{l.options}</p>}
+                  {l.message !== null && (
+                    <p className={styles.line}>
+                      {l.message.trim()
+                        ? `Inscription: “${l.message.trim()}”`
+                        : "No message"}
+                    </p>
+                  )}
+                  <p className={styles.line}>{l.allergenText}</p>
+                </div>
+              ))}
+              {o.allergyNote && (
+                <div className={styles.allergy}>
+                  <h2 className={styles.allergyLabel}>Allergy note</h2>
+                  <p>{o.allergyNote}</p>
+                </div>
+              )}
+            </PrintOrder>
+          </div>
           <hr className={styles.rule} />
           {live && (
             <p className={styles.note}>
