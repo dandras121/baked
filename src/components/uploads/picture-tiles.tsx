@@ -15,14 +15,22 @@ import styles from "./picture-tiles.module.css";
 type Tile = {
   key: string;
   name: string;
-  file: File;
+  /** null for a picture that came with the form (an enquiry's, §9.6). */
+  file: File | null;
   status: "uploading" | "done" | "failed";
   progress: number;
   id?: string;
   thumb?: string;
+  /** Came with the form: × only leaves it out; the picture itself stays where it is. */
+  kept?: boolean;
 };
 
-export type PicturesState = { ids: string[]; pending: number };
+export type PicturesState = {
+  ids: string[];
+  pending: number;
+  /** The pictures that came with the form and are still in it. */
+  kept?: string[];
+};
 
 type Answer = { id: string; name: string; thumb: string } | { error: string };
 
@@ -102,7 +110,10 @@ export function PictureTiles({
   formKey,
   direct,
   onChange,
+  kept = [],
 }: {
+  /** Pictures that came with the form (Add an order from an enquiry, §9.6): shown first, counted in the three. */
+  kept?: { id: string; name: string; thumb: string }[];
   purpose: "enquiry" | "complaint" | "order";
   /** The form's key (made on first use): the server binds each picture to it. */
   formKey: () => string;
@@ -110,10 +121,22 @@ export function PictureTiles({
   direct: BlobMode;
   onChange: (state: PicturesState) => void;
 }) {
-  const [tiles, setTiles] = useState<Tile[]>([]);
+  const [first] = useState<Tile[]>(() =>
+    kept.map((k) => ({
+      key: k.id,
+      name: k.name,
+      file: null,
+      status: "done" as const,
+      progress: 1,
+      id: k.id,
+      thumb: k.thumb,
+      kept: true,
+    })),
+  );
+  const [tiles, setTiles] = useState<Tile[]>(first);
   const [notice, setNotice] = useState<PickNotice | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const latest = useRef<Tile[]>([]);
+  const latest = useRef<Tile[]>(first);
   // An upload ends long after the render that started it: tell the form through its latest callback.
   const report = useRef(onChange);
   useEffect(() => {
@@ -124,8 +147,11 @@ export function PictureTiles({
     latest.current = next;
     setTiles(next);
     report.current({
-      ids: next.filter((t) => t.status === "done").map((t) => t.id!),
+      ids: next
+        .filter((t) => t.status === "done" && !t.kept)
+        .map((t) => t.id!),
       pending: next.filter((t) => t.status === "uploading").length,
+      kept: next.filter((t) => t.kept).map((t) => t.id!),
     });
   }
 
@@ -136,11 +162,14 @@ export function PictureTiles({
   }
 
   async function start(tile: Tile) {
+    // Only picked files upload; a kept picture is already stored.
+    if (!tile.file) return;
+    const file = tile.file;
     const fields = { formKey: formKey(), purpose };
     const progress = (p: number) => patch(tile.key, { progress: p });
     const answer = await (direct
-      ? sendToStore(direct, tile.file, fields, progress)
-      : sendThroughSite(tile.file, fields, progress));
+      ? sendToStore(direct, file, fields, progress)
+      : sendThroughSite(file, fields, progress));
     if ("id" in answer) {
       patch(tile.key, { status: "done", id: answer.id, thumb: answer.thumb });
       return;
@@ -155,7 +184,7 @@ export function PictureTiles({
       answer.error === "size"
         ? {
             title: PICTURE_COPY.tooBigTitle,
-            text: PICTURE_COPY.tooBig(tile.name, tile.file.size),
+            text: PICTURE_COPY.tooBig(tile.name, file.size),
           }
         : answer.error === "type"
           ? { title: PICTURE_COPY.wrongType(tile.name) }
@@ -182,7 +211,7 @@ export function PictureTiles({
   function remove(tile: Tile) {
     commit(latest.current.filter((t) => t.key !== tile.key));
     setNotice(null);
-    if (tile.id)
+    if (tile.id && !tile.kept)
       fetch(`/api/pictures/${tile.id}?form=${formKey()}`, { method: "DELETE" });
   }
 

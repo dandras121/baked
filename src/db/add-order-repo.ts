@@ -17,6 +17,7 @@ import {
 import { weekCount } from "@/lib/capacity";
 import { placeholderValues } from "@/lib/placeholders";
 import type { connect } from "./client";
+import { claimEnquiry, copyEnquiryPictures } from "./enquiries-admin-repo";
 import { dayCounts } from "./hold-repo";
 import { readLegalRevision } from "./legal-repo";
 import { queueMail } from "./mail-repo";
@@ -63,6 +64,8 @@ export async function addOrder(
   now = new Date(),
   /** Add a sketch or photo (§9.6): this form's own uploads, up to three. */
   pictures: { formKey: string; ids: string[] } | null = null,
+  /** Turn into an order (§9.6 From an enquiry): it becomes Ordered; the pictures kept in the form come along. */
+  from: { reference: string; pictureIds: string[] } | null = null,
 ) {
   const s = await readSettings(db);
   const [terms, cancellations] = await Promise.all([
@@ -148,14 +151,27 @@ export async function addOrder(
         { orderId: o.id },
         now,
       );
+    const enquiryId = from
+      ? await claimEnquiry(tx, from.reference, o.id, `member:${by}`, now)
+      : null;
     await tx.insert(orderHistory).values({
       orderId: o.id,
       at: now,
       byName: by,
-      what: "Added the order by hand",
+      what: from
+        ? `Added the order from enquiry ${from.reference}`
+        : "Added the order by hand",
     });
-    return o;
+    return { ...o, enquiryId };
   });
+  if (saved.enquiryId && from?.pictureIds.length)
+    await copyEnquiryPictures(
+      db,
+      saved.enquiryId,
+      from.pictureIds,
+      saved.id,
+      now,
+    ).catch((e) => console.error("enquiry pictures to the order", e));
   // E-mail 1, the bespoke version — also with customer e-mails off (§8.2).
   await queueMail(
     db,

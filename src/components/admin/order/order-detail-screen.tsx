@@ -58,7 +58,10 @@ export function OrderDetailScreen({
   redeliveryDue = null,
   sketches = [],
   waiting = null,
+  enquiry = null,
 }: {
+  /** The enquiry it was turned from (§9.6), Owner only. */
+  enquiry?: string | null;
   /** A change waiting for its difference (§9.7). */
   waiting?: { pence: number; sentOn: string | null } | null;
   /** Add a sketch or photo (§9.6): signed links; never shown to the customer. */
@@ -250,6 +253,12 @@ export function OrderDetailScreen({
           last: last && { how: last.how, on: last.on },
         })}
       </p>
+      {enquiry && (
+        <p className={styles.fromEnquiry}>
+          From enquiry{" "}
+          <Link href={`/admin/enquiries/${enquiry}`}>{enquiry}</Link>
+        </p>
+      )}
 
       <div className={styles.columns}>
         <div className={styles.main}>

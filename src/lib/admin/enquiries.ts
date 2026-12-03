@@ -1,6 +1,9 @@
 // Enquiries (§9.10; 936:8383, phone 1251:9371): the statuses, the filters, the header and the row words — the rules
 // that need no database.
 import type { EnquiryAnswers } from "@/lib/bespoke";
+import { EMPTY_FORM, type AddOrderForm } from "@/lib/admin/add-order";
+import { isUkPostcode, normalisePostcode } from "@/lib/handover";
+import { phoneForPeople } from "@/lib/phone";
 import { londonDate, type CalendarDate } from "@/lib/london-time";
 
 export type EnquiryStatus = "new" | "replied" | "ordered" | "closed" | "spam";
@@ -188,6 +191,9 @@ export const DETAIL_WORDS = {
     `Opens your email with ${first}’s address and the reference ${reference} in the subject. Agree the cake, the date and the price there.`,
   ringNote:
     "There is no e-mail address. Ring them to agree the cake, the date and the price.",
+  turn: "Turn into an order",
+  turnNote:
+    "Opens Add an order with everything above filled in. Add the date, the price and anything you agreed, then save.",
   close: "Close this enquiry",
   closeNote:
     "For one you cannot take, or one that went quiet. Nothing is sent to the customer. Enquiries that do not become an order are deleted 12 months after they were sent.",
@@ -209,3 +215,45 @@ export const DETAIL_WORDS = {
     `That day: ${booked} of ${cap} booked`,
   failed: "That did not work — nothing changed. Please try again.",
 };
+
+/**
+ * Turn into an order (§9.6 From an enquiry): name, e-mail, phone ← the contact (no e-mail: empty, with its hint); date
+ * ← the event date (empty if flexible); address ← the venue, a UK postcode at its end going to Postcode; what it is ←
+ * in their words; allergy note ← dietary; serves empty. Everything else as on an empty form.
+ */
+export function orderFromEnquiry(e: {
+  name: string;
+  email: string | null;
+  phone: string | null;
+  answers: Partial<EnquiryAnswers>;
+}): AddOrderForm {
+  const a = e.answers;
+  const venue = (a.venue ?? "").trim();
+  const m = venue.match(/[,\s]*([A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2})$/);
+  const postcode = m && isUkPostcode(m[1]) ? normalisePostcode(m[1]) : "";
+  // “Hopetoun House, South Queensferry EH30 9SL”: before a postcode, the last part is the town.
+  const rest = (postcode ? venue.slice(0, m!.index) : venue).trim();
+  const parts = rest.split(",").map((p) => p.trim());
+  const town = postcode && parts.length > 1 ? parts.pop()! : "";
+  const date =
+    !a.flexible && a.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : "";
+  return {
+    ...EMPTY_FORM,
+    name: e.name.trim().slice(0, 80),
+    email: e.email ?? "",
+    phone: e.phone
+      ? e.phone.startsWith("+")
+        ? phoneForPeople(e.phone)
+        : e.phone
+      : "",
+    date,
+    address: town ? parts.join(", ") : rest,
+    town,
+    postcode,
+    what: (a.anything ?? "").trim().slice(0, 300),
+    allergyNote: (a.dietary ?? [])
+      .filter((d) => d !== "None")
+      .join(", ")
+      .slice(0, 400),
+  };
+}

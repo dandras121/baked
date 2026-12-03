@@ -73,6 +73,33 @@
   text-transform: uppercase;
 }
 
+/* “FROM ENQUIRY BBL-…” above THE CUSTOMER (1607:10612), a link back to the enquiry; its hit area is 44 high. */
+.from {
+  position: relative;
+  align-self: start;
+  margin: 4px 0 -10px;
+  color: var(--colour-accent);
+  font: var(--type-admin-head);
+  letter-spacing: 1.8px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.from::after {
+  content: "";
+  position: absolute;
+  inset: -15px -4px;
+}
+
+.from:hover {
+  text-decoration: underline;
+}
+
+.from:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: 2px;
+}
+
 .field {
   display: grid;
   align-content: start;

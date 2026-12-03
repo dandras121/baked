@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
 import { addOrder, dayInfo } from "@/db/add-order-repo";
 import { connect } from "@/db/client";
+import { EnquiryTaken } from "@/db/enquiries-admin-repo";
 import { processMail } from "@/db/mail-repo";
 import {
   checkAddOrder,
@@ -31,12 +32,14 @@ export type AddOutcome =
   | { kind: "saved"; number: string }
   | { kind: "invalid"; errors: Partial<Record<keyof AddOrderForm, string>> }
   | { kind: "signed-out" }
+  | { kind: "enquiry-taken"; line: string }
   | { kind: "failed" };
 
 /** Save the order (§9.6): checked again on the server, saved, e-mail 1 on its way. */
 export async function addOrderAction(
   form: AddOrderForm,
   pictures: { formKey: string; ids: string[] } | null = null,
+  from: { reference: string; pictureIds: string[] } | null = null,
 ): Promise<AddOutcome> {
   const member = await memberForSave("owner");
   if (!member) return { kind: "signed-out" };
@@ -50,6 +53,7 @@ export async function addOrderAction(
       member.name,
       new Date(),
       pictures,
+      from,
     );
     after(async () => {
       const c = connect();
@@ -64,6 +68,8 @@ export async function addOrderAction(
     revalidatePath("/admin", "layout");
     return { kind: "saved", number };
   } catch (e) {
+    if (e instanceof EnquiryTaken)
+      return { kind: "enquiry-taken", line: e.line };
     console.error("add order", e);
     return { kind: "failed" };
   } finally {

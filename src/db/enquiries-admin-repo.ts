@@ -1,12 +1,18 @@
 // Enquiries in the admin (§9.10): the list, newest first with New and Replied on top, and its header numbers.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { and, count, desc, eq, like, min, ne, sql } from "drizzle-orm";
 import { EMPTY_ENQUIRY } from "@/lib/bespoke";
 import { conflictLine, type ChangedBy } from "@/lib/admin/versions";
-import type { EnquiryFilter, EnquiryStatus } from "@/lib/admin/enquiries";
+import {
+  ENQUIRY_TAG,
+  type EnquiryFilter,
+  type EnquiryStatus,
+} from "@/lib/admin/enquiries";
+import { fileStore } from "@/lib/storage";
+import { PICTURES } from "@/lib/uploads/rules";
 import type { connect } from "./client";
 import { nextReference } from "./reference-repo";
-import { enquiries, galleryPhotos, orders } from "./schema";
+import { enquiries, galleryPhotos, orders, uploads } from "./schema";
 import { enquiryPictures } from "./upload-repo";
 
 type Db = ReturnType<typeof connect>["db"];
@@ -223,8 +229,16 @@ export async function enquiryDetail(db: Db, reference: string) {
           .limit(3)
       : [],
   ]);
+  const [made] = row.orderId
+    ? await db
+        .select({ number: orders.number })
+        .from(orders)
+        .where(eq(orders.id, row.orderId))
+    : [];
   return {
     row,
+    /** The order it was turned into (§9.10: the detail links “Order BBL-…”). */
+    order: made?.number ?? null,
     pictures: pictures.map((p) => ({ id: p.id, name: p.name })),
     // A photo Linda deleted keeps its caption; the thumbnail then shows the placeholder (§9.18).
     inspired:
@@ -298,4 +312,107 @@ export async function moveEnquiry(
     row: newer ?? null,
     line: newer ? conflictLine(newer.changedBy, newer.changedAt) : null,
   };
+}
+
+/** Saving the order took longer than someone else: the enquiry is already an order, or was closed meanwhile. */
+export class EnquiryTaken extends Error {
+  constructor(readonly line: string) {
+    super(line);
+  }
+}
+
+/**
+ * Turn into an order, on Save (§9.6, §7.3): inside the order's own transaction the enquiry becomes Ordered and points
+ * at the order. Only from New or Replied; otherwise the whole save is undone with who changed it and when.
+ */
+export async function claimEnquiry(
+  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+  reference: string,
+  orderId: number,
+  by: ChangedBy,
+  now: Date,
+) {
+  const [row] = await tx
+    .update(enquiries)
+    .set({
+      status: "ordered",
+      orderId,
+      version: sql`${enquiries.version} + 1`,
+      changedBy: by,
+      changedAt: now,
+    })
+    .where(
+      and(
+        eq(enquiries.reference, reference),
+        sql`${enquiries.status} in ('new', 'replied')`,
+      ),
+    )
+    .returning({ id: enquiries.id });
+  if (row) return row.id;
+  const [current] = await tx
+    .select()
+    .from(enquiries)
+    .where(eq(enquiries.reference, reference));
+  throw new EnquiryTaken(
+    current
+      ? `${conflictLine(current.changedBy, current.changedAt).replace(/ — here is the new version$/, "")} — the enquiry is ${ENQUIRY_TAG[current.status as EnquiryStatus] ?? current.status} now, so nothing was saved.`
+      : "That enquiry is gone — nothing was saved.",
+  );
+}
+
+/**
+ * The enquiry's pictures the order keeps (§9.6 sketch ← the pictures): copied, so the order's sketches stay when the
+ * enquiry is deleted after 12 months (§10.10). A picture that cannot be read is left out.
+ */
+export async function copyEnquiryPictures(
+  db: Db,
+  enquiryId: number,
+  ids: string[],
+  orderId: number,
+  now = new Date(),
+) {
+  const keep = new Set(ids);
+  const store = fileStore(db);
+  const rows = (await enquiryPictures(db, enquiryId)).filter((p) =>
+    keep.has(p.id),
+  );
+  let copied = 0;
+  for (const p of rows.slice(0, PICTURES.max)) {
+    const [file, thumb] = await Promise.all([
+      store.get(p.fileKey),
+      store.get(p.thumbKey),
+    ]);
+    if (!file || !thumb) continue;
+    const id = randomUUID();
+    const fileKey = `order/${id}.jpg`;
+    const thumbKey = `order/${id}-thumb.jpg`;
+    await store.put(fileKey, file, "image/jpeg");
+    await store.put(thumbKey, thumb, "image/jpeg");
+    await db.insert(uploads).values({
+      id,
+      purpose: "order",
+      formKey: randomUUID(),
+      name: p.name,
+      fileKey,
+      thumbKey,
+      bytes: p.bytes,
+      width: p.width,
+      height: p.height,
+      orderId,
+      attachedAt: now,
+      createdAt: now,
+    });
+    copied += 1;
+  }
+  return copied;
+}
+
+/** The enquiry an order was made from (§9.6 “links back”), for Order detail. */
+export async function enquiryForOrder(db: Db, orderId: number) {
+  const [row] = await db
+    .select({ reference: enquiries.reference })
+    .from(enquiries)
+    .where(eq(enquiries.orderId, orderId))
+    .limit(1);
+  return row?.reference ?? null;
 }

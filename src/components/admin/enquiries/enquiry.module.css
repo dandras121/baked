@@ -221,6 +221,10 @@
   font: var(--type-admin-pair);
 }
 
+.state .ref {
+  color: var(--colour-accent);
+}
+
 .line {
   margin: 0 0 6px;
   color: var(--colour-error);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { OrderDetailScreen } from "@/components/admin/order/order-detail-screen";
+import { enquiryForOrder } from "@/db/enquiries-admin-repo";
 import { connect, databaseUrl } from "@/db/client";
 import { redeliveryLinkDue } from "@/db/admin-pay-link-repo";
 import { handToGiveBack } from "@/db/hand-money-repo";
@@ -48,7 +49,11 @@ export default async function Page({
     ]);
     if (!d) notFound();
     // Sketches and photos (§9.6): signed links for an hour, admin only (§10.10).
-    const waiting = await waitingChange(db, d.order.id);
+    const [waiting, enquiry] = await Promise.all([
+      waitingChange(db, d.order.id),
+      // Turned from an enquiry (§9.6 “links back”): the Owner sees the link.
+      member.role === "owner" ? enquiryForOrder(db, d.order.id) : null,
+    ]);
     const sketches = (await orderPictures(db, d.order.id)).map((p) => ({
       id: p.id,
       name: p.name,
@@ -78,6 +83,7 @@ export default async function Page({
         redeliveryDue={redeliveryDue && { feePence: redeliveryDue.feePence }}
         handBackPence={handBackPence}
         sketches={sketches}
+        enquiry={enquiry}
         waiting={
           waiting && {
             pence: waiting.change.moneyPence,

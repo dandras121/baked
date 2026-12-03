@@ -44,7 +44,8 @@ export default async function Page({
         row={d.row}
         pictures={pictures}
         inspired={d.inspired}
-        orderedBefore={d.orderedBefore}
+        orderedBefore={d.orderedBefore.filter((n) => n !== d.order)}
+        order={d.order}
         thatDay={day && { booked: day.day, cap: day.dailyCap }}
         now={now}
         today={today}

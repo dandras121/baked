@@ -206,3 +206,6 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.8a | 936:8383 “oldest 4 hours ago” with Gordon Bell (1 day) also waiting | Sample text; the oldest waiting one is shown (here “oldest 1 day ago”) |
 | 9.8b | 936:8459 Close note “Closed enquiries are deleted after 12 months.” | Appendix A (1607:10601): “Enquiries that do not become an order are deleted 12 months after they were sent.” |
 | 9.8b | 936:8459 Turn into an order | Comes with 9.8c |
+| 9.8c | 1607:10612 Date “Saturday 20 June 2027” filled in | Filled only when the customer's date is not flexible (Mairi's sample is flexible, so it is empty): a flexible date is not agreed yet, and the turn note asks Linda to add it |
+| 9.8c | 1607:10612 Address “Hopetoun House, South Queensferry EH30 9SL” in one field | The form has Address · Town · Postcode (from 8.5b); a UK postcode at the end goes to Postcode, the part before it (after the last comma) to Town, the rest to Address |
+| 9.8c | 1607:10612 Tiers, Serves, Inscription, Total filled in | Sample values: the enquiry has ranges (“70–120”, “£250–400”), not the agreed numbers, so they open empty |

@@ -23,6 +23,7 @@ export function EnquiryDetailScreen({
   pictures,
   inspired,
   orderedBefore,
+  order,
   thatDay,
   now,
   today,
@@ -31,6 +32,7 @@ export function EnquiryDetailScreen({
   pictures: { id: string; name: string; thumb: string; file: string }[];
   inspired: { caption: string; src: string | null } | null;
   orderedBefore: string[];
+  order: string | null;
   thatDay: { booked: number; cap: number } | null;
   now: Date;
   today: string;
@@ -168,6 +170,7 @@ export function EnquiryDetailScreen({
           first={first}
           email={row.email}
           phone={phone}
+          order={order}
         />
       </div>
     </>

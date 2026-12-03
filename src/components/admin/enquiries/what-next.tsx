@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, buttonClasses } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import {
   moveEnquiryAction,
@@ -18,7 +19,8 @@ import styles from "./enquiry.module.css";
 
 /**
  * WHAT NEXT (§9.10, §7.3; 936:8459): Reply by email (her mail app; New → Replied) or the phone number when there is
- * no e-mail address, Close this enquiry (confirm) / Reopen, and Not spam for possible spam. Turn into an order: 9.8c.
+ * no e-mail address, Turn into an order (Add an order, filled in), Close this enquiry (confirm) / Reopen, and Not spam
+ * for possible spam. Once Ordered: “Turned into order BBL-…”.
  */
 export function WhatNext({
   reference,
@@ -28,7 +30,10 @@ export function WhatNext({
   first,
   email,
   phone,
+  order,
 }: {
+  /** The order it was turned into (Ordered). */
+  order: string | null;
   reference: string;
   version: number;
   status: string;
@@ -100,8 +105,25 @@ export function WhatNext({
           <p className={styles.note}>
             {email ? W.replyNote(first, reference) : W.ringNote}
           </p>
+          {status === "ordered" && order && (
+            <p className={styles.state}>
+              Turned into order{" "}
+              <Link href={`/admin/orders/${order}`} className={styles.ref}>
+                {order}
+              </Link>
+              .
+            </p>
+          )}
           {status !== "ordered" && (
             <>
+              <ButtonLink
+                href={`/admin/orders/new?from=${encodeURIComponent(reference)}`}
+                variant="outline"
+                block
+              >
+                {W.turn}
+              </ButtonLink>
+              <p className={styles.note}>{W.turnNote}</p>
               <hr className={styles.rule} />
               <Button variant="outline" block onClick={() => setClosing(true)}>
                 {W.close}

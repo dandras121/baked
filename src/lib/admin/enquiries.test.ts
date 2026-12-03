@@ -4,6 +4,7 @@ import {
   dayMonth,
   detailRows,
   detailSubtitle,
+  orderFromEnquiry,
   photosLabel,
   replyHref,
   readEnquiryFilter,
@@ -152,5 +153,58 @@ describe("the detail (§9.10)", () => {
     );
     expect(photosLabel(1)).toBe("1 photo attached");
     expect(photosLabel(3)).toBe("3 photos attached");
+  });
+});
+
+describe("Turn into an order (§9.6 From an enquiry)", () => {
+  const mairi = {
+    name: "Mairi Sinclair",
+    email: "mairi@example.co.uk",
+    phone: "+447700900000",
+    answers: {
+      occasion: "Wedding",
+      date: "2027-06-20",
+      flexible: false,
+      servings: "70 – 120",
+      venue: "Hopetoun House, South Queensferry EH30 9SL",
+      dietary: ["No nuts", "Other"],
+      anything: "  Three tiers, ivory buttercream.  ",
+    },
+  };
+  it("fills the contact, the date, the address and postcode, what it is and the allergy note; serves empty", () => {
+    const f = orderFromEnquiry(mairi);
+    expect(f).toMatchObject({
+      name: "Mairi Sinclair",
+      email: "mairi@example.co.uk",
+      phone: "07700 900000",
+      date: "2027-06-20",
+      address: "Hopetoun House",
+      town: "South Queensferry",
+      postcode: "EH30 9SL",
+      what: "Three tiers, ivory buttercream.",
+      allergyNote: "No nuts, Other",
+      serves: "",
+      handover: "delivery",
+      total: "",
+    });
+  });
+  it("leaves the date empty when flexible, the e-mail empty without one, and None out of the allergy note", () => {
+    const f = orderFromEnquiry({
+      ...mairi,
+      email: null,
+      answers: {
+        ...mairi.answers,
+        flexible: true,
+        venue: "Linlithgow Palace",
+        dietary: ["None"],
+      },
+    });
+    expect(f).toMatchObject({
+      email: "",
+      date: "",
+      address: "Linlithgow Palace",
+      postcode: "",
+      allergyNote: "",
+    });
   });
 });

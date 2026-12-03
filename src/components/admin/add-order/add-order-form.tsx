@@ -23,7 +23,10 @@ import { SignInAgain } from "@/components/admin/order/sign-in-again";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { Overlay } from "@/components/ui/overlay";
-import { PictureTiles } from "@/components/uploads/picture-tiles";
+import {
+  PictureTiles,
+  type PicturesState,
+} from "@/components/uploads/picture-tiles";
 import type { BlobMode } from "@/lib/storage";
 import {
   dayLine,
@@ -76,7 +79,14 @@ export function AddOrderForm({
   districts,
   direct,
   edit,
+  from,
 }: {
+  /** Turn into an order (§9.6 From an enquiry): filled in from it, its pictures already attached. */
+  from?: {
+    reference: string;
+    initial: Form;
+    pictures: { id: string; name: string; thumb: string }[];
+  };
   today: string;
   districts: string;
   /** A Blob store is connected: pictures upload straight to it (§7.1). */
@@ -84,7 +94,7 @@ export function AddOrderForm({
   edit?: EditMode;
 }) {
   const router = useRouter();
-  const start0 = edit?.initial ?? EMPTY_FORM;
+  const start0 = edit?.initial ?? from?.initial ?? EMPTY_FORM;
   const [f, setF] = useState<Form>(start0);
   const [refund, setRefund] = useState<Refund | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -95,7 +105,10 @@ export function AddOrderForm({
   // Add a sketch or photo (§9.6): bound to this form's key, attached on Save.
   const formKey = useRef("");
   const keyOf = () => (formKey.current ||= crypto.randomUUID());
-  const [pictures, setPictures] = useState({ ids: [] as string[], pending: 0 });
+  const [pictures, setPictures] = useState<PicturesState>({
+    ids: [],
+    pending: 0,
+  });
   const [busy, start] = useTransition();
   const changed = JSON.stringify(f) !== JSON.stringify(start0);
   const dirty = !saved && changed;
@@ -189,6 +202,12 @@ export function AddOrderForm({
             pictures.ids.length
               ? { formKey: keyOf(), ids: pictures.ids }
               : null,
+            from
+              ? {
+                  reference: from.reference,
+                  pictureIds: pictures.kept ?? from.pictures.map((p) => p.id),
+                }
+              : null,
           ).catch(() => ({ kind: "failed" }) as const);
           if (r.kind === "saved") {
             setSaved(true);
@@ -198,6 +217,7 @@ export function AddOrderForm({
             return;
           }
           if (r.kind === "signed-out") return setSignIn("asking");
+          if (r.kind === "enquiry-taken") return setLine(r.line);
           if (r.kind === "invalid") {
             setErrors(r.errors);
             setLine("Nothing was saved — check the fields marked below.");
@@ -330,6 +350,14 @@ export function AddOrderForm({
 
       <div className={styles.columns}>
         <section className={styles.card} aria-labelledby="customer-h">
+          {from && (
+            <Link
+              href={`/admin/enquiries/${from.reference}`}
+              className={styles.from}
+            >
+              From enquiry {from.reference}
+            </Link>
+          )}
           <h2 id="customer-h" className={styles.section}>
             The customer
           </h2>
@@ -516,6 +544,7 @@ export function AddOrderForm({
               <fieldset className={styles.pillSet}>
                 <legend className={styles.label}>A sketch or photo</legend>
                 <PictureTiles
+                  kept={from?.pictures}
                   purpose="order"
                   formKey={keyOf}
                   direct={direct}

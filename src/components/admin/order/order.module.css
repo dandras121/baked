@@ -51,6 +51,21 @@
   font: var(--type-contact-note);
 }
 
+/* “From enquiry BBL-…” under the subtitle (§9.6 links back; not drawn). */
+.fromEnquiry {
+  margin: -12px 0 20px;
+  color: var(--colour-body);
+  font: var(--type-small);
+}
+
+.fromEnquiry a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-block: -14px;
+  color: var(--colour-accent);
+}
+
 /* Phone: one column; the sections and the actions share one order (948:8816): where and when, the allergy note, the
    cakes, the actions, then money, messages and history (§9.1 Phone parity). */
 .columns {
