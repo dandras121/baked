@@ -212,3 +212,5 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.8d | 1801:13318 / 1801:13365 drawn as cards on their own | Built as admin pages (sidebar or tab bar, “‹ Back to …”) with the drawn card inside, 620 wide on desktop and full width on the phone; the list rows are 44 high (hit area, §10.13) instead of 33 |
 | 9.8d | 1801:13365 “What would help: A call would be nice.” | Sample text: the form asks for one of Repair · Replacement cake · Partial refund · Full refund (§7.5), so the page shows the chosen one |
 | 9.8d | 1801:13365 Export this customer’s data · Delete this customer | Come with 9.9 (with the Customer data card on Enquiry detail) |
+| 9.9b | 936:8285 / 1801:13272 / 1801:13365 Delete this customer beside Export | Comes with 9.9c; until then only Export shows. The order's THEIR DATA note already says “Delete is permanent…” as drawn |
+| 9.9b | 1801:13272 “Dialog / Customer data” as a separate frame | Built as a card on Enquiry detail under the two columns (no dialog: nothing to confirm before a download) |

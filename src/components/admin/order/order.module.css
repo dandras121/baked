@@ -701,3 +701,13 @@ select.input {
     color: var(--colour-ink);
   }
 }
+
+/* Their data (§9.17; 936:8285): a rule, the label, Export (and Delete, 9.9c), the note. */
+.theirData {
+  display: grid;
+  gap: 12px;
+}
+
+.theirData .label {
+  margin: 8px 0 0;
+}

@@ -177,6 +177,14 @@ export async function exportOrders(
     .from(orders)
     .where(where)
     .orderBy(...listOrder(o.today));
+  return csvOrders(db, list);
+}
+
+/** Order rows with their cakes and money, as the CSV writes them (Export CSV, Export this customer’s data). */
+export async function csvOrders(
+  db: Db,
+  list: (typeof orders.$inferSelect)[],
+): Promise<CsvOrder[]> {
   const ids = list.map((x) => x.id);
   const [lines, money] = await Promise.all([
     ids.length

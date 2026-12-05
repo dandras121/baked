@@ -1,3 +1,4 @@
+import { ExportCustomer } from "@/components/admin/customer-data/export-customer";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { HandOver, NobodyWasIn } from "@/components/admin/today/row-actions";
@@ -791,6 +792,27 @@ export function OrderDetailScreen({
               shows here once Stripe confirms it. Cancelling the order refunds
               automatically.
             </p>
+          )}
+          {owner && (
+            <section
+              className={styles.theirData}
+              aria-labelledby="their-data-h"
+            >
+              <hr className={styles.rule} />
+              <h2 id="their-data-h" className={styles.label}>
+                Their data
+              </h2>
+              <div className={styles.buttons}>
+                <ExportCustomer
+                  from={{ order: o.number }}
+                  className={styles.button}
+                />
+              </div>
+              <p className={styles.note}>
+                Export gives the customer everything I hold. Delete is permanent
+                and keeps only what tax law requires.
+              </p>
+            </section>
           )}
         </aside>
       </div>

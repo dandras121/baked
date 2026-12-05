@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportCustomer } from "@/components/admin/customer-data/export-customer";
 import { ButtonLink } from "@/components/ui/button";
 import type { ComplaintRow } from "@/db/complaints-admin-repo";
 import {
@@ -181,6 +182,9 @@ export function ComplaintScreen({
             </ul>
           </>
         )}
+        <div className={styles.dataButtons}>
+          <ExportCustomer from={{ complaint: row.reference }} variant="solid" />
+        </div>
       </section>
     </>
   );

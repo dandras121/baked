@@ -181,3 +181,40 @@
 .kept {
   margin: 20px 0 0;
 }
+
+/* Export this customer’s data (· Delete this customer, 9.9c) under a complaint, and the Customer data card on
+ * Enquiry detail (1801:13272, 1801:13365): pill buttons side by side, 12 apart; stacked full width on a phone. */
+.dataCard {
+  margin-top: 30px;
+}
+
+.dataButtons {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.dataCard .dataButtons {
+  margin-top: 2px;
+}
+
+@media (min-width: 768px) {
+  .dataButtons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+/* The drawn 42 px pills, 28 px side padding (44 px on touch widths). */
+.dataButtons > a {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 28px;
+}
+
+@media (min-width: 1024px) {
+  .dataButtons > a {
+    height: 42px;
+    min-height: 42px;
+  }
+}

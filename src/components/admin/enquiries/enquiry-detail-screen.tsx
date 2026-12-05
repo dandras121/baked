@@ -10,6 +10,7 @@ import {
   type EnquiryStatus,
 } from "@/lib/admin/enquiries";
 import { phoneForPeople } from "@/lib/phone";
+import { CustomerDataCard } from "./customer-data-card";
 import { WhatNext } from "./what-next";
 import styles from "./enquiry.module.css";
 
@@ -173,6 +174,9 @@ export function EnquiryDetailScreen({
           order={order}
         />
       </div>
+      {row.email && (
+        <CustomerDataCard reference={row.reference} name={row.name} />
+      )}
     </>
   );
 }
