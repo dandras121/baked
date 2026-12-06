@@ -5,7 +5,9 @@ import { OrderDetailScreen } from "@/components/admin/order/order-detail-screen"
 import { enquiryForOrder } from "@/db/enquiries-admin-repo";
 import { connect, databaseUrl } from "@/db/client";
 import { redeliveryLinkDue } from "@/db/admin-pay-link-repo";
+import { deleteState } from "@/db/delete-customer-repo";
 import { handToGiveBack } from "@/db/hand-money-repo";
+import { DELETE_WORDS, isDeletedCustomer } from "@/lib/admin/delete-customer";
 import { adminCancelQuote } from "@/db/admin-cancel-repo";
 import { waitingChange } from "@/db/admin-change-repo";
 import { isClosed } from "@/db/delivery-repo";
@@ -67,6 +69,11 @@ export default async function Page({
           pay === "redelivery" ? redeliveryLinkDue(db, d.order) : null,
         ])
       : [0, null];
+    // Delete this customer (§9.17): why it is not offered yet; nothing for a customer already deleted.
+    const deletion =
+      owner && !isDeletedCustomer(d.order)
+        ? await deleteState(db, { order: d.order.number })
+        : null;
     const cancelQuote =
       owner && d.order.status === "confirmed"
         ? await adminCancelQuote(db, d.order, today)
@@ -82,6 +89,11 @@ export default async function Page({
         }
         redeliveryDue={redeliveryDue && { feePence: redeliveryDue.feePence }}
         handBackPence={handBackPence}
+        deleteBlocked={
+          deletion
+            ? deletion.blocked && DELETE_WORDS.blocked(deletion.blocked)
+            : undefined
+        }
         sketches={sketches}
         enquiry={enquiry}
         waiting={

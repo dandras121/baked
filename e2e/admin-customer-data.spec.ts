@@ -159,7 +159,7 @@ test("Order detail: THEIR DATA → Export this customer’s data gives the ZIP o
   ).toEqual([complaint]);
 });
 
-test("Enquiry detail: the Customer data card only when the enquiry has an e-mail", async ({
+test("Enquiry detail: the Customer data card; without an e-mail only Delete this enquiry", async ({
   page,
 }) => {
   await signIn(page, "Linda");
@@ -186,9 +186,14 @@ test("Enquiry detail: the Customer data card only when the enquiry has an e-mail
   await expect(
     page.getByRole("heading", { level: 1, name: `Ross ${tag}` }),
   ).toBeVisible();
-  await expect(page.getByRole("region", { name: "Customer data" })).toHaveCount(
-    0,
-  );
+  // Without an address the card offers only Delete this enquiry (9.9c).
+  const bare = page.getByRole("region", { name: "Customer data" });
+  await expect(
+    bare.getByRole("button", { name: "Delete this enquiry" }),
+  ).toBeVisible();
+  await expect(
+    bare.getByRole("link", { name: "Export this customer’s data" }),
+  ).toHaveCount(0);
 });
 
 test("the complaint page exports too, and the export is logged without the address", async ({

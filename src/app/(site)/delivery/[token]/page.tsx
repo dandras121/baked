@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { DeliveryPage } from "@/components/order-status/delivery-page";
 import { connect, databaseUrl } from "@/db/client";
 import { attemptByToken, finishRedelivery } from "@/db/delivery-repo";
+import { isDeletedCustomer } from "@/lib/admin/delete-customer";
 import { netPaid } from "@/db/refund-repo";
 import { deliveryAttempts, orderLines } from "@/db/schema";
 import { getSiteSettings } from "@/db/site-settings";
@@ -70,8 +71,10 @@ export default async function Page({
       .filter((x, i, arr) => i === 0 || !arr[0]!.includes(x!))
       .join(", ");
     // Linda sorted it from the admin (§9.5): “This was sorted — thank you”, unless the choice she recorded tells more.
-    const phase =
-      a.sortedBy && (a.choice === "none" || o.status === "completed")
+    // A deleted customer (§10.5): the choices show as closed.
+    const phase = isDeletedCustomer(o)
+      ? ("closed" as const)
+      : a.sortedBy && (a.choice === "none" || o.status === "completed")
         ? ("sorted" as const)
         : deliveryPhase(
             {

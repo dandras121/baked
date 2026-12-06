@@ -1,0 +1,39 @@
+/* Delete this customer (§9.17; 936:8285, 1801:13272, 1801:13365): the outline pill and, while it is not offered, the
+ * reason under it (12/17 meta). The confirm: the question as its title, then Delete her data · Keep it. */
+.wrap {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.block {
+  justify-self: stretch;
+}
+
+.why {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-small);
+  line-height: 17px;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.buttons > * {
+  flex: 1 1 120px;
+}
+
+.error {
+  margin: 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}

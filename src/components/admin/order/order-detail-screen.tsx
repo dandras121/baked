@@ -1,4 +1,6 @@
+import { DeleteCustomer } from "@/components/admin/customer-data/delete-customer";
 import { ExportCustomer } from "@/components/admin/customer-data/export-customer";
+import { isDeletedCustomer } from "@/lib/admin/delete-customer";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { HandOver, NobodyWasIn } from "@/components/admin/today/row-actions";
@@ -61,7 +63,10 @@ export function OrderDetailScreen({
   sketches = [],
   waiting = null,
   enquiry = null,
+  deleteBlocked,
 }: {
+  /** Delete this customer (§9.17, Owner): why it is not offered yet, null when it is; absent for a deleted customer. */
+  deleteBlocked?: string | null;
   /** The enquiry it was turned from (§9.6), Owner only. */
   enquiry?: string | null;
   /** A change waiting for its difference (§9.7). */
@@ -88,6 +93,8 @@ export function OrderDetailScreen({
   stripeLive: boolean;
 }) {
   const o = d.order;
+  // A deleted customer (§9.17): the order is the tax record only — no contact rows, links or data buttons.
+  const gone = isDeletedCustomer(o);
   const date = String(o.date);
   const first = o.customerName.trim().split(/\s+/)[0] ?? "";
   const live = o.status === "confirmed" || o.status === "completed";
@@ -292,7 +299,7 @@ export function OrderDetailScreen({
               {o.handover === "delivery" ? (
                 <>
                   {row("Window", windowLabel(o.deliveryWindow))}
-                  {row("Delivery", where)}
+                  {!gone && row("Delivery", where)}
                 </>
               ) : (
                 <>
@@ -332,29 +339,31 @@ export function OrderDetailScreen({
                 );
                 return text ? row("Attempt", text, a.id) : null;
               })}
-              {row(
-                "Phone",
-                <a href={`tel:${o.phoneE164 ?? o.phone}`}>{phone}</a>,
-              )}
-              {row(
-                "Email",
-                o.emailBouncedAt ? (
-                  <>
-                    {o.email}
-                    <span className={styles.bounced}>
-                      E-mail bounced
-                      {owner && (
-                        <span className={styles.fixLink}>
-                          {" · "}
-                          <Link href="/admin/emails">Fix and send</Link>
-                        </span>
-                      )}
-                    </span>
-                  </>
-                ) : (
-                  o.email
-                ),
-              )}
+              {!gone &&
+                row(
+                  "Phone",
+                  <a href={`tel:${o.phoneE164 ?? o.phone}`}>{phone}</a>,
+                )}
+              {!gone &&
+                row(
+                  "Email",
+                  o.emailBouncedAt ? (
+                    <>
+                      {o.email}
+                      <span className={styles.bounced}>
+                        E-mail bounced
+                        {owner && (
+                          <span className={styles.fixLink}>
+                            {" · "}
+                            <Link href="/admin/emails">Fix and send</Link>
+                          </span>
+                        )}
+                      </span>
+                    </>
+                  ) : (
+                    o.email
+                  ),
+                )}
               {owner && row("Marketing", marketingLine(o.consents))}
               {o.cakeFor && row("For", o.cakeFor)}
             </dl>
@@ -697,17 +706,21 @@ export function OrderDetailScreen({
                 className={styles.button}
               />
             )}
-            <ButtonLink
-              href={`mailto:${o.email}?subject=${encodeURIComponent(`Your order ${o.number}`)}`}
-              variant="outline"
-              className={styles.button}
-            >
-              Message the customer
-            </ButtonLink>
-            <CopyOrderLink
-              path={`/my-order/${o.token}`}
-              className={styles.button}
-            />
+            {!gone && (
+              <>
+                <ButtonLink
+                  href={`mailto:${o.email}?subject=${encodeURIComponent(`Your order ${o.number}`)}`}
+                  variant="outline"
+                  className={styles.button}
+                >
+                  Message the customer
+                </ButtonLink>
+                <CopyOrderLink
+                  path={`/my-order/${o.token}`}
+                  className={styles.button}
+                />
+              </>
+            )}
             {owner && (
               <ButtonLink
                 href={stripeHref({
@@ -781,7 +794,7 @@ export function OrderDetailScreen({
             </PrintOrder>
           </div>
           <hr className={styles.rule} />
-          {live && (
+          {live && !gone && (
             <p className={styles.note}>
               {changeNote({ kind: o.kind, name: o.customerName, date, today })}
             </p>
@@ -793,7 +806,7 @@ export function OrderDetailScreen({
               automatically.
             </p>
           )}
-          {owner && (
+          {owner && !gone && (
             <section
               className={styles.theirData}
               aria-labelledby="their-data-h"
@@ -806,6 +819,13 @@ export function OrderDetailScreen({
                 <ExportCustomer
                   from={{ order: o.number }}
                   className={styles.button}
+                />
+                <DeleteCustomer
+                  from={{ order: o.number }}
+                  name={o.customerName}
+                  blocked={deleteBlocked ?? null}
+                  block
+                  className={styles.deleteWrap}
                 />
               </div>
               <p className={styles.note}>

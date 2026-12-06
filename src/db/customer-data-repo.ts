@@ -49,7 +49,8 @@ export async function customerEmail(db: Db, from: CustomerFrom) {
   return email ? normalEmail(email) : null;
 }
 
-const same = (column: AnyPgColumn, email: string): SQL =>
+/** The column holds this address, whatever its case and spaces (§10.10 “Customer”). */
+export const same = (column: AnyPgColumn, email: string): SQL =>
   sql`lower(trim(${column})) = ${email}`;
 
 const jpg = (name: string) => name.replace(/\.[^./]+$/, "") + ".jpg";

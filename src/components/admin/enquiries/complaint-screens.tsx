@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteCustomer } from "@/components/admin/customer-data/delete-customer";
 import { ExportCustomer } from "@/components/admin/customer-data/export-customer";
 import { ButtonLink } from "@/components/ui/button";
 import type { ComplaintRow } from "@/db/complaints-admin-repo";
@@ -106,7 +107,10 @@ export function ComplaintScreen({
   order,
   pictures,
   today,
+  deleteBlocked,
 }: {
+  /** Why Delete this customer is not offered yet (§9.17), or null. */
+  deleteBlocked: string | null;
   row: ComplaintRow;
   order: string | null;
   pictures: { id: string; name: string; thumb: string; file: string }[];
@@ -184,6 +188,12 @@ export function ComplaintScreen({
         )}
         <div className={styles.dataButtons}>
           <ExportCustomer from={{ complaint: row.reference }} variant="solid" />
+          <DeleteCustomer
+            from={{ complaint: row.reference }}
+            name={row.name}
+            blocked={deleteBlocked}
+            after="/admin/complaints"
+          />
         </div>
       </section>
     </>

@@ -214,3 +214,4 @@ Anything built differently from the docs or Figma, and why. Bohoka’s decision 
 | 9.8d | 1801:13365 Export this customer’s data · Delete this customer | Come with 9.9 (with the Customer data card on Enquiry detail) |
 | 9.9b | 936:8285 / 1801:13272 / 1801:13365 Delete this customer beside Export | Comes with 9.9c; until then only Export shows. The order's THEIR DATA note already says “Delete is permanent…” as drawn |
 | 9.9b | 1801:13272 “Dialog / Customer data” as a separate frame | Built as a card on Enquiry detail under the two columns (no dialog: nothing to confirm before a download) |
+| 9.9c | 1801:13272 the grey second note (“An enquiry without an e-mail address shows one button instead…”) | A designer's note, not copy: built as the behaviour (the card shows only **Delete this enquiry**, without the intro line) |

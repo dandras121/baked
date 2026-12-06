@@ -1,3 +1,4 @@
+import { deleteLine } from "@/db/delete-customer-repo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -39,8 +40,12 @@ export default async function Page({
       thumb: pictureLink(p.id, "thumb", now.getTime(), 60 * 60 * 1000),
       file: pictureLink(p.id, "file", now.getTime(), 60 * 60 * 1000),
     }));
+    const deleteBlocked = d.row.email
+      ? await deleteLine(db, { enquiry: reference })
+      : null;
     return (
       <EnquiryDetailScreen
+        deleteBlocked={deleteBlocked ?? null}
         row={d.row}
         pictures={pictures}
         inspired={d.inspired}

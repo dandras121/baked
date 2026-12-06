@@ -194,6 +194,11 @@
   margin-top: 18px;
 }
 
+/* On a phone both buttons are full width, stacked. */
+.dataButtons > div > button {
+  justify-self: stretch;
+}
+
 .dataCard .dataButtons {
   margin-top: 2px;
 }
@@ -202,18 +207,31 @@
   .dataButtons {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  /* Delete with its reason: the reason wraps under the button, never wider than the card. */
+  .dataButtons > div {
+    flex: 1 1 204px;
+    max-width: 100%;
+  }
+
+  .dataButtons > div > button {
+    justify-self: start;
   }
 }
 
 /* The drawn 42 px pills, 28 px side padding (44 px on touch widths). */
-.dataButtons > a {
+.dataButtons > a,
+.dataButtons button {
   height: 44px;
   min-height: 44px;
   padding: 0 28px;
 }
 
 @media (min-width: 1024px) {
-  .dataButtons > a {
+  .dataButtons > a,
+  .dataButtons button {
     height: 42px;
     min-height: 42px;
   }

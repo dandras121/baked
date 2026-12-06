@@ -711,3 +711,16 @@ select.input {
 .theirData .label {
   margin: 8px 0 0;
 }
+
+/* Delete this customer in the column: the drawn button height (44 on touch widths, 42 from 1024). */
+.deleteWrap button {
+  height: 44px;
+  min-height: 44px;
+}
+
+@media (min-width: 1024px) {
+  .deleteWrap button {
+    height: 42px;
+    min-height: 42px;
+  }
+}

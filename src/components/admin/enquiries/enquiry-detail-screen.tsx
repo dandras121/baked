@@ -28,7 +28,10 @@ export function EnquiryDetailScreen({
   thatDay,
   now,
   today,
+  deleteBlocked,
 }: {
+  /** Why Delete this customer is not offered yet (§9.17), or null. */
+  deleteBlocked: string | null;
   row: EnquiryRow;
   pictures: { id: string; name: string; thumb: string; file: string }[];
   inspired: { caption: string; src: string | null } | null;
@@ -174,9 +177,12 @@ export function EnquiryDetailScreen({
           order={order}
         />
       </div>
-      {row.email && (
-        <CustomerDataCard reference={row.reference} name={row.name} />
-      )}
+      <CustomerDataCard
+        reference={row.reference}
+        name={row.name}
+        hasEmail={Boolean(row.email)}
+        blocked={deleteBlocked}
+      />
     </>
   );
 }

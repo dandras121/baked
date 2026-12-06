@@ -1,4 +1,5 @@
 // Settings → Emails · THE LAST 30 DAYS (§9.16): the send log, newest first, and Send again.
+import { DELETED_CUSTOMER } from "@/lib/admin/delete-customer";
 import { and, desc, eq, gte, inArray, lte, notLike } from "drizzle-orm";
 import {
   HIDDEN_KEYS,
@@ -196,16 +197,19 @@ async function describe(db: Db, sends: Send[], now: Date): Promise<LogRow[]> {
       email: emailName(s.template, data, s.key),
       when: whenLabel(s.sentAt ?? s.createdAt, now),
       result: resultOf(s.status),
-      canAgain: canSendAgain(facts, now),
-      canFix: canFixAndSend(
-        {
-          ...facts,
-          flagged: o
-            ? Boolean(o.bounced)
-            : Boolean(a.enquiry && enqFlagged.has(a.enquiry)),
-        },
-        now,
-      ),
+      // A deleted customer's e-mails (§9.17): the address is gone, so nothing can be sent again.
+      canAgain: s.to !== DELETED_CUSTOMER && canSendAgain(facts, now),
+      canFix:
+        s.to !== DELETED_CUSTOMER &&
+        canFixAndSend(
+          {
+            ...facts,
+            flagged: o
+              ? Boolean(o.bounced)
+              : Boolean(a.enquiry && enqFlagged.has(a.enquiry)),
+          },
+          now,
+        ),
       to: s.to,
       fixOn: o ? "order" : "enquiry",
     });
