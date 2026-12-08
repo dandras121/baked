@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { pageMeta } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 import { getLegalPage } from "@/db/legal-repo";
 import { getSiteSettings } from "@/db/site-settings";
@@ -14,12 +15,13 @@ export async function legalMetadata(slug: LegalSlug): Promise<Metadata> {
     getSiteSettings(),
   ]);
   if (!page) return {};
-  return {
+  return pageMeta({
+    path: `/${slug}`,
     title: page.title,
-    description: settings
-      ? fillLegal(page.intro, placeholderValues(settings))
-      : undefined,
-  };
+    ...(settings
+      ? { description: fillLegal(page.intro, placeholderValues(settings)) }
+      : {}),
+  });
 }
 
 /** A legal page from its newest revision, its placeholders filled from the current Settings (§11.8). */

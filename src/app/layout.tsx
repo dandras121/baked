@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
 import { MotionRoot } from "@/motion/motion-root";
+import { DEFAULT_SHARE_IMAGE, HOME_TITLE, SITE_NAME } from "@/lib/seo";
 import "@/styles/fonts.css";
 import "@/styles/tokens.css";
 import "@/styles/typography.css";
@@ -19,12 +20,20 @@ export const SITE_URL =
     : "http://localhost:3000");
 
 // Titles “{Page} — Baked by Linda” (§10.12); Home sets its own.
+// Every other page shares the site's link preview with the hero photo; public pages set their own (src/lib/seo.ts).
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    template: "%s — Baked by Linda",
-    default: "Baked by Linda — Celebration cakes in West Lothian",
+    template: `%s — ${SITE_NAME}`,
+    default: HOME_TITLE,
   },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_GB",
+    images: [DEFAULT_SHARE_IMAGE],
+  },
+  twitter: { card: "summary_large_image", images: [DEFAULT_SHARE_IMAGE] },
 };
 
 export const viewport: Viewport = {

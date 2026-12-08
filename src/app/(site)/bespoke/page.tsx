@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { pageMeta } from "@/lib/seo";
 import { BespokePage } from "@/components/bespoke/bespoke-page";
 import { connect, databaseUrl } from "@/db/client";
 import { inspiredPhoto } from "@/db/enquiry-repo";
@@ -8,11 +9,12 @@ import { getSiteSettings } from "@/db/site-settings";
 import { londonDate } from "@/lib/london-time";
 import { sendEnquiry } from "./actions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/bespoke",
   title: "Bespoke enquiry",
   description:
     "Tell Linda about the cake you have in mind — most of it is tap-and-go, and she replies within 24 hours.",
-};
+});
 
 // The bespoke enquiry (§7.1): read on every visit, as today's date and the gallery photo it came from change it.
 export const instant = false;

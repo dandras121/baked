@@ -5,6 +5,9 @@ import { FreshOnVisit } from "@/components/ui/fresh-on-visit";
 import { getCakePage } from "@/db/cake-page-repo";
 import { getVisibleSlugs } from "@/db/home-repo";
 import { getSiteSettings } from "@/db/site-settings";
+import { SITE_URL } from "@/app/layout";
+import { pageMeta } from "@/lib/seo";
+import { cakeShareImage, ldJson, productData } from "@/lib/structured-data";
 
 // The cake page (§5.1). Hidden and deleted cakes are 404 (§11.3).
 
@@ -25,7 +28,14 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const cake = await getCakePage((await params).slug);
-  return cake ? { title: cake.name, description: cake.whatItIs } : {};
+  return cake
+    ? pageMeta({
+        path: `/cakes/${cake.slug}`,
+        title: cake.name,
+        description: cake.whatItIs,
+        image: cakeShareImage(cake),
+      })
+    : {};
 }
 
 export default async function Page({
@@ -40,6 +50,13 @@ export default async function Page({
   if (!cake) notFound();
   return (
     <FreshOnVisit>
+      {/* Product for search engines (§10.12): the price range of the sizes. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: ldJson(productData(cake, SITE_URL)),
+        }}
+      />
       <CakePage cake={cake} kitchen={settings?.kitchenHandles ?? []} />
     </FreshOnVisit>
   );

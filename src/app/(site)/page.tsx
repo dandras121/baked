@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { pageMeta } from "@/lib/seo";
+import { bakeryData, ldJson } from "@/lib/structured-data";
+import { SITE_URL } from "@/app/layout";
 import { Hero } from "@/components/home/hero";
 import {
   LocalHomeBaked,
@@ -18,11 +21,15 @@ import { heroPlaceholdersEnabled, wantsLiveHero } from "@/lib/hero";
 // the footer tagline (§10.12), with the delivery area from Settings.
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSiteSettings();
-  return s
-    ? {
-        description: `Bespoke celebration cakes, made by hand in West Lothian and delivered across ${s.deliveryArea}.`,
-      }
-    : {};
+  return pageMeta({
+    path: "/",
+    title: null,
+    ...(s
+      ? {
+          description: `Bespoke celebration cakes, made by hand in West Lothian and delivered across ${s.deliveryArea}.`,
+        }
+      : {}),
+  });
 }
 
 /** Previews: the placeholder slides unless `?hero=live` asks for the live view (decided for 2.1). */
@@ -42,6 +49,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   ]);
   return (
     <div className={styles.home}>
+      {settings && (
+        // LocalBusiness for search engines (§10.12), from Settings.
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: ldJson(bakeryData(settings, SITE_URL)),
+          }}
+        />
+      )}
       {heroPlaceholdersEnabled() ? (
         <Suspense fallback={<Hero placeholders={false} />}>
           <PreviewHero searchParams={searchParams} />
