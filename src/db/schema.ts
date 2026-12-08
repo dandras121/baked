@@ -886,6 +886,28 @@ export const jobRuns = pgTable(
 );
 
 /**
+ * Each job's last run (§12), for the repeating jobs' turn and for `/dev/jobs`: when it last started and finished,
+ * and the last error (a job's name and the error's message only, never personal data). A repeating job is claimed
+ * by moving `started_at` forward in one update, so two schedulers at once run it once.
+ */
+export const jobState = pgTable("job_state", {
+  job: text("job").primaryKey(),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  result: integer("result"),
+  error: text("error"),
+  errorAt: timestamp("error_at", { withTimezone: true }),
+});
+
+/** PaymentIntents the 15-minute job has already cancelled in Stripe (§12), so each is cancelled once. */
+export const closedIntents = pgTable("closed_intents", {
+  paymentIntentId: text("payment_intent_id").primaryKey(),
+  closedAt: timestamp("closed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/**
  * Settings → Emails (§11.5): the switches of 3, 3b, 4, 5 and 18, the sign-off, e-mail 5's note, and the Google
  * Place ID the review links need (§11.4). One row. Each switch keeps when it was last turned on, so switching it
  * back on sends nothing late (§8.1 e-mail 5).

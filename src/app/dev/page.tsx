@@ -7,7 +7,8 @@ const devPages: {
     | "/dev/layout"
     | "/dev/motion"
     | "/dev/components"
-    | "/dev/error-500";
+    | "/dev/error-500"
+    | "/dev/jobs";
   title: string;
   slice: string;
 }[] = [
@@ -23,6 +24,11 @@ const devPages: {
     href: "/dev/error-500",
     title: "500 page preview (Something went wrong)",
     slice: "1.6",
+  },
+  {
+    href: "/dev/jobs",
+    title: "Automatic jobs — last runs, Run now",
+    slice: "10.1",
   },
 ];
 

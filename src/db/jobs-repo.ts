@@ -5,7 +5,9 @@ import { syncReviews } from "./review-sync-repo";
 import { reviewSource } from "./google-connection-repo";
 import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { dropStaleWaitingChanges } from "./admin-change-repo";
-import { gateway } from "@/lib/payments";
+import { gateway, type Gateway } from "@/lib/payments";
+import { reconcile } from "./confirm-repo";
+import { abandonIdleDrafts, closeDeadIntents } from "./job-sweeps-repo";
 import { deleteStaleUploads } from "./upload-repo";
 import {
   addDays,
@@ -23,7 +25,7 @@ import {
 } from "./consent-repo";
 import { readMailSettings, reviewLink } from "./mail-settings-repo";
 import { todayRows } from "./order-mail-repo";
-import { jobRuns, mailSends, orders } from "./schema";
+import { jobRuns, jobState, mailSends, orders } from "./schema";
 import { readSettings } from "./settings-repo";
 
 type Db = ReturnType<typeof connect>["db"];
@@ -306,11 +308,44 @@ export const JOBS: Job[] = [
   { name: "thank-you", hour: 10, run: thankYou },
 ];
 
-/** Every job whose time has passed today and that has not completed today runs now (called every 15 minutes). */
+/** A job's run with its state kept for `/dev/jobs`: a failure is logged by name only and the next job still runs. */
+async function tracked(
+  db: Db,
+  name: string,
+  now: Date,
+  run: () => Promise<number>,
+): Promise<number | null> {
+  await db
+    .insert(jobState)
+    .values({ job: name, startedAt: now })
+    .onConflictDoUpdate({ target: jobState.job, set: { startedAt: now } });
+  try {
+    const result = await run();
+    await db
+      .update(jobState)
+      .set({ finishedAt: new Date(), result, error: null })
+      .where(eq(jobState.job, name));
+    return result;
+  } catch (e) {
+    // The message only: the job's own errors carry no customer data.
+    const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    console.error(`job ${name} failed: ${message}`);
+    await db
+      .update(jobState)
+      .set({ error: message, errorAt: new Date() })
+      .where(eq(jobState.job, name));
+    return null;
+  }
+}
+
+/**
+ * Every job whose time has passed today and that has not completed today runs now (each tick, §12). A job that
+ * fails is not marked done, so the next tick runs it again from the start; the others still run.
+ */
 export async function runDueJobs(
   db: Db,
   now = new Date(),
-): Promise<Record<string, number>> {
+): Promise<Record<string, number | null>> {
   const day = londonDate(now);
   const done = new Set(
     (
@@ -320,18 +355,97 @@ export async function runDueJobs(
         .where(eq(jobRuns.day, day))
     ).map((r) => r.job),
   );
-  const out: Record<string, number> = {};
+  const out: Record<string, number | null> = {};
   for (const job of JOBS) {
     if (
       done.has(job.name) ||
       now.getTime() < londonInstant(day, job.hour).getTime()
     )
       continue;
-    out[job.name] = await job.run(db, day, now);
+    out[job.name] = await tracked(db, job.name, now, () =>
+      job.run(db, day, now),
+    );
+    if (out[job.name] === null) continue;
     await db
       .insert(jobRuns)
       .values({ job: job.name, day, doneAt: now })
       .onConflictDoNothing();
   }
   return out;
+}
+
+type Repeating = {
+  name: string;
+  everyMinutes: number;
+  run: (db: Db, gw: Gateway | null, now: Date) => Promise<number>;
+};
+
+/** The repeating jobs of §12 (the mail queue runs on every tick, after these). */
+export const REPEATING: Repeating[] = [
+  {
+    name: "reconcile",
+    everyMinutes: 10,
+    run: async (db, gw, now) => {
+      if (!gw) return 0;
+      const seen = await reconcile(db, gw, now);
+      return seen.confirmed;
+    },
+  },
+  {
+    name: "close-dead-links",
+    everyMinutes: 15,
+    run: async (db, gw, now) => (gw ? closeDeadIntents(db, gw, now) : 0),
+  },
+  { name: "idle-drafts", everyMinutes: 60, run: abandonIdleDrafts },
+];
+
+/** A tick may come a little early; within 30 seconds of its turn a repeating job counts as due. */
+const SLACK_MS = 30_000;
+
+/** Claims the job's turn in one update, so two ticks at once run it once. */
+async function claim(db: Db, job: Repeating, now: Date): Promise<boolean> {
+  await db.insert(jobState).values({ job: job.name }).onConflictDoNothing();
+  const due = new Date(now.getTime() - job.everyMinutes * 60_000 + SLACK_MS);
+  const won = await db
+    .update(jobState)
+    .set({ startedAt: now })
+    .where(
+      and(
+        eq(jobState.job, job.name),
+        or(isNull(jobState.startedAt), lt(jobState.startedAt, due)),
+      ),
+    )
+    .returning({ job: jobState.job });
+  return won.length > 0;
+}
+
+/** Each repeating job whose turn has come runs now. */
+export async function runRepeatingJobs(
+  db: Db,
+  gw: Gateway | null,
+  now = new Date(),
+): Promise<Record<string, number | null>> {
+  const out: Record<string, number | null> = {};
+  for (const job of REPEATING)
+    if (await claim(db, job, now))
+      out[job.name] = await tracked(db, job.name, now, () =>
+        job.run(db, gw, now),
+      );
+  return out;
+}
+
+/** `/dev/jobs`: one job now, whatever its time; a daily job is not marked done by this. */
+export async function runJobNow(
+  db: Db,
+  name: string,
+  gw: Gateway | null,
+  now = new Date(),
+): Promise<number | null | "unknown"> {
+  const daily = JOBS.find((j) => j.name === name);
+  if (daily)
+    return tracked(db, name, now, () => daily.run(db, londonDate(now), now));
+  const repeating = REPEATING.find((j) => j.name === name);
+  if (repeating)
+    return tracked(db, name, now, () => repeating.run(db, gw, now));
+  return "unknown";
 }

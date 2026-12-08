@@ -379,6 +379,13 @@
       "when": 1796289118135,
       "tag": "0053_enquiry_statuses",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796737198102,
+      "tag": "0054_jobs_state",
+      "breakpoints": true
     }
   ]
 }
