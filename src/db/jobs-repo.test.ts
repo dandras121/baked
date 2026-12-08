@@ -110,6 +110,15 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
       "google-reviews": expect.any(Number),
       "stale-uploads": 0,
       "stale-waiting-changes": 0,
+      // §10.10 retention (other tests' records may be old enough).
+      "clear-allergy-notes": expect.any(Number),
+      "old-orders": expect.any(Number),
+      "old-enquiries": expect.any(Number),
+      "old-complaints": expect.any(Number),
+      "abandoned-drafts": expect.any(Number),
+      "contact-messages": expect.any(Number),
+      "spent-records": expect.any(Number),
+      "send-log": expect.any(Number),
     });
     await runDueJobs(db(), londonInstant(day, 7, 30));
     expect(await keys()).toEqual([
@@ -133,6 +142,15 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
       "google-reviews": expect.any(Number),
       "stale-uploads": 0,
       "stale-waiting-changes": 0,
+      // §10.10 retention (other tests' records may be old enough).
+      "clear-allergy-notes": expect.any(Number),
+      "old-orders": expect.any(Number),
+      "old-enquiries": expect.any(Number),
+      "old-complaints": expect.any(Number),
+      "abandoned-drafts": expect.any(Number),
+      "contact-messages": expect.any(Number),
+      "spent-records": expect.any(Number),
+      "send-log": expect.any(Number),
       "daily-list": 1,
       "on-the-day": 1,
       "two-days-before": 1,

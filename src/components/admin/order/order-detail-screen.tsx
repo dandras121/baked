@@ -1,4 +1,5 @@
 import { DeleteCustomer } from "@/components/admin/customer-data/delete-customer";
+import { allergyShown } from "@/lib/retention";
 import { ExportCustomer } from "@/components/admin/customer-data/export-customer";
 import { isDeletedCustomer } from "@/lib/admin/delete-customer";
 import Link from "next/link";
@@ -400,7 +401,7 @@ export function OrderDetailScreen({
             </section>
           )}
 
-          {o.allergyNote && (
+          {allergyShown(o) && (
             <section
               className={`${styles.allergy}`}
               aria-labelledby="allergy-h"
@@ -408,7 +409,7 @@ export function OrderDetailScreen({
               <h2 id="allergy-h" className={styles.allergyLabel}>
                 Allergy note
               </h2>
-              <p>{o.allergyNote}</p>
+              <p>{allergyShown(o)}</p>
             </section>
           )}
 
@@ -785,10 +786,10 @@ export function OrderDetailScreen({
                   <p className={styles.line}>{l.allergenText}</p>
                 </div>
               ))}
-              {o.allergyNote && (
+              {allergyShown(o) && (
                 <div className={styles.allergy}>
                   <h2 className={styles.allergyLabel}>Allergy note</h2>
-                  <p>{o.allergyNote}</p>
+                  <p>{allergyShown(o)}</p>
                 </div>
               )}
             </PrintOrder>

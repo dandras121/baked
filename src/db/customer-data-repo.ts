@@ -1,6 +1,7 @@
 // Export this customer’s data (§9.17, §10.10): everything held for one e-mail address — orders, enquiries,
 // complaints, website messages, consents and the e-mail log — as customer.json + orders.csv + the pictures, in one ZIP
 // that Linda sends to the customer. The customer is everyone with that address (§9.10). Logged without the address.
+import { allergyShown } from "@/lib/retention";
 import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { ordersCsv } from "@/lib/admin/orders-csv";
@@ -165,7 +166,7 @@ export async function customerData(db: Db, address: string) {
       town: o.town,
       postcode: o.postcode,
       cakeFor: o.cakeFor,
-      allergyNote: o.allergyNote,
+      allergyNote: allergyShown(o),
       cakes: csv[i].lines.map((l) => ({
         name: l.name,
         size: l.sizeLine,

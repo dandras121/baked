@@ -719,6 +719,9 @@ export const orders = pgTable(
     phoneE164: text("phone_e164"),
     cakeFor: text("cake_for"),
     allergyNote: text("allergy_note"),
+    /** The allergy note (and an ordered enquiry's dietary answers) cleared 90 days after the last handover date
+     *  (§10.10): Order detail, Print and the CSV then read “Cleared after 90 days”. */
+    allergyClearedAt: timestamp("allergy_cleared_at", { withTimezone: true }),
     /** The consents as given at checkout: wording, time and the legal revisions shown (§5.3). */
     consents: jsonb("consents").notNull(),
     marketingOptIn: boolean("marketing_opt_in").notNull().default(false),

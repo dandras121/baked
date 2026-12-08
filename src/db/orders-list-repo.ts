@@ -1,4 +1,5 @@
 // Orders (§9.4): one page of the list for a filter and a search, with its total; the subtitle numbers (§13).
+import { allergyShown } from "@/lib/retention";
 import {
   and,
   count,
@@ -211,7 +212,7 @@ export async function csvOrders(
       address: x.address,
       town: x.town,
       postcode: x.postcode,
-      allergyNote: x.allergyNote,
+      allergyNote: allergyShown(x),
       status: x.status,
       consents: x.consents,
       money: {

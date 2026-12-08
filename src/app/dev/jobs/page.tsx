@@ -29,6 +29,17 @@ const WHAT: Record<string, string> = {
   "stale-uploads": "Uploads never attached after 24 hours",
   "stale-waiting-changes":
     "Waiting changes unpaid after the order's date (§9.7)",
+  "clear-allergy-notes":
+    "Allergy notes and dietary answers 90 days after the last handover (§10.10)",
+  "old-orders": "Orders 6 years after their date, with all kept with them",
+  "old-enquiries": "Enquiries not ordered after 12 months; spam after 30 days",
+  "old-complaints":
+    "Complaints: spam after 30 days; without an order after 6 years",
+  "abandoned-drafts": "Abandoned drafts 30 days after their last activity",
+  "contact-messages":
+    "Contact messages after 30 days; limit counts after a day",
+  "spent-records": "Status-check counts, ended sign-in codes and sessions",
+  "send-log": "The send log after 30 days (kept records keep their keys)",
   "daily-list": "E-mail 4, today's list to the team",
   "on-the-day": "E-mails 3 / 3b for today's orders",
   "two-days-before": "E-mail 2 for orders two days away",

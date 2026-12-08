@@ -393,6 +393,13 @@
       "when": 1796749089434,
       "tag": "0055_pay_declines",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796766370981,
+      "tag": "0056_allergy_cleared",
+      "breakpoints": true
     }
   ]
 }

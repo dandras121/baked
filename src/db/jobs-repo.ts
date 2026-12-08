@@ -10,6 +10,17 @@ import { describeError, logError } from "@/lib/log";
 import { reconcile } from "./confirm-repo";
 import { abandonIdleDrafts, closeDeadIntents } from "./job-sweeps-repo";
 import { deleteStaleUploads } from "./upload-repo";
+import { purgeContactMessages } from "./contact-repo";
+import { purgeDeclines } from "./decline-repo";
+import {
+  clearAllergyNotes,
+  deleteAbandonedDrafts,
+  deleteOldComplaints,
+  deleteOldEnquiries,
+  deleteOldOrders,
+  pruneSendLog,
+  purgeSpentRecords,
+} from "./retention-repo";
 import {
   addDays,
   londonDate,
@@ -302,6 +313,45 @@ export const JOBS: Job[] = [
         now,
       ),
   },
+  // §10.10 retention: each rule its own job, so one failing leaves the others running; the send log last, so the
+  // records deleted tonight take their e-mail keys with them.
+  {
+    name: "clear-allergy-notes",
+    hour: 3,
+    run: (db, _day, now) => clearAllergyNotes(db, now),
+  },
+  {
+    name: "old-orders",
+    hour: 3,
+    run: (db, _day, now) => deleteOldOrders(db, now),
+  },
+  {
+    name: "old-enquiries",
+    hour: 3,
+    run: (db, _day, now) => deleteOldEnquiries(db, now),
+  },
+  {
+    name: "old-complaints",
+    hour: 3,
+    run: (db, _day, now) => deleteOldComplaints(db, now),
+  },
+  {
+    name: "abandoned-drafts",
+    hour: 3,
+    run: (db, _day, now) => deleteAbandonedDrafts(db, now),
+  },
+  {
+    name: "contact-messages",
+    hour: 3,
+    run: async (db, _day, now) =>
+      (await purgeContactMessages(db, now)) + (await purgeDeclines(db, now)),
+  },
+  {
+    name: "spent-records",
+    hour: 3,
+    run: (db, _day, now) => purgeSpentRecords(db, now),
+  },
+  { name: "send-log", hour: 3, run: (db, _day, now) => pruneSendLog(db, now) },
   { name: "daily-list", hour: 6, run: dailyList },
   { name: "on-the-day", hour: 7, run: onTheDay },
   { name: "two-days-before", hour: 8, run: twoDaysBefore },
