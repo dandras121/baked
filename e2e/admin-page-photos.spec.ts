@@ -74,7 +74,12 @@ test("the About portrait: add, focal point, description; on the About page at on
   await page.keyboard.press("ArrowUp");
   await expect(box).toHaveAccessibleName(/now 50% 40%\)$/);
   await row.getByLabel("Describe this photo").fill(alt);
+  // "Saved." is already there from the focal point: wait for this save's own answer.
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().includes("/admin/content"),
+  );
   await row.getByLabel("Describe this photo").blur();
+  await saved;
   await expect(
     page.getByRole("status").filter({ hasText: "Saved." }),
   ).toHaveCount(1);
