@@ -1,9 +1,9 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connect, databaseUrl } from "@/db/client";
-import { connectionKey } from "@/db/contact-repo";
+import { requestConnection } from "@/lib/request-connection";
 import {
   acceptDetails,
   DRAFT_COOKIE,
@@ -67,15 +67,6 @@ export type WhenState = {
   chips: CalendarDate[];
 };
 
-async function connectionOf(): Promise<string> {
-  const h = await headers();
-  const ip =
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    h.get("x-real-ip") ||
-    "unknown";
-  return connectionKey(ip);
-}
-
 /**
  * Step 2's Continue, and a chip in B / G (§5.2, §10.3): the server re-checks the date and takes (or renews) the
  * hold, then goes to `next` — step 3, or the same step for a chip on steps 3–4. Date taken → B with chips; two other
@@ -109,7 +100,7 @@ export async function holdDate(
       return { kind: "pick", date: dateOk ? date : null, chips: [], errors };
     const d = await liveDraft(db, (await cookies()).get(DRAFT_COOKIE)?.value);
     if (!d) redirect("/cakes");
-    const r = await takeHold(db, d.id, date, await connectionOf());
+    const r = await takeHold(db, d.id, date, await requestConnection());
     if (r.kind === "taken") return { kind: "taken", date, chips: r.chips };
     if (r.kind === "connection") return { kind: "connection", date, chips: [] };
     if (withHandover)
@@ -242,7 +233,14 @@ export async function prepareToPay(shownPence: number): Promise<Prepared> {
   if (!gw || !id || !databaseUrl()) return { kind: "gone" };
   const { db, close } = connect();
   try {
-    return await preparePayment(db, id, shownPence, gw);
+    return await preparePayment(
+      db,
+      id,
+      shownPence,
+      gw,
+      new Date(),
+      await requestConnection(),
+    );
   } finally {
     await close();
   }

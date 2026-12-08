@@ -7,6 +7,7 @@ import {
   dropChangePaymentByIntent,
 } from "@/db/change-repo";
 import { applyIntent } from "@/db/confirm-repo";
+import { recordDecline } from "@/db/decline-repo";
 import { applyRedelivery } from "@/db/delivery-repo";
 import { applyPayLink } from "@/db/pay-link-repo";
 import { processMail } from "@/db/mail-repo";
@@ -107,6 +108,9 @@ export async function POST(req: Request) {
       );
       return NextResponse.json({ received: true, applied: done });
     }
+    // A declined checkout payment counts towards the pause (§10.9 Pay), once per event.
+    if (event.type === "payment_intent.payment_failed")
+      await recordDecline(db, event.id, intent.id);
     const applied = await applyIntent(
       db,
       intent,

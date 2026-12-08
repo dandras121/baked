@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import type { Gateway, Intent } from "@/lib/payments";
 import type { connect } from "./client";
 import { draftLineViews, type LineView } from "./draft-repo";
+import { declinePaused } from "./decline-repo";
 import { liveHold } from "./hold-repo";
 import { readSettings } from "./settings-repo";
 import { drafts } from "./schema";
@@ -108,6 +109,8 @@ export type Prepared =
   | { kind: "changed"; amountPence: number }
   | { kind: "held-out" }
   | { kind: "locked" }
+  /** Too many declined payments in the last hour (§10.9): nothing is locked and the hold is not extended. */
+  | { kind: "paused" }
   | { kind: "gone" };
 
 /**
@@ -121,7 +124,11 @@ export async function preparePayment(
   shownPence: number,
   gw: Gateway,
   now = new Date(),
+  /** The (hashed) connection pressing Pay, for the decline limit (§10.9); null counts the draft alone. */
+  connection: string | null = null,
 ): Promise<Prepared> {
+  if (await declinePaused(db, draftId, connection, now))
+    return { kind: "paused" };
   const amount = await draftAmount(db, draftId);
   const lines = await draftLineViews(db, draftId);
   return db.transaction(async (tx) => {
@@ -157,6 +164,7 @@ export async function preparePayment(
           lines: lines.map(snapshotLine),
         },
         snapshotAmountPence: amount,
+        payConnection: connection,
         holdExpiresAt: sql`greatest(${drafts.holdExpiresAt}, ${keepUntil.toISOString()}::timestamptz)`,
         lastActivityAt: now,
       })

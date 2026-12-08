@@ -54,7 +54,8 @@ const stripeFor = (key: string) => (stripePromise ??= loadStripe(key));
  * offers them) above “or pay by card” and a card-only Payment Element, then Pay £…. Card data goes to Stripe only,
  * never to this server (CLAUDE.md rule 4). Pressing Pay first runs prepare on the server (§5.5); a decline shows
  * “Your bank declined the payment” above the block, an unfinished bank check “Not confirmed” with Try again, and
- * Pay stays off while the hold has run out or another tab is paying.
+ * Pay stays off while the hold has run out or another tab is paying. After too many declined payments in an hour
+ * (§10.9) Pay and the wallet buttons are off with “Payments are paused for this order for an hour”.
  */
 export function PaymentBlock({
   clientSecret,
@@ -72,6 +73,7 @@ export function PaymentBlock({
   if (!clientSecret || !publishableKey)
     return (
       <div className={styles.payBlock}>
+        {context.declinePaused && <DeclinePaused phone={context.phone} />}
         <Notice title={PAY_COPY.off} />
         <Button block disabled className={styles.payButton}>
           Pay {formatPrice(totalPence)}
@@ -122,9 +124,18 @@ export type PayContext = {
   phone: string | null;
   /** This order is being paid in another tab (§5.5). */
   pausedHere: boolean;
+  /** Too many declined payments in the last hour (§10.9 Pay): Pay and the wallets are off. */
+  declinePaused: boolean;
   /** Reopened while the bank check waits: Try again finishes it with the same PaymentIntent (§5.5 G). */
   bankCheckSecret: string | null;
 };
+
+/** The pause after declined payments (§10.9 Pay); the hold is not extended for it. */
+function DeclinePaused({ phone }: { phone: string | null }) {
+  return (
+    <Notice tone="error" title={OUTCOME_COPY.declinePaused(phone)} urgent />
+  );
+}
 
 type Outcome =
   | null
@@ -172,7 +183,10 @@ function PayForm({
   const [keptUntil, setKeptUntil] = useState<string | null>(null);
   const left = useHoldLeft(keptUntil ?? context.holdExpiresAt);
   const heldOut = !(keptUntil ?? context.holdExpiresAt) || left <= 0;
-  const stopped = heldOut || context.pausedHere;
+  // Paused after declined payments (§10.9): known when step 4 opened, or answered by prepare when Pay is pressed.
+  const [pausedByPrepare, setPausedByPrepare] = useState(false);
+  const declinePaused = context.declinePaused || pausedByPrepare;
+  const stopped = heldOut || context.pausedHere || declinePaused;
   const returnUrl = useMemo(
     () =>
       typeof window === "undefined"
@@ -195,6 +209,7 @@ function PayForm({
       });
     if (p.kind === "locked")
       setOutcome({ kind: "message", text: PAY_COPY.locked });
+    if (p.kind === "paused") setPausedByPrepare(true);
     router.refresh();
     return false;
   }
@@ -256,7 +271,8 @@ function PayForm({
   const wallet = walletClause(wallets ?? {});
   return (
     <div className={styles.payBlock}>
-      {outcome?.kind === "declined" && (
+      {declinePaused && <DeclinePaused phone={context.phone} />}
+      {!declinePaused && outcome?.kind === "declined" && (
         <Notice tone="error" title={OUTCOME_COPY.declinedTitle} urgent>
           <p className={styles.payNoticeLine}>
             {OUTCOME_COPY.declinedText(context.dateLabel, left, wallet)}
@@ -268,7 +284,7 @@ function PayForm({
           )}
         </Notice>
       )}
-      {outcome?.kind === "not-confirmed" && (
+      {!declinePaused && outcome?.kind === "not-confirmed" && (
         <Notice title={OUTCOME_COPY.notConfirmedTitle} urgent>
           <p className={styles.payNoticeLine}>
             {OUTCOME_COPY.notConfirmedText(context.dateLabel, left)}
@@ -349,7 +365,7 @@ function PayForm({
         Pay {formatPrice(totalPence)}
       </Button>
       {busy && <p className={styles.reviewNote}>{OUTCOME_COPY.doNotClose}</p>}
-      {heldOut && !context.pausedHere && (
+      {heldOut && !context.pausedHere && !declinePaused && (
         <p className={styles.reviewNote}>{OUTCOME_COPY.heldOut}</p>
       )}
     </div>

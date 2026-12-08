@@ -39,6 +39,9 @@ export const PAY_COPY = {
   heldOut:
     "Your time to pay has run out, so nothing has been taken. Pick the day again above to pay.",
   doNotClose: "Do not close this window or press back.",
+  /** Too many declined payments in the last hour (§10.9 Pay): Pay and the wallet buttons are off. */
+  declinePaused: (phone: string | null) =>
+    `Payments are paused for this order for an hour — nothing was taken.${phone ? ` Call me on ${phone}.` : ""}`,
 };
 
 /** Stripe's error codes that mean the bank check (3D Secure) was not completed, not a decline. */

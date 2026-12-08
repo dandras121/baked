@@ -11,6 +11,7 @@ import {
   liveDraft,
   type LineView,
 } from "@/db/draft-repo";
+import { declinePaused } from "@/db/decline-repo";
 import { capacityFor, liveHold } from "@/db/hold-repo";
 import { getSiteSettings } from "@/db/site-settings";
 import {
@@ -44,6 +45,7 @@ import {
 import { Notice } from "@/components/ui/notice";
 import { PAY_COPY } from "@/lib/pay-copy";
 import { gateway, PUBLISHABLE_KEY } from "@/lib/payments";
+import { requestConnection } from "@/lib/request-connection";
 import { DetailsForm } from "./details-form";
 import { ReviewStep } from "./review-step";
 import { HoldLine } from "./hold-line";
@@ -73,6 +75,8 @@ async function readDraft(): Promise<
       lines: LineView[];
       cap: CapacityInput;
       lock: LockState;
+      /** Too many declined payments in the last hour (§10.9): Pay is paused. */
+      declined: boolean;
     }
   | null
 > {
@@ -106,6 +110,7 @@ async function readDraft(): Promise<
       draft,
       lines: await draftLineViews(db, draft.id),
       cap: await capacityFor(db, draft),
+      declined: await declinePaused(db, draft.id, await requestConnection()),
     };
   } finally {
     await close();
@@ -122,7 +127,7 @@ export async function CheckoutStep({ step }: { step: Key }) {
   const found = await readDraft();
   if (found === "confirmed") redirect("/order/confirmed");
   if (!found) redirect("/cakes");
-  const { draft, lines, cap, lock } = found;
+  const { draft, lines, cap, lock, declined } = found;
   // Paid (or the bank is still processing it): the confirmation page (§5.5 Refresh / reopen while paying).
   if (lock.kind === "paid") redirect("/order/confirmed");
   // Waiting for the bank check: only step 4 can finish it.
@@ -237,6 +242,7 @@ export async function CheckoutStep({ step }: { step: Key }) {
                   dateLabel: long(draft.holdDate!),
                   phone: settings?.phone ?? null,
                   pausedHere: paused,
+                  declinePaused: declined,
                   bankCheckSecret:
                     lock.kind === "needs-bank-check" ? lock.clientSecret : null,
                 }}

@@ -591,6 +591,8 @@ export const drafts = pgTable(
     snapshot: jsonb("snapshot"),
     snapshotAmountPence: integer("snapshot_amount_pence"),
     lockedAt: timestamp("locked_at", { withTimezone: true }),
+    /** The connection (a hash) that last pressed Pay, for the decline limit per connection (§10.9). */
+    payConnection: text("pay_connection"),
     /** Confirmed (§10.6): only by Stripe — the `payment_intent.succeeded` webhook or the reconciliation job (§12). */
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     amountReceivedPence: integer("amount_received_pence"),
@@ -906,6 +908,24 @@ export const closedIntents = pgTable("closed_intents", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * Declined payments at checkout (§10.9 Pay): one row per `payment_intent.payment_failed` event (a redelivery counts
+ * once), with the draft and the connection that pressed Pay. Read for the last hour; the daily job drops a day old.
+ */
+export const payDeclines = pgTable(
+  "pay_declines",
+  {
+    eventId: text("event_id").primaryKey(),
+    draftId: uuid("draft_id").notNull(),
+    connection: text("connection"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("pay_declines_draft").on(t.draftId, t.at),
+    index("pay_declines_connection").on(t.connection, t.at),
+  ],
+);
 
 /**
  * Settings → Emails (§11.5): the switches of 3, 3b, 4, 5 and 18, the sign-off, e-mail 5's note, and the Google
