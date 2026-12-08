@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -77,7 +78,7 @@ export async function saveChange(
     if (r.kind !== "saved") return { outcome: r.kind, errors: {} };
     changeId = r.changeId;
     await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-      console.error("change mail", e),
+      logError("change mail", e),
     );
   } finally {
     await close();
@@ -204,7 +205,7 @@ export async function finishChange(
       const r = await applyChangePayment(db, gw, intent);
       outcome = r === "applied" || r === "already" ? "saved" : "failed";
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.error("change mail", e),
+        logError("change mail", e),
       );
     } else if (intent.status === "processing") outcome = "processing";
     else await dropChangePayment(db, c.orderId, c.id);

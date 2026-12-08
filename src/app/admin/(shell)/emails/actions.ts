@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { SITE_URL } from "@/app/layout";
 import { sendTestMail } from "@/db/admin-emails-repo";
 import { fixAndSend } from "@/db/bounce-repo";
@@ -30,7 +31,7 @@ export async function setEmailSwitchAction(
     await updateMailSettings(db, { [key]: on });
     return { kind: "saved" };
   } catch (e) {
-    console.error("email switch", e);
+    logError("email switch", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -52,7 +53,7 @@ export async function saveEmailTextsAction(
     await updateMailSettings(db, r.value);
     return { kind: "saved" };
   } catch (e) {
-    console.error("email texts", e);
+    logError("email texts", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -79,7 +80,7 @@ export async function sendTestAction(id: string): Promise<TestOutcome> {
       ? { kind: "sent", to: member.email }
       : { kind: "failed" };
   } catch (e) {
-    console.error("test e-mail", e);
+    logError("test e-mail", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -98,7 +99,7 @@ export async function sendAgainAction(id: number): Promise<AgainOutcome> {
     try {
       kind = await sendAgain(db, mailTransport(), SITE_URL, Number(id));
     } catch (e) {
-      console.error("send again", e);
+      logError("send again", e);
       kind = "failed";
     }
     return { kind, log: await readLog(db) };
@@ -131,7 +132,7 @@ export async function fixAndSendAction(
         member.name,
       );
     } catch (e) {
-      console.error("fix and send", e);
+      logError("fix and send", e);
       kind = "failed";
     }
     if (kind === "invalid") return { kind };

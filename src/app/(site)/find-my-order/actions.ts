@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { headers } from "next/headers";
 import { SITE_URL } from "@/app/layout";
 import type { ResendState } from "@/app/(site)/my-order/[token]/actions";
@@ -45,11 +46,11 @@ export async function findOrder(
     });
     if (result === "sent")
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.error("find my order mail", e),
+        logError("find my order mail", e),
       );
     return { email, number, outcome: result };
   } catch (e) {
-    console.error("find my order", e);
+    logError("find my order", e);
     return { email, number, outcome: "failed" };
   } finally {
     await close();

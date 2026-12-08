@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -105,11 +106,11 @@ export async function resendLink(
     });
     if (result === "sent")
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.error("order link mail", e),
+        logError("order link mail", e),
       );
     return { email, outcome: result };
   } catch (e) {
-    console.error("resend link", e);
+    logError("resend link", e);
     return { email, outcome: "failed" };
   } finally {
     await close();

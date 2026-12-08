@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -82,13 +83,13 @@ export async function askCode(
             .set({ data: { kind: "sign-in-code", view: { code: "••• •••" } } })
             .where(like(mailSends.key, "sign-in:%"));
       } catch (e) {
-        console.error("sign-in mail", e);
+        logError("sign-in mail", e);
       } finally {
         await done();
       }
     });
   } catch (error) {
-    console.error("sign-in", error);
+    logError("sign-in", error);
     return { step: "email", email, error: SIGN_IN_COPY.failed, dead: null };
   } finally {
     await close();

@@ -1,3 +1,5 @@
+import { logError } from "@/lib/log";
+import { fromThisSite, NOT_FROM_THIS_SITE } from "@/lib/same-origin";
 import { del, get, issueSignedToken } from "@vercel/blob";
 import {
   handleUpload,
@@ -47,6 +49,7 @@ const answer = (body: object, status = 200) =>
  * it posts { finish: pathname, cakeId, kind, mediaId? }: the server reads it, makes the site's copy (public media) and deletes the original.
  */
 export async function POST(req: Request) {
+  if (!fromThisSite(req)) return NOT_FROM_THIS_SITE();
   if (!databaseUrl() || !blobConnected())
     return answer({ words: "Nothing was added — please try again." }, 503);
   if (!(await memberForSave("owner")))
@@ -126,7 +129,7 @@ export async function POST(req: Request) {
           });
     return answer(result as object);
   } catch (e) {
-    console.error("cake media blob", e);
+    logError("cake media blob", e);
     return answer({ words: "Nothing was added — please try again." }, 400);
   } finally {
     await close();

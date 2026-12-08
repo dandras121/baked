@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
-import { LINK_COPY } from "@/lib/order-link";
+import { LINK_COPY } from "@/lib/order-link-copy";
 import styles from "./state.module.css";
 
 /**

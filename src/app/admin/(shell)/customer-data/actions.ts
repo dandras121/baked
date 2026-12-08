@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { connect } from "@/db/client";
 import type { CustomerFrom } from "@/db/customer-data-repo";
@@ -12,9 +13,7 @@ import { memberForSave } from "@/lib/admin/session";
 import { gateway } from "@/lib/payments";
 
 export type DeleteOutcome =
-  | DeleteResult
-  | { kind: "signed-out" }
-  | { kind: "failed" };
+  DeleteResult | { kind: "signed-out" } | { kind: "failed" };
 
 /** Delete this customer (§9.17, Owner): checked again here; the open payment links' PaymentIntents are cancelled. */
 export async function deleteCustomerAction(
@@ -28,7 +27,7 @@ export async function deleteCustomerAction(
     revalidatePath("/admin", "layout");
     return r;
   } catch (e) {
-    console.error("delete customer", e);
+    logError("delete customer", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -47,7 +46,7 @@ export async function deleteEnquiryAction(
     revalidatePath("/admin", "layout");
     return ok ? { kind: "deleted" } : { kind: "gone" };
   } catch (e) {
-    console.error("delete enquiry", e);
+    logError("delete enquiry", e);
     return { kind: "failed" };
   } finally {
     await close();

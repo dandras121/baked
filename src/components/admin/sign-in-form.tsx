@@ -5,7 +5,7 @@ import type { SignInState } from "@/app/admin/sign-in/actions";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { TextField } from "@/components/ui/text-field";
-import { codeDigits, SIGN_IN_COPY as C } from "@/lib/admin/sign-in";
+import { codeDigits, SIGN_IN_COPY as C } from "@/lib/admin/sign-in-copy";
 import styles from "./sign-in.module.css";
 
 type Action = (s: SignInState, f: FormData) => Promise<SignInState>;

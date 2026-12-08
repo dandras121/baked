@@ -1,3 +1,4 @@
+import { logError } from "@/lib/log";
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
     revalidatePath("/admin/testimonials");
     return back(businesses.length === 1 ? "connected" : "choose");
   } catch (e) {
-    console.error("google callback", e);
+    logError("google callback", e);
     return back("failed");
   } finally {
     await close();

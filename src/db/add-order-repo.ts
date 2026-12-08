@@ -1,3 +1,4 @@
+import { logError } from "@/lib/log";
 // Add an order (§9.6, Owner): the day's count for the form, and Save — a manual order, confirmed, with one cake that
 // counts one against both caps, the paid-so-far line by hand, HISTORY, and e-mail 1 (always, Decided 2026-10-17).
 import { randomBytes } from "node:crypto";
@@ -171,7 +172,7 @@ export async function addOrder(
       from.pictureIds,
       saved.id,
       now,
-    ).catch((e) => console.error("enquiry pictures to the order", e));
+    ).catch((e) => logError("enquiry pictures to the order", e));
   // E-mail 1, the bespoke version — also with customer e-mails off (§8.2).
   await queueMail(
     db,

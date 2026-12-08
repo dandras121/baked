@@ -258,7 +258,7 @@ describe.skipIf(!url)(
           .select()
           .from(jobState)
           .where(eq(jobState.job, "test-boom"));
-        expect(s.error).toBe("Stripe did not answer");
+        expect(s.error).toBe("Error: Stripe did not answer");
         fail = false;
         expect(await runDueJobs(db(), at(4, 1))).toEqual({ "test-boom": 1 });
         const [again] = await db()

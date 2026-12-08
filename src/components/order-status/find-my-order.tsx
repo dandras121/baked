@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
 import { CONTACT } from "@/lib/contact";
-import { LINK_COPY } from "@/lib/order-link";
+import { LINK_COPY } from "@/lib/order-link-copy";
 import styles from "./find.module.css";
 
 /**

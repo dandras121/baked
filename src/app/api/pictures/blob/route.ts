@@ -1,3 +1,5 @@
+import { logError } from "@/lib/log";
+import { fromThisSite, NOT_FROM_THIS_SITE } from "@/lib/same-origin";
 import { del, get, issueSignedToken } from "@vercel/blob";
 import {
   handleUpload,
@@ -23,6 +25,7 @@ const TYPES = ["image/jpeg", "image/png", "image/heic", "image/heif"];
  * deletes the original.
  */
 export async function POST(req: Request) {
+  if (!fromThisSite(req)) return NOT_FROM_THIS_SITE();
   if (!databaseUrl() || !blobConnected()) return failure("failed", 503);
   const body = (await req.json().catch(() => null)) as
     (HandleUploadBody & Record<string, unknown>) | null;
@@ -91,7 +94,7 @@ export async function POST(req: Request) {
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (error) {
     if (error instanceof PictureError) return failure(error.reason);
-    console.error("picture blob", error);
+    logError("picture blob", error);
     return failure("failed");
   } finally {
     await close();

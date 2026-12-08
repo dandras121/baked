@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
 import { connect, databaseUrl } from "@/db/client";
@@ -15,7 +16,7 @@ import { gateway } from "@/lib/payments";
 
 const sendMail = (db: ReturnType<typeof connect>["db"]) =>
   processMail(db, mailTransport(), SITE_URL).catch((e) =>
-    console.error("delivery choice mail", e),
+    logError("delivery choice mail", e),
   );
 
 /** Yes, I will collect it (§6.8): recorded once; the page then shows G (or the closed line). */
@@ -47,7 +48,7 @@ export async function redeliverAction(
     if (r.kind === "booked") await sendMail(db);
     return r;
   } catch (e) {
-    console.error("redeliver", e);
+    logError("redeliver", e);
     return { kind: "failed" };
   } finally {
     await close();

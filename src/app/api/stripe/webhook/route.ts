@@ -1,3 +1,4 @@
+import { logWarning } from "@/lib/log";
 import { NextResponse } from "next/server";
 import { connect, databaseUrl } from "@/db/client";
 import { SITE_URL } from "@/app/layout";
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
     if (DISPUTE_EVENTS.has(event.type)) {
       const done = await syncDispute(db, gw, id);
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.warn("[mail] after a dispute", e),
+        logWarning("[mail] after a dispute", e),
       );
       return NextResponse.json({ received: true, applied: done });
     }
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
           ? await dropChangePaymentByIntent(db, intent.id)
           : await applyChangePayment(db, gw, intent);
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.warn("[mail] after a change payment", e),
+        logWarning("[mail] after a change payment", e),
       );
       return NextResponse.json({ received: true, applied: done });
     }
@@ -91,7 +92,7 @@ export async function POST(req: Request) {
           ? "nothing"
           : await applyPayLink(db, gw, intent);
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.warn("[mail] after a link payment", e),
+        logWarning("[mail] after a link payment", e),
       );
       return NextResponse.json({ received: true, applied: done });
     }
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
           ? "nothing"
           : await applyRedelivery(db, gw, intent);
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.warn("[mail] after a redelivery payment", e),
+        logWarning("[mail] after a redelivery payment", e),
       );
       return NextResponse.json({ received: true, applied: done });
     }
@@ -116,7 +117,7 @@ export async function POST(req: Request) {
     // E-mail 1 goes at once (the mail job retries what fails, §8.4).
     if (applied === "confirmed")
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.warn("[mail] after confirmation", e),
+        logWarning("[mail] after confirmation", e),
       );
     return NextResponse.json({ received: true, applied });
   } finally {

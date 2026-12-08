@@ -1,3 +1,4 @@
+import { logError } from "@/lib/log";
 // The card video of a cake (§9.13, Decided 2026-10-22): one per cake, shown only on the cake card (ANIM-11).
 // Add or Replace converts the upload first; the cake's old card video stays on the site until the new one is ready.
 import { randomUUID } from "node:crypto";
@@ -43,7 +44,7 @@ export async function setCardVideo(
     files = await processCardVideo(data);
   } catch (e) {
     if (e instanceof CardVideoError) return { ok: false, words: e.words };
-    console.error("card video", e);
+    logError("card video", e);
     return { ok: false, words: CARD_VIDEO_WORDS.failed };
   }
   const key = `cakes/${cakeId}/card-${randomUUID()}`;

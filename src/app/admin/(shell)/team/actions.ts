@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
@@ -50,7 +51,7 @@ async function run(
     });
     return { ...outcome, view };
   } catch (e) {
-    console.error("team", e);
+    logError("team", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -117,7 +118,7 @@ function sendNow(site: string) {
     try {
       await processMail(db, mailTransport(), site);
     } catch (e) {
-      console.error("team invite mail", e);
+      logError("team invite mail", e);
     } finally {
       await close();
     }

@@ -1,3 +1,5 @@
+import { logError } from "@/lib/log";
+import { fromThisSite, NOT_FROM_THIS_SITE } from "@/lib/same-origin";
 import { NextResponse } from "next/server";
 import { connect, databaseUrl } from "@/db/client";
 import { memberForSave } from "@/lib/admin/session";
@@ -17,6 +19,7 @@ const NO_STORE = {
  * → { media } · { poster } · { words }.
  */
 export async function POST(req: Request) {
+  if (!fromThisSite(req)) return NOT_FROM_THIS_SITE();
   if (!databaseUrl())
     return NextResponse.json(
       { words: "Nothing was added — please try again." },
@@ -67,7 +70,7 @@ export async function POST(req: Request) {
       headers: NO_STORE,
     });
   } catch (e) {
-    console.error("cake media", e);
+    logError("cake media", e);
     return NextResponse.json(
       { words: "Nothing was added — please try again." },
       { status: 500, headers: NO_STORE },

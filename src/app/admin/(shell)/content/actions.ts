@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath, updateTag } from "next/cache";
 import { deleteFaq, reorderFaq, saveFaq } from "@/db/admin-faq-repo";
 import { connect } from "@/db/client";
@@ -52,7 +53,7 @@ export async function saveFaqAction(
     revalidateFaq();
     return { kind: "saved", id: saved };
   } catch (e) {
-    console.error("save faq", e);
+    logError("save faq", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -70,7 +71,7 @@ export async function deleteFaqAction(
     revalidateFaq();
     return { kind: "deleted" };
   } catch (e) {
-    console.error("delete faq", e);
+    logError("delete faq", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -97,7 +98,7 @@ export async function reorderFaqAction(
     revalidatePath("/faq");
     return { kind: "saved" };
   } catch (e) {
-    console.error("reorder faq", e);
+    logError("reorder faq", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -140,7 +141,7 @@ export async function saveLegalAction(
     revalidatePath("/admin/content");
     return { kind: "saved" };
   } catch (e) {
-    console.error("save legal", e);
+    logError("save legal", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -184,7 +185,7 @@ export async function updatePagePhotoAction(
     revalidatePagePhotos();
     return { kind: "saved" };
   } catch (e) {
-    console.error("page photo", e);
+    logError("page photo", e);
     return { kind: "failed" };
   } finally {
     await close();

@@ -1,3 +1,5 @@
+import { logError } from "@/lib/log";
+import { fromThisSite, NOT_FROM_THIS_SITE } from "@/lib/same-origin";
 import { NextResponse } from "next/server";
 import { connect, databaseUrl } from "@/db/client";
 import { savePicture } from "@/db/upload-repo";
@@ -10,6 +12,7 @@ import { failure, allowedForm, mayAdd, NO_STORE } from "./shared";
  * is limited to 4.5 MB a request). multipart: file, formKey, purpose. → { id, name, thumb } or { error }.
  */
 export async function POST(req: Request) {
+  if (!fromThisSite(req)) return NOT_FROM_THIS_SITE();
   if (!databaseUrl()) return failure("failed", 503);
   let form: FormData;
   try {
@@ -32,7 +35,7 @@ export async function POST(req: Request) {
     return NextResponse.json(saved, { headers: NO_STORE });
   } catch (error) {
     if (error instanceof PictureError) return failure(error.reason);
-    console.error("picture upload", error);
+    logError("picture upload", error);
     return failure("failed", 500);
   } finally {
     await close();

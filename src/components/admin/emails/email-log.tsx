@@ -11,7 +11,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { Overlay } from "@/components/ui/overlay";
 import type { LogRow } from "@/db/email-log-repo";
 import { LOG_PAGE, againQuestion } from "@/lib/admin/email-log";
-import { FIX_WORDS } from "@/lib/mail/bounces";
+import { FIX_WORDS } from "@/lib/mail/fix-words";
 import styles from "./emails.module.css";
 
 const AGAIN_WORDS = {

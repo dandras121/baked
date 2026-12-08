@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
@@ -50,7 +51,7 @@ export async function sendMissedEmail(orderId: number) {
     try {
       await processMail(db, mailTransport(), SITE_URL);
     } catch (e) {
-      console.error("missed-you mail", e);
+      logError("missed-you mail", e);
     } finally {
       await close();
     }

@@ -1,3 +1,4 @@
+import { logError } from "@/lib/log";
 // Bounces (§8.4 Failures, §9.16): the mail provider's answers on the send log, the “E-mail bounced” flag on the order
 // or enquiry, Linda's alert, a spam complaint on e-mail 5 as an unsubscribe, and Fix and send.
 import { and, eq, inArray } from "drizzle-orm";
@@ -214,7 +215,7 @@ export async function fixAndSend(
     await transport.reactivate?.(to);
   } catch (e) {
     // Sending tells: an address still inactive is refused, and the row reads Bounced again.
-    console.error("reactivate", e);
+    logError("reactivate", e);
   }
   return resend(db, transport, origin, send, to, now);
 }

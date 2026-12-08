@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { connect, databaseUrl } from "@/db/client";
@@ -109,7 +110,7 @@ export async function nobodyWasIn(orderId: number) {
   try {
     await recordNobodyIn(db, orderId);
     await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-      console.error("missed-you mail", e),
+      logError("missed-you mail", e),
     );
   } finally {
     await close();
@@ -132,7 +133,7 @@ export async function sendPayLink(orderId: number, form: FormData) {
       amountPence: Math.round(pounds * 100),
     });
     await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-      console.error("pay-link mail", e),
+      logError("pay-link mail", e),
     );
   } finally {
     await close();

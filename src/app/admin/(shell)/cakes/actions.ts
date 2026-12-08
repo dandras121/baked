@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath, updateTag } from "next/cache";
 import { removeCake, saveCake } from "@/db/admin-cake-form-repo";
 import { reorderCakes } from "@/db/admin-cakes-repo";
@@ -38,7 +39,7 @@ export async function reorderCakesAction(
     revalidatePath("/cakes");
     return { kind: "saved" };
   } catch (e) {
-    console.error("reorder cakes", e);
+    logError("reorder cakes", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -80,7 +81,7 @@ export async function saveCakeAction(
     revalidateSite(r.slug);
     return { kind: "saved", id: r.id };
   } catch (e) {
-    console.error("save cake", e);
+    logError("save cake", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -100,7 +101,7 @@ export async function removeCakeAction(
     revalidateSite(null);
     return { kind: "saved" };
   } catch (e) {
-    console.error("remove cake", e);
+    logError("remove cake", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -138,7 +139,7 @@ async function mediaChange(
       kind: r === true ? "saved" : r === "last-photo" ? "last-photo" : "gone",
     };
   } catch (e) {
-    console.error("cake media", e);
+    logError("cake media", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -185,7 +186,7 @@ export async function videoStatusAction(
     if (r.some((v) => v.state === "ready")) revalidateSite(null);
     return r;
   } catch (e) {
-    console.error("cake video status", e);
+    logError("cake video status", e);
     return null;
   } finally {
     await close();

@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connect, databaseUrl } from "@/db/client";
@@ -108,13 +109,13 @@ export async function sendContact(
           now,
         );
         await processMail(db, mailTransport(), SITE_URL, now).catch((e) =>
-          console.error("contact mail", e),
+          logError("contact mail", e),
         );
       }
       outcome = "sent";
     }
   } catch (error) {
-    console.error("contact form", error);
+    logError("contact form", error);
   } finally {
     await close();
   }

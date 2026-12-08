@@ -1,3 +1,4 @@
+import { logWarning } from "@/lib/log";
 // Stripe's answer applied to a draft (SITE-FLOWS §5.5, §10.6, §12): only a succeeded `checkout` PaymentIntent
 // confirms, a status only moves forward, and applying the same answer twice changes nothing.
 import { and, eq, or } from "drizzle-orm";
@@ -201,7 +202,7 @@ export async function applyIntent(
     await gw
       ?.setOrder(intent.id, number)
       .catch((e) =>
-        console.warn(`[stripe] order number not written on ${intent.id}`, e),
+        logWarning(`[stripe] order number not written on ${intent.id}`, e),
       );
     if (found.snapshotAmountPence !== intent.amountReceivedPence)
       await alert(

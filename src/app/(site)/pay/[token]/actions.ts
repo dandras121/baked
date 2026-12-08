@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { SITE_URL } from "@/app/layout";
 import { connect, databaseUrl } from "@/db/client";
 import { processMail } from "@/db/mail-repo";
@@ -15,7 +16,7 @@ export async function payLinkAction(token: string) {
   try {
     return await preparePayLink(db, gw, token);
   } catch (e) {
-    console.error("pay link", e);
+    logError("pay link", e);
     return { kind: "failed" as const };
   } finally {
     await close();
@@ -31,7 +32,7 @@ export async function finishPayLinkAction(token: string) {
     const r = await finishPayLink(db, gw, token);
     if (r === "paid")
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.error("pay link mail", e),
+        logError("pay link mail", e),
       );
     return r;
   } finally {

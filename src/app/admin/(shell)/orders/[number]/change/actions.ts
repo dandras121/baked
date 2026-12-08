@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
@@ -91,7 +92,7 @@ export async function changeOrderAction(
         try {
           await processMail(c.db, mailTransport(), SITE_URL);
         } catch (e) {
-          console.error("change mail", e);
+          logError("change mail", e);
         } finally {
           await c.close();
         }
@@ -103,7 +104,7 @@ export async function changeOrderAction(
       ? { kind: "invalid-cakes", errors: r.errors }
       : r;
   } catch (e) {
-    console.error("change order", e);
+    logError("change order", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -127,7 +128,7 @@ export async function cancelWaitingChangeAction(
     revalidatePath("/admin", "layout");
     return { kind: "done" };
   } catch (e) {
-    console.error("cancel waiting change", e);
+    logError("cancel waiting change", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -174,7 +175,7 @@ export async function editOrderAction(
         try {
           await processMail(c.db, mailTransport(), SITE_URL);
         } catch (e) {
-          console.error("edit mail", e);
+          logError("edit mail", e);
         } finally {
           await c.close();
         }
@@ -183,7 +184,7 @@ export async function editOrderAction(
     if (r.kind === "saved") revalidatePath("/admin", "layout");
     return r;
   } catch (e) {
-    console.error("edit order", e);
+    logError("edit order", e);
     return { kind: "failed" };
   } finally {
     await close();

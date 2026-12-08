@@ -6,6 +6,7 @@ import { reviewSource } from "./google-connection-repo";
 import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { dropStaleWaitingChanges } from "./admin-change-repo";
 import { gateway, type Gateway } from "@/lib/payments";
+import { describeError, logError } from "@/lib/log";
 import { reconcile } from "./confirm-repo";
 import { abandonIdleDrafts, closeDeadIntents } from "./job-sweeps-repo";
 import { deleteStaleUploads } from "./upload-repo";
@@ -327,9 +328,9 @@ async function tracked(
       .where(eq(jobState.job, name));
     return result;
   } catch (e) {
-    // The message only: the job's own errors carry no customer data.
-    const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
-    console.error(`job ${name} failed: ${message}`);
+    // Kept and logged without personal data (§10.14).
+    const message = describeError(e).split(" (at ")[0];
+    logError(`job ${name} failed`, e);
     await db
       .update(jobState)
       .set({ error: message, errorAt: new Date() })

@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -30,7 +31,7 @@ export async function joinAction(form: FormData) {
     );
     if (r.kind === "ok") sessionId = r.sessionId;
   } catch (e) {
-    console.error("join", e);
+    logError("join", e);
     redirect(`/admin/join/${encodeURIComponent(token)}?failed=1`);
   } finally {
     await close();

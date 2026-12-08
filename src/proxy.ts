@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { connect, databaseUrl } from "@/db/client";
 import { DRAFT_COOKIE, draftStatus } from "@/db/draft-repo";
 import { cakes, deliveryAttempts, enquiries, paymentLinks } from "@/db/schema";
+import { where } from "@/lib/security-headers";
 import { sentTokenValid } from "@/lib/sent-token";
 
 const TTL_MS = 60_000;
@@ -89,6 +90,12 @@ async function enquiryLinkOpen(token: string) {
 }
 
 export async function proxy(request: NextRequest) {
+  // The developer pages (and their test doubles of Google and the mail outbox) never exist on the live site
+  // (10.2): a real 404 there; development and previews keep them.
+  if (request.nextUrl.pathname.startsWith("/dev")) {
+    if (where() !== "production") return NextResponse.next();
+    return NextResponse.rewrite(new URL("/__not-found", request.url));
+  }
   if (request.nextUrl.pathname.startsWith("/my-enquiry/")) {
     const token = request.nextUrl.pathname.split("/")[2] ?? "";
     if (await enquiryLinkOpen(token)) return NextResponse.next();
@@ -143,6 +150,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/dev",
+    "/dev/:path*",
     "/cakes/:slug",
     "/contact/sent",
     "/delivery/:token",

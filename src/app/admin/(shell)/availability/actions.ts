@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath, updateTag } from "next/cache";
 import {
   closeDay,
@@ -53,7 +54,7 @@ export async function setDayClosedAction(
     revalidatePath("/admin/availability");
     return { kind: "saved" };
   } catch (e) {
-    console.error("availability day", e);
+    logError("availability day", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -70,7 +71,7 @@ async function run(
     revalidatePath("/admin/availability");
     return { kind: "saved" } as const;
   } catch (e) {
-    console.error(what, e);
+    logError(what, e);
     return { kind: "failed" } as const;
   } finally {
     await close();

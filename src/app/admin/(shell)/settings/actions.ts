@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { updateTag } from "next/cache";
 import { connect } from "@/db/client";
 import { readSettings, writeSettings } from "@/db/settings-repo";
@@ -37,7 +38,7 @@ export async function saveSettingsAction(
     updateTag(SETTINGS_TAG);
     return { kind: "saved" };
   } catch (e) {
-    console.error("save settings", e);
+    logError("save settings", e);
     return { kind: "failed" };
   } finally {
     await close();

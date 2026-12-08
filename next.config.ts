@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders, where } from "./src/lib/security-headers";
 import { NOINDEX_PATHS, TOKEN_PATHS } from "./src/lib/seo";
 
 const nextConfig: NextConfig = {
@@ -11,12 +12,18 @@ const nextConfig: NextConfig = {
   // ships with the functions that use it.
   serverExternalPackages: ["ffmpeg-static"],
   outputFileTracingIncludes: {
-    "/api/cake-media/**": ["./node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg"],
-    "/admin/cakes/**": ["./node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg"],
+    "/api/cake-media/**": [
+      "./node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg",
+    ],
+    "/admin/cakes/**": [
+      "./node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg",
+    ],
   },
-  // §2 Index = no → noindex; token pages also send no referrer (§10.5, CLAUDE.md rule 10).
+  // §10.14 on every response (the CSP allowing Stripe, no framing); §2 Index = no → noindex; token pages send no
+  // referrer (§10.5, CLAUDE.md rule 10) — listed after, so their Referrer-Policy wins.
   async headers() {
     return [
+      { source: "/:path*", headers: securityHeaders(where()) },
       ...NOINDEX_PATHS.map((source) => ({
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],

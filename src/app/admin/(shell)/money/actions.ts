@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { connect } from "@/db/client";
 import {
@@ -38,7 +39,7 @@ async function act(
     if (r === "failed") return { kind: "failed" };
     return { kind: "gone" };
   } catch (e) {
-    console.error("money flag", e);
+    logError("money flag", e);
     return { kind: "failed" };
   } finally {
     await close();

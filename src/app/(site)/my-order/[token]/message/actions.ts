@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -46,13 +47,13 @@ export async function sendMessage(
     if (r.kind === "missing") redirect(page);
     if (r.kind !== "sent") return { message, outcome: r.kind };
     await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-      console.error("message mail", e),
+      logError("message mail", e),
     );
     to = `${page}?message=${r.messageId}`;
   } catch (e) {
     // redirect() throws on purpose; anything else is a failed send (§10.8).
     if (e && typeof e === "object" && "digest" in e) throw e;
-    console.error("send message", e);
+    logError("send message", e);
     return { message, outcome: "failed" };
   } finally {
     await close();

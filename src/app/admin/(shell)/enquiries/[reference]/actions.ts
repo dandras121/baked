@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
@@ -77,7 +78,7 @@ export async function moveEnquiryAction(
     }
     return { kind: "moved" };
   } catch (e) {
-    console.error("enquiry move", e);
+    logError("enquiry move", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -102,7 +103,7 @@ function sendNow(site: string) {
     try {
       await processMail(db, mailTransport(), site);
     } catch (e) {
-      console.error("enquiry mail", e);
+      logError("enquiry mail", e);
     } finally {
       await close();
     }

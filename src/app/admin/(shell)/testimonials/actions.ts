@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath, updateTag } from "next/cache";
 import { connect } from "@/db/client";
 import { SITE_URL } from "@/app/layout";
@@ -33,7 +34,7 @@ export async function checkNowAction(): Promise<{
     }
     return { kind: r.kind };
   } catch (e) {
-    console.error("check now", e);
+    logError("check now", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -74,7 +75,7 @@ export async function chooseBusinessAction(
     const k = await firstSync(db);
     return { kind: k === "done" ? "done" : "failed" };
   } catch (e) {
-    console.error("choose business", e);
+    logError("choose business", e);
     return { kind: "failed" };
   } finally {
     await close();

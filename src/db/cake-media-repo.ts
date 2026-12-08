@@ -1,3 +1,4 @@
+import { logError } from "@/lib/log";
 // A cake's photos in the admin (§9.13): up to 8, the first is the card photo; each keeps its focal point and alt text.
 // Changes save at once. The files are public media (putPublic); the rows hold their addresses.
 import { randomUUID } from "node:crypto";
@@ -270,7 +271,7 @@ export async function finishCakeVideo(
       .where(eq(cakeMedia.id, id));
   } catch (e) {
     const words = e instanceof CakeVideoError ? e.words : VIDEO_WORDS.failed;
-    if (!(e instanceof CakeVideoError)) console.error("cake video", e);
+    if (!(e instanceof CakeVideoError)) logError("cake video", e);
     await db
       .update(cakeMedia)
       .set({ status: "failed", problem: words })

@@ -1,3 +1,4 @@
+import { logError } from "@/lib/log";
 // The Google review sync (§11.4, §12 daily 03:00, §9.12 Check now): one full sync from the source into the site's
 // copy, its state remembered. A failed fetch keeps the last values and says what went wrong.
 import { eq } from "drizzle-orm";
@@ -63,7 +64,7 @@ export async function syncReviews(
     await save({ source: source.kind, checkedAt: now, problem: null });
     return { kind: "done", reviews: sync.reviews.length };
   } catch (e) {
-    if (!(e instanceof SourceError)) console.error("review sync", e);
+    if (!(e instanceof SourceError)) logError("review sync", e);
     await save({ problem: PROBLEM });
     return { kind: "failed", problem: PROBLEM };
   }

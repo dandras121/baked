@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -85,10 +86,10 @@ export async function sendComplaint(
     ).reference;
     if (!spam)
       await processMail(db, mailTransport(), SITE_URL, now).catch((e) =>
-        console.error("complaint mail", e),
+        logError("complaint mail", e),
       );
   } catch (error) {
-    console.error("complaint", error);
+    logError("complaint", error);
     return { errors: {}, notice: COMPLAINT_COPY.failed };
   } finally {
     await close();

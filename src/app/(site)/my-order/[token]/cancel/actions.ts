@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -53,7 +54,7 @@ export async function cancelAction(
     to = r.kind === "closed" ? `${page}/cancel` : page;
     if (r.kind === "cancelled")
       await processMail(db, mailTransport(), SITE_URL).catch((e) =>
-        console.error("cancel mail", e),
+        logError("cancel mail", e),
       );
   } finally {
     await close();

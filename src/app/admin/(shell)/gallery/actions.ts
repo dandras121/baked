@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath, updateTag } from "next/cache";
 import {
   deleteGalleryPhoto,
@@ -41,7 +42,7 @@ async function save(
     revalidateGallery();
     return { kind: "saved" };
   } catch (e) {
-    console.error(what, e);
+    logError(what, e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -72,7 +73,7 @@ export async function toggleHomeAction(
     if (kind === "added" || kind === "removed") revalidateGallery();
     return { kind };
   } catch (e) {
-    console.error("toggle home", e);
+    logError("toggle home", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -119,7 +120,7 @@ export async function saveGalleryPhotoAction(
     }
     return { kind };
   } catch (e) {
-    console.error("save gallery photo", e);
+    logError("save gallery photo", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -138,7 +139,7 @@ export async function deleteGalleryPhotoAction(
     revalidatePath("/admin/gallery");
     return { kind: "deleted" };
   } catch (e) {
-    console.error("delete gallery photo", e);
+    logError("delete gallery photo", e);
     return { kind: "failed" };
   } finally {
     await close();

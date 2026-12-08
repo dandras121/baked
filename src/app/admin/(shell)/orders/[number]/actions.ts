@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
@@ -73,7 +74,7 @@ export async function cancelOrderAction(
         try {
           await processMail(c.db, mailTransport(), SITE_URL);
         } catch (e) {
-          console.error("cancel mail", e);
+          logError("cancel mail", e);
         } finally {
           await c.close();
         }
@@ -82,7 +83,7 @@ export async function cancelOrderAction(
     revalidatePath("/admin", "layout");
     return r;
   } catch (e) {
-    console.error("admin cancel", e);
+    logError("admin cancel", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -108,7 +109,7 @@ async function missedSave(
     revalidatePath("/admin", "layout");
     return r;
   } catch (e) {
-    console.error("missed delivery", e);
+    logError("missed delivery", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -176,7 +177,7 @@ export async function sendPayLinkAction(
         try {
           await processMail(c.db, mailTransport(), SITE_URL);
         } catch (e) {
-          console.error("pay link mail", e);
+          logError("pay link mail", e);
         } finally {
           await c.close();
         }
@@ -185,7 +186,7 @@ export async function sendPayLinkAction(
     }
     return r;
   } catch (e) {
-    console.error("send pay link", e);
+    logError("send pay link", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -207,7 +208,7 @@ export async function cancelPayLinkAction(
     revalidatePath("/admin", "layout");
     return { kind: ok ? "saved" : "failed" };
   } catch (e) {
-    console.error("cancel pay link", e);
+    logError("cancel pay link", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -250,7 +251,7 @@ export async function recordHandAction(
     if (r.kind === "saved") revalidatePath("/admin", "layout");
     return r;
   } catch (e) {
-    console.error("record hand money", e);
+    logError("record hand money", e);
     return { kind: "failed" };
   } finally {
     await close();
@@ -269,7 +270,7 @@ export async function removeHandPaymentAction(
     revalidatePath("/admin", "layout");
     return r;
   } catch (e) {
-    console.error("remove hand payment", e);
+    logError("remove hand payment", e);
     return { kind: "failed" };
   } finally {
     await close();

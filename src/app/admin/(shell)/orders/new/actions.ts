@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { SITE_URL } from "@/app/layout";
@@ -60,7 +61,7 @@ export async function addOrderAction(
       try {
         await processMail(c.db, mailTransport(), SITE_URL);
       } catch (e) {
-        console.error("add order mail", e);
+        logError("add order mail", e);
       } finally {
         await c.close();
       }
@@ -70,7 +71,7 @@ export async function addOrderAction(
   } catch (e) {
     if (e instanceof EnquiryTaken)
       return { kind: "enquiry-taken", line: e.line };
-    console.error("add order", e);
+    logError("add order", e);
     return { kind: "failed" };
   } finally {
     await close();

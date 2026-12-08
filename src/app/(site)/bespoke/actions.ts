@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
@@ -106,10 +107,10 @@ export async function sendEnquiry(
     ).reference;
     if (!spam)
       await processMail(db, mailTransport(), SITE_URL, now).catch((e) =>
-        console.error("enquiry mail", e),
+        logError("enquiry mail", e),
       );
   } catch (error) {
-    console.error("bespoke enquiry", error);
+    logError("bespoke enquiry", error);
     return { errors: {}, missing: [], notice: ENQUIRY_COPY.failed };
   } finally {
     await close();
