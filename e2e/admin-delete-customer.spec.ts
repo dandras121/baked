@@ -121,10 +121,10 @@ test("an upcoming order: Delete this customer is off, with the reason under it",
   const del = their.getByRole("button", { name: "Delete this customer" });
   await expect(del).toBeDisabled();
   await expect(del).toHaveAccessibleDescription(
-    "Cancel or complete her upcoming order first.",
+    "Cancel or complete their upcoming order first.",
   );
   await expect(
-    their.getByText("Cancel or complete her upcoming order first."),
+    their.getByText("Cancel or complete their upcoming order first."),
   ).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
@@ -132,7 +132,7 @@ test("an upcoming order: Delete this customer is off, with the reason under it",
   ).toEqual([]);
 });
 
-test("Delete her data: the order stays as “Deleted customer” without contact details; the old status link stops", async ({
+test("Delete their data: the order stays as “Deleted customer” without contact details; the old status link stops", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Deletes shared data once");
@@ -143,7 +143,7 @@ test("Delete her data: the order stays as “Deleted customer” without contact
     .getByRole("button", { name: "Delete this customer" });
   await del.click();
   const dialog = page.getByRole("dialog", {
-    name: `Delete everything about Isla ${tag}? Orders are kept without her name, e-mail, phone and address, because tax law needs them for 6 years. This cannot be undone.`,
+    name: `Delete everything about Isla ${tag}? Orders are kept without their name, e-mail, phone and address, because tax law needs them for 6 years. This cannot be undone.`,
   });
   await expect(dialog).toBeVisible();
   expect(
@@ -153,7 +153,7 @@ test("Delete her data: the order stays as “Deleted customer” without contact
   await dialog.getByRole("button", { name: "Keep it" }).click();
   await expect(dialog).toBeHidden();
   await del.click();
-  await dialog.getByRole("button", { name: "Delete her data" }).click();
+  await dialog.getByRole("button", { name: "Delete their data" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/^Deleted customer ·/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Their data" })).toHaveCount(0);
@@ -207,7 +207,7 @@ test("the complaint page deletes the customer too and goes back to Complaints", 
   await signIn(page, "Linda");
   await page.goto(`/admin/complaints/${complaint}`);
   await page.getByRole("button", { name: "Delete this customer" }).click();
-  await page.getByRole("button", { name: "Delete her data" }).click();
+  await page.getByRole("button", { name: "Delete their data" }).click();
   await expect(page).toHaveURL(/\/admin\/complaints$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Complaints" }),

@@ -21,15 +21,15 @@ export const DELETE_WORDS = {
   button: "Delete this customer",
   blocked: (b: Blocker) =>
     b.kind === "upcoming"
-      ? "Cancel or complete her upcoming order first."
+      ? "Cancel or complete their upcoming order first."
       : b.kind === "refund"
-        ? "Wait until her refund has gone through."
+        ? "Wait until their refund has gone through."
         : b.kind === "hand"
           ? `Record the ${money(b.pence)} you give back by hand first.`
           : `${b.number} still has ${money(b.pence)} to pay — settle it first.`,
   confirm: (name: string) =>
-    `Delete everything about ${name}? Orders are kept without her name, e-mail, phone and address, because tax law needs them for 6 years. This cannot be undone.`,
-  yes: "Delete her data",
+    `Delete everything about ${name}? Orders are kept without their name, e-mail, phone and address, because tax law needs them for 6 years. This cannot be undone.`,
+  yes: "Delete their data",
   no: "Keep it",
   enquiryButton: "Delete this enquiry",
   enquiryConfirm:
