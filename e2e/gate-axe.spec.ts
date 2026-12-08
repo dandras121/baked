@@ -68,6 +68,20 @@ test("the admin screens", async ({ page }) => {
     "/admin/orders/new",
     "/admin/money",
     "/admin/enquiries",
+    // Phase 9
+    "/admin/cakes",
+    "/admin/cakes/new",
+    "/admin/availability",
+    "/admin/content",
+    "/admin/content/faq/new",
+    "/admin/content/legal/terms",
+    "/admin/gallery",
+    "/admin/testimonials",
+    "/admin/emails",
+    "/admin/settings",
+    "/admin/team",
+    "/admin/complaints",
+    "/admin/more",
   ]) {
     await page.goto(path);
     await check(path);
@@ -87,6 +101,22 @@ test("the admin screens", async ({ page }) => {
         .getByRole("heading", { level: 1, name: /^(Change|Edit) the order$/ })
         .waitFor();
       await check("change / edit the order");
+    }
+  }
+  // Phase 9 details: a cake, an enquiry (with the Customer data card), a complaint.
+  for (const [list, prefix, name] of [
+    ["/admin/cakes", "/admin/cakes/", "edit a cake"],
+    ["/admin/enquiries", "/admin/enquiries/BBL-", "enquiry detail"],
+    ["/admin/complaints", "/admin/complaints/BBL-", "a complaint"],
+  ] as const) {
+    await page.goto(list);
+    const link = page
+      .locator(`main a[href^="${prefix}"]:not([href$="/new"])`)
+      .first();
+    if (await link.count()) {
+      await page.goto((await link.getAttribute("href"))!);
+      await page.getByRole("heading", { level: 1 }).first().waitFor();
+      await check(name);
     }
   }
   expect(found).toEqual({});
