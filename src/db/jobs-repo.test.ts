@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { londonInstant } from "@/lib/london-time";
@@ -159,6 +160,24 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
     });
     expect(await runDueJobs(db(), londonInstant(day, 10, 15))).toEqual({});
     expect(await db().select().from(mailSends)).toHaveLength(3);
+  });
+
+  it("Play a morning (from 06:00) never runs the 03:00 clean-up, even on a far day", async () => {
+    const far = "2071-03-14";
+    const keep = await order({ date: day });
+    expect(
+      Object.keys(await runDueJobs(db(), londonInstant(far, 10, 30), 6)),
+    ).toEqual([
+      "daily-list",
+      "on-the-day",
+      "two-days-before",
+      "year-later",
+      "thank-you",
+    ]);
+    // Six years before 2071 would have taken today's order with it.
+    expect(
+      await db().select().from(orders).where(eq(orders.id, keep)),
+    ).toHaveLength(1);
   });
 
   it("2 is not sent for an order confirmed after 08:00 on D-2; 3 is due before its window starts", async () => {

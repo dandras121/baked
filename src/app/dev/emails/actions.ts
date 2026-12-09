@@ -3,14 +3,17 @@
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/app/layout";
 import { connect, databaseUrl } from "@/db/client";
-import { eq } from "drizzle-orm";
-import { runDueJobs } from "@/db/jobs-repo";
+import { and, eq, inArray } from "drizzle-orm";
+import { JOBS, runDueJobs } from "@/db/jobs-repo";
 import { processMail, queueMail } from "@/db/mail-repo";
 import { SAMPLES } from "@/db/mail-templates";
 import { updateMailSettings } from "@/db/mail-settings-repo";
 import { jobRuns } from "@/db/schema";
 import { londonInstant } from "@/lib/london-time";
 import { mailTransport } from "@/lib/mail/transport";
+
+/** Play a morning runs the 06:00, 07:00, 08:00 and 10:00 jobs (§12). */
+const MORNING_HOUR = 6;
 
 /** Puts one sample into the queue and sends it at once (to the outbox outside the live site), then opens /dev/mail. */
 export async function sendSample(form: FormData) {
@@ -42,8 +45,14 @@ export async function playMorning(form: FormData) {
   const { db, close } = connect();
   try {
     const at = londonInstant(day, 10, 30);
-    await db.delete(jobRuns).where(eq(jobRuns.day, day));
-    await runDueJobs(db, at);
+    // Only the morning's e-mail jobs: the 03:00 clean-up at a made-up (maybe far) date would delete real records.
+    const morning = JOBS.filter((j) => j.hour >= MORNING_HOUR).map(
+      (j) => j.name,
+    );
+    await db
+      .delete(jobRuns)
+      .where(and(eq(jobRuns.day, day), inArray(jobRuns.job, morning)));
+    await runDueJobs(db, at, MORNING_HOUR);
     await processMail(db, mailTransport(), SITE_URL, at);
   } finally {
     await close();

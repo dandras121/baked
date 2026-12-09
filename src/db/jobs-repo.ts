@@ -396,6 +396,8 @@ async function tracked(
 export async function runDueJobs(
   db: Db,
   now = new Date(),
+  /** Only the jobs from this hour on (Play a morning: never the 03:00 clean-up at a made-up time). */
+  fromHour = 0,
 ): Promise<Record<string, number | null>> {
   const day = londonDate(now);
   const done = new Set(
@@ -410,6 +412,7 @@ export async function runDueJobs(
   for (const job of JOBS) {
     if (
       done.has(job.name) ||
+      job.hour < fromHour ||
       now.getTime() < londonInstant(day, job.hour).getTime()
     )
       continue;
