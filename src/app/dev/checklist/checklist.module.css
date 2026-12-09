@@ -1,0 +1,124 @@
+/* /dev/checklist (a developer page, not part of the design): readable and tickable on a phone. */
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  color: var(--colour-ink);
+  font: var(--type-body);
+}
+
+.heading {
+  font: var(--type-heading-phone);
+}
+
+.lead,
+.how {
+  color: var(--colour-body);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px -16px;
+  padding: 8px 16px;
+  background: var(--colour-white);
+  border-bottom: 1px solid var(--colour-line);
+}
+
+.total {
+  margin: 0;
+}
+
+.filter,
+.item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.filter {
+  align-items: center;
+  padding: 0;
+}
+
+.filter input,
+.item input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--colour-ink);
+}
+
+.group {
+  margin-top: 32px;
+}
+
+.title {
+  font: var(--type-heading-sm);
+}
+
+.count {
+  color: var(--colour-body);
+  font-weight: 300;
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--colour-ink);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li + li {
+  border-top: 1px solid var(--colour-line);
+}
+
+.item[data-done] > span {
+  color: var(--colour-body);
+}
+
+.source {
+  color: var(--colour-body);
+  font-weight: 300;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--colour-body);
+  font-style: italic;
+}
+
+.clear {
+  min-height: 44px;
+  margin-top: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--colour-ink);
+  border-radius: var(--radius-pill);
+  background: var(--colour-white);
+  color: var(--colour-ink);
+  font: var(--type-body);
+  cursor: pointer;
+}

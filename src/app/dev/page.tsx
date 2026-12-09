@@ -8,7 +8,8 @@ const devPages: {
     | "/dev/motion"
     | "/dev/components"
     | "/dev/error-500"
-    | "/dev/jobs";
+    | "/dev/jobs"
+    | "/dev/checklist";
   title: string;
   slice: string;
 }[] = [
@@ -29,6 +30,11 @@ const devPages: {
     href: "/dev/jobs",
     title: "Automatic jobs — last runs, Run now",
     slice: "10.1",
+  },
+  {
+    href: "/dev/checklist",
+    title: "Ellenőrzőlista — mozgás és akadálymentesség (Bohokának)",
+    slice: "10.4b",
   },
 ];
 
