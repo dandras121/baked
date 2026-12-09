@@ -42,7 +42,7 @@ function DesignedHeroPhoto() {
       <img
         className={styles.photo}
         src="/home/hero-phone-452.webp"
-        srcSet="/home/hero-phone-452.webp 452w, /home/hero-phone-904.webp 904w"
+        srcSet="/home/hero-phone-452.webp 452w, /home/hero-phone-720.webp 720w, /home/hero-phone-904.webp 904w"
         sizes="100vw"
         width={904}
         height={1740}

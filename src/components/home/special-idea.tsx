@@ -2,6 +2,7 @@ import NextLink from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import type { GallerySquare } from "@/lib/home-content";
 import styles from "./special-idea.module.css";
+import { GLOW_SRCSET } from "@/components/home/glow";
 
 /**
  * “Special idea?” (desktop 1588:10482, tablet 1642:11949, phone 1443:9297; §4.1). Four gallery squares
@@ -22,6 +23,8 @@ export function SpecialIdea({
       <img
         className={styles.glow}
         src="/home/glow.webp"
+        srcSet={GLOW_SRCSET}
+        sizes="(min-width: 768px) 61vw, 80vw"
         alt=""
         width={1540}
         height={630}
