@@ -98,7 +98,6 @@ export default async function Page({
           earliestDate: String(o.earliestDate),
         })}
         owner={member.role === "owner"}
-        today={londonDate(new Date())}
         districts={s.postcodeDistricts}
         cakes={cakes}
         designs={designs}

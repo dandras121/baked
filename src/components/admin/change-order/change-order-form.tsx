@@ -65,7 +65,6 @@ export function ChangeOrderForm({
   version,
   initial,
   owner,
-  today,
   districts,
   cakes,
   designs = [],
@@ -78,7 +77,6 @@ export function ChangeOrderForm({
   version: number;
   initial: ChangeForm;
   owner: boolean;
-  today: string;
   districts: string;
   money: {
     totalPence: number;

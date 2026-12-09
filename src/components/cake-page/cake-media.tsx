@@ -77,7 +77,12 @@ export function CakeMedia({
       });
     };
     r.addEventListener("scroll", onScroll, { passive: true });
-    return () => r.removeEventListener("scroll", onScroll);
+    // A swipe made while the page was still loading counts too.
+    if (r.scrollLeft > 0) onScroll();
+    return () => {
+      cancelAnimationFrame(frame);
+      r.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   const view = (item: MediaItem | undefined, i: number) => {

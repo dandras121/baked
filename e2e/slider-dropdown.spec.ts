@@ -159,6 +159,12 @@ test("ANIM-09: keyboard Enter opens and closes; 360 ms each way; reduced motion 
 test("ANIM-09: a #question link opens that row (on the same page)", async ({
   page,
 }) => {
+  // A visitor clicks the link once the page is live: before that, Next.js rewrites the address on hydration
+  // and drops a hash set a few milliseconds after load (a test-only race).
+  await expect(row(page, "what-if-i-am-not-in")).toHaveAttribute(
+    "style",
+    /--question-h/,
+  );
   await page.goto("/dev/components#what-if-i-am-not-in");
   await expect(row(page, "what-if-i-am-not-in")).toHaveAttribute(
     "data-open",
