@@ -67,7 +67,8 @@
 }
 
 .name {
-  margin: calc(1 * var(--u)) calc(12 * var(--u)) 0 calc(15.47 * var(--u));
+  /* Room between the picture and the title (Bohoka 2026-12-10). */
+  margin: calc(14 * var(--u)) calc(16 * var(--u)) 0;
   color: var(--colour-display);
   font: var(--type-card-title);
   font-variation-settings: var(--font-display-axes);
@@ -95,7 +96,7 @@
   display: -webkit-box;
   max-width: calc(250 * var(--u));
   /* Room for the letters' tails (g, y, p) inside the clip; the negative margin keeps the place (Bohoka 2026-11-04). */
-  margin: 0 0 -0.2em calc(15.47 * var(--u));
+  margin: calc(4 * var(--u)) 0 -0.2em calc(16 * var(--u));
   padding-bottom: 0.2em;
   overflow: hidden;
   color: var(--colour-accent);
@@ -113,8 +114,8 @@
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  padding: calc(4 * var(--u)) calc(8.5 * var(--u)) calc(9 * var(--u))
-    calc(15.47 * var(--u));
+  /* The price and View keep clear of the card's corner (Bohoka 2026-12-10). */
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u));
 }
 
 .tiers {
@@ -150,17 +151,16 @@
   }
 
   .name {
-    margin: calc(4.46 * var(--u)) calc(12 * var(--u)) 0 calc(8.76 * var(--u));
+    margin: calc(16 * var(--u)) calc(16 * var(--u)) 0;
   }
 
   .flavour {
-    margin: calc(5 * var(--u)) 0 0 calc(12.68 * var(--u));
+    margin: calc(6 * var(--u)) 0 0 calc(16 * var(--u));
   }
 
   .bottom {
     flex-wrap: nowrap;
-    padding: calc(4 * var(--u)) calc(6.63 * var(--u)) calc(7 * var(--u))
-      calc(12.68 * var(--u));
+    padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u));
   }
 
   .tiers {
