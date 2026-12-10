@@ -228,11 +228,11 @@
   }
 
   .name {
-    font-size: 27px;
+    font-size: var(--size-card-title-desktop);
   }
 
   .from {
-    font-size: 17px;
+    font-size: var(--size-price-desktop);
   }
 }
 

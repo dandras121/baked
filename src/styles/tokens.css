@@ -280,6 +280,9 @@
 
   /* @group Type — Manrope */
   --type-card-desc: 300 max(calc(13px * var(--type-scale)), min(13px, 14px))/1.6 var(--font-quote); /* cake card description, accent · style guide Manrope Light 13 */
+  --size-card-title-desktop: 27px; /* cake card title at its desktop size, kept on the tablet · Bohoka 2026-12-10 */
+  --size-price-desktop: 17px; /* cake card price at its desktop size, kept on the tablet · Bohoka 2026-12-10 */
+  --size-field-desktop: 16px; /* catalogue search text at its desktop size, kept on the tablet · Bohoka 2026-12-10 */
   --type-review-author: 600 max(calc(14px * var(--type-scale)), min(14px, 14px))/normal var(--font-quote); /* review author · Figma V2/Quote/SemiBold 14 */
   --type-review-meta: 300 max(calc(12px * var(--type-scale)), min(12px, 14px))/normal var(--font-quote); /* review stars and date, rating line · Figma V2/Quote/Light 12 */
 
