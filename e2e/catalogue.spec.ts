@@ -230,6 +230,14 @@ test("phone: no View, the whole card is the link and presses like a button; a fa
   expect(await line(0, "::after")).toBe("rgba(36, 27, 51, 0.08)");
   expect(await line(1, "::before")).toBe("rgba(36, 27, 51, 0.08)");
   expect(await line(1, "::after")).toBe("rgba(0, 0, 0, 0)");
+  // The last row's bottom edge has the same faint line, along its round corners (Bohoka 2026-12-10).
+  const bottom = (cell: number) =>
+    cards(page)
+      .nth(cell)
+      .evaluate((el) => getComputedStyle(el.firstElementChild!).boxShadow);
+  expect(await bottom(11)).toContain("rgba(36, 27, 51, 0.08)");
+  expect(await bottom(10)).toContain("rgba(36, 27, 51, 0.08)");
+  expect(await bottom(9)).toBe("none");
   // Holding a finger on the description presses the whole card (ANIM-07), and lifting it opens the cake.
   const article = first.locator("[data-cake-card]");
   const p = (await first.locator("p").first().boundingBox())!;

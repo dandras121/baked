@@ -209,26 +209,31 @@
 /* Phone: the cards touch and have square corners; only the four outer corners of the block are rounded — the first
    card's top left, the second's top right, and among the last two, the left one's bottom left and the right one's
    bottom right — and a hairline in the faintest grey runs between neighbours (Bohoka 2026-12-10; data-edges from
-   gridEdges in src/lib/catalogue.ts). Corners: 19 / 196 of the card's width, as drawn. */
+   gridEdges in src/lib/catalogue.ts). Corners: 24 / 196 of the card's width (drawn 19; Bohoka 2026-12-10: a little
+   rounder). The cards of the last row carry the hairline along their bottom edge too, round corners included. */
 @media (max-width: 767.98px) {
   .cell {
     position: relative;
   }
 
   .grid .cell[data-edges~="tl"] > * {
-    border-top-left-radius: calc(100cqw / 2 * 19 / 196);
+    border-top-left-radius: calc(100cqw / 2 * 24 / 196);
   }
 
   .grid .cell[data-edges~="tr"] > * {
-    border-top-right-radius: calc(100cqw / 2 * 19 / 196);
+    border-top-right-radius: calc(100cqw / 2 * 24 / 196);
   }
 
   .grid .cell[data-edges~="bl"] > * {
-    border-bottom-left-radius: calc(100cqw / 2 * 19 / 196);
+    border-bottom-left-radius: calc(100cqw / 2 * 24 / 196);
   }
 
   .grid .cell[data-edges~="br"] > * {
-    border-bottom-right-radius: calc(100cqw / 2 * 19 / 196);
+    border-bottom-right-radius: calc(100cqw / 2 * 24 / 196);
+  }
+
+  .grid .cell[data-edges]:not([data-edges~="b"]) > * {
+    box-shadow: inset 0 -0.5px 0 var(--colour-line-hairline);
   }
 
   .cell[data-edges~="r"]::after,
