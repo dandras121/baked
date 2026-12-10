@@ -16,7 +16,7 @@ import { checkCakeForm, EMPTY_CAKE } from "../src/lib/admin/cake-form";
 import { settled, signIn } from "./admin-helpers";
 
 // Slice 9.2c: the card video (§9.13, 1801:13221) — Add photo / video, the wrong-file words, the closed and open crops,
-// Replace, Remove, and the corner button on the site's card (ANIM-11).
+// Replace, Remove, and the still on the site's card (the card never plays it: Bohoka 2026-12-10).
 const tag = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 const name = `Zz Card ${tag}`;
 let id = 0;
@@ -70,10 +70,7 @@ test.beforeAll(async () => {
       .jpeg()
       .toBuffer();
     await addCakePhoto(db, id, photo);
-    await db
-      .update(cakes)
-      .set({ visible: true })
-      .where(eq(cakes.id, id));
+    await db.update(cakes).set({ visible: true }).where(eq(cakes.id, id));
   } finally {
     await close();
   }
@@ -87,7 +84,7 @@ test.afterAll(async () => {
   }
 });
 
-test("card video: wrong file refused, add, crops, replace, remove; the card gets its corner button", async ({
+test("card video: wrong file refused, add, crops, replace, remove; the card shows its still", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "one cake: one viewport");
@@ -135,15 +132,21 @@ test("card video: wrong file refused, add, crops, replace, remove; the card gets
       .violations,
   ).toEqual([]);
 
-  // The site's card has its corner button now.
+  // The site's card shows the still, with no button and no video (Bohoka 2026-12-10).
   const site = await page.context().newPage();
+  const siteCard = site
+    .locator("[data-cake-card]")
+    .filter({ has: site.getByRole("link", { name, exact: true }) });
   await site.goto("/cakes");
   await site.getByRole("searchbox").first().fill(tag);
-  await expect(
-    site.getByRole("button", { name: `Show the ${name} video` }),
-  ).toBeVisible();
+  await expect(siteCard.locator("[data-frame] img")).toHaveAttribute(
+    "src",
+    /-still\.webp$/,
+  );
+  await expect(siteCard.getByRole("button")).toHaveCount(0);
+  await expect(siteCard.locator("video")).toHaveCount(0);
 
-  // Replace: a new still; Remove: back to one button, and the card loses its corner button.
+  // Replace: a new still; Remove: back to one button, and the card loses the still.
   const before = await still.getAttribute("src");
   await pick("Replace", await clip(5, 1440));
   await expect(still).not.toHaveAttribute("src", before!, { timeout: 90_000 });
@@ -160,9 +163,7 @@ test("card video: wrong file refused, add, crops, replace, remove; the card gets
   await site.goto("/cakes");
   await site.getByRole("searchbox").first().fill(tag);
   await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
-  await expect(
-    site.getByRole("button", { name: `Show the ${name} video` }),
-  ).toHaveCount(0);
+  await expect(siteCard.locator("[data-frame]")).toHaveCount(0);
   // Off the site through the admin, so the cached Home row and catalogue forget it too.
   await page.getByRole("button", { name: "Delete this design" }).click();
   await page

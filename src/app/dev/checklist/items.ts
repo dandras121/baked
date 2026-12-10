@@ -224,6 +224,11 @@ export const GROUPS: CheckGroup[] = [
         source: "A§9 · ANIM-07",
       },
       {
+        id: "a07-card",
+        text: "Telefonon a tortakártya (Home és Cakes) egésze gombként nyomódik le, és felengedéskor megnyílik a torta oldala; ha a Home sorát oldalra húzod, nem nyílik meg. Tableten és desktopon a kártya nem mozdul, a View gomb a gomb.",
+        source: "Bohoka 2026-12-10 · ANIM-07",
+      },
+      {
         id: "a07-admin",
         text: "Az adminban semmi nem méreteződik.",
         source: "A§9 · ANIM-07",
@@ -312,39 +317,6 @@ export const GROUPS: CheckGroup[] = [
         id: "a10-same",
         text: "Ugyanaz a jelző a herón, a véleményeken, az About kártyákon, a telefonos tortaképeken és a nagyított Gallery nézetben, minden méretben ugyanakkora; a Home tortakarusszelén nincs ilyen.",
         source: "A§9 · ANIM-10",
-      },
-    ],
-  },
-  {
-    id: "anim-11",
-    title: "Tortakártya videója (ANIM-11)",
-    how: "A Cakes oldalon a próbavideós tortáknál (pl. The Lothian, Bramble & Cream, Sugar Peony) a kártya sarokgombja.",
-    links: [{ href: "/cakes", label: "Cakes" }],
-    items: [
-      {
-        id: "a11-button",
-        text: "A sarokgomb rámutatva nő, és reagál a megnyomásra.",
-        source: "A§9 · ANIM-11",
-      },
-      {
-        id: "a11-open",
-        text: "Felengedéskor a kép 0,5 s alatt a helyén nagyobbodik és belenagyít; a torta a kép alsó élén marad; a cím lassan az alsó sorba zsugorodik; a leírás és a szintek lágyan elhalványulnak és kicsit zsugorodnak; a nyilak befelé fordulnak, mint a menü nyila.",
-        source: "A§9 · ANIM-11",
-      },
-      {
-        id: "a11-video",
-        text: "A videó csak a teljes kinyílás után indul, a körbefordulásnál nem látszik újrakezdés, és nem lehet megállítani.",
-        source: "A§9 · ANIM-11",
-      },
-      {
-        id: "a11-close",
-        text: "Bezáráskor a videó megáll, visszaáll az álló első képkockára, és minden visszafelé lejátszódik; egy másik kártyát megnyitva az első bezárul; a kártya mérete soha nem változik.",
-        source: "A§9 · ANIM-11",
-      },
-      {
-        id: "a11-design",
-        text: "A tortaoldalon (ahová a kártya „Customise a design” gombja visz) a kártya forgó videója nem jelenik meg; a tortaoldal saját fotói és videói igen.",
-        source: "ANIM-11",
       },
     ],
   },

@@ -18,10 +18,11 @@ test("every ANIMATIONS §9 group is there; a tick survives a reload; only-open h
   );
   await expect(page.getByRole("checkbox")).toHaveCount(total + 1);
   await expect(page.getByText(`0 / ${total}`)).toBeVisible();
-  // Every ANIM from 04 to 25 has at least one line.
+  // Every ANIM from 04 to 25 has at least one line, but ANIM-11: the card video was removed (Bohoka 2026-12-10).
   const text = await page.locator("main").innerText();
   for (let n = 4; n <= 25; n++)
-    expect(text).toContain(`ANIM-${String(n).padStart(2, "0")}`);
+    if (n === 11) expect(text).not.toContain("ANIM-11");
+    else expect(text).toContain(`ANIM-${String(n).padStart(2, "0")}`);
 
   await page.screenshot({
     path: `.shots/10.4b/checklist-${testInfo.project.name}.png`,
