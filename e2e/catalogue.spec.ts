@@ -280,10 +280,12 @@ test("tablet and desktop: no View, the card is the link with a square picture, g
     const third = (await cards(page).nth(2).boundingBox())!;
     expect(third.x + third.width - card.x).toBeCloseTo((vw * 1200) / 1280, 0);
   } else {
-    // Tablet: two in a row, each the desktop card at 1280 (381.33 px), the name and price at their desktop size.
-    expect(card.width).toBeCloseTo(381.33, 0);
+    // Tablet: two big cards in a row across the page, 40 px from its sides; the name and price at their desktop size.
+    const vw = page.viewportSize()!.width;
     const second = (await cards(page).nth(1).boundingBox())!;
     expect(second.y).toBeCloseTo(card.y, 0);
+    expect(card.x).toBeCloseTo(40, 0);
+    expect(second.x + second.width).toBeCloseTo(vw - 40, 0);
     expect(
       await first
         .getByRole("heading")

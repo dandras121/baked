@@ -213,13 +213,18 @@
 }
 
 /*
- * Tablet: the desktop card at its 1280 size (Bohoka 2026-12-10: „használd ugyanazt a kártyát, mint desktopon”) — one
- * design px is one CSS px inside the card, and the name and price at their desktop size (the tablet type scale would
- * make them 0.8; the description and the tiers are the same in both bands). The catalogue shows two in a row.
+ * Tablet: the desktop card (Bohoka 2026-12-10: „használd ugyanazt a kártyát, mint desktopon”) — one design px is one
+ * CSS px inside the card, and the name and price at their desktop size (the tablet type scale would make them 0.8;
+ * the description and the tiers are the same in both bands). Big cards that fill the page: two to a row in the
+ * catalogue, and on Home as wide as a catalogue column (the page less 40 + 28 + 40, halved).
  */
 @media (min-width: 768px) and (max-width: 1119.98px) {
   .card {
     --u: 1px;
+  }
+
+  .card[data-variant="home"] {
+    width: calc((100cqw - 108px) / 2);
   }
 
   .name {

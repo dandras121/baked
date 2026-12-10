@@ -540,15 +540,13 @@
   }
 }
 
-/* Tablet: two in a row, each the desktop card at its 1280 size (Bohoka 2026-12-10); narrower tablets shrink the two
-   columns a little rather than scroll sideways. */
+/* Tablet: two big cards in a row across the page, 40 px from its sides (Bohoka 2026-12-10). */
 @media (min-width: 768px) and (max-width: 1119.98px) {
   .grid {
-    grid-template-columns: repeat(2, minmax(0, 381.33px));
-    justify-content: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 36px 28px;
     width: auto;
-    margin-inline: 20px;
+    margin-inline: 40px;
   }
 }
 
