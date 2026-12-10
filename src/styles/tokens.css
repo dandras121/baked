@@ -307,6 +307,10 @@
   --shadow-cake-card: 0 0 9.6px 0 rgb(255 255 255 / 0.63); /* cake card glow · 1487:8534 */
   --shadow-cake-card-lift: 0 3px 16px 0 rgb(46 27 69 / 0.15); /* catalogue cake card on white, tablet and desktop · Bohoka 2026-12-10 */
   --shadow-header: 0 4px 16px 0 rgb(36 27 51 / 0.1); /* sticky header when scrolled · ANIM-24 */
+  --shadow-surface: 0 4px 16px 0 rgb(36 27 51 / 0.1); /* white buttons, fields, pills and boxes on the public site instead of an edge, like “My order” · Bohoka 2026-12-10 */
+  --public-edge: transparent; /* the edge of a white surface on the public site: none (the admin sets initial and keeps the drawn edge) · Bohoka 2026-12-10 */
+  --public-lift: var(--shadow-surface); /* the shadow of a white surface on the public site (admin: initial = none) · Bohoka 2026-12-10 */
+  --public-fill: var(--colour-white); /* the fill of a surface drawn see-through, white on the public site (admin: initial = as drawn) · Bohoka 2026-12-10 */
   --shadow-underline: 0 0 5.7px var(--colour-lilac); /* navigation underline glow · ANIMATIONS §2 */
   --shadow-map: 0 0 42px 0 rgb(255 255 255 / 0.4); /* white glow around the West Lothian map · 1367:10108 */
   --blur-glass: 17px; /* testimonial backdrop blur · 701:4792 */

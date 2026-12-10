@@ -102,18 +102,19 @@
   gap: 10px;
   height: 46px;
   padding: 0 12px 0 16px;
-  border: 1px solid var(--colour-line-field);
+  border: 1px solid var(--public-edge, var(--colour-line-field));
   border-radius: var(--radius-pill);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   cursor: text;
 }
 
 .search:hover {
-  border-color: var(--colour-line-field-hover);
+  border-color: var(--public-edge, var(--colour-line-field-hover));
 }
 
 .search:focus-within {
-  border-color: var(--colour-line-field-active);
+  border-color: var(--public-edge, var(--colour-line-field-active));
 }
 
 .search:has(:focus-visible) {
@@ -319,9 +320,10 @@
   min-width: 160px;
   height: 36px;
   padding: 0 16px;
-  border: 1px solid var(--colour-ink);
+  border: 1px solid var(--public-edge, var(--colour-ink));
   border-radius: var(--radius-pill);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   font: var(--type-button);
   letter-spacing: var(--type-button-ls);

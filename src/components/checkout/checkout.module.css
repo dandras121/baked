@@ -477,9 +477,10 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--colour-line-field);
+  border: 1px solid var(--public-edge, var(--colour-line-field));
   border-radius: 50%;
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   cursor: pointer;
 }
@@ -563,7 +564,9 @@
 }
 
 .day[data-state="available"] {
-  border-color: var(--colour-line-field);
+  border-color: var(--public-edge, var(--colour-line-field));
+  background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   cursor: pointer;
 }
@@ -626,9 +629,10 @@
 .chip {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--colour-line-checkbox);
+  border: 1px solid var(--public-edge, var(--colour-line-checkbox));
   border-radius: var(--radius-pill);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   font: var(--type-pill-phone);
   cursor: pointer;
@@ -736,16 +740,19 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border: 1px solid var(--colour-line-field);
+  border: 1px solid var(--public-edge, var(--colour-line-field));
   border-radius: var(--radius-field);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   cursor: pointer;
 }
 
 .card[data-checked] {
   border-color: var(--colour-ink);
   background: var(--colour-selected-wash);
-  box-shadow: inset 0 0 0 0.5px var(--colour-ink);
+  box-shadow:
+    inset 0 0 0 0.5px var(--colour-ink),
+    var(--public-lift, 0 0 transparent);
 }
 
 /* Keyboard focus: the card's own edge darkens (no extra ring). */
@@ -816,9 +823,10 @@
   align-items: center;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--colour-ink);
+  border: 1px solid var(--public-edge, var(--colour-ink));
   border-radius: var(--radius-pill);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   font: var(--type-pill-phone);
   cursor: pointer;
@@ -832,12 +840,15 @@
 }
 
 .window[data-checked] {
+  border-color: var(--colour-ink);
   background: var(--colour-ink);
   color: var(--colour-white);
 }
 
 .window:has(:focus-visible) {
-  box-shadow: 0 0 0 1px var(--colour-ink);
+  box-shadow:
+    0 0 0 1px var(--colour-ink),
+    var(--public-lift, 0 0 transparent);
 }
 
 /* ---- The phone's sticky summary bar and sheet (§5 Phone; 1102:9148) ---- */

@@ -1,6 +1,10 @@
 /* The admin (§9.1): paper background, no tablet scaling (the 0.8 rule does not apply, Decided D10). */
 .admin {
   --type-scale: 1;
+  /* The admin keeps its drawn edges; the public site's white surfaces have a shadow instead (Bohoka 2026-12-10). */
+  --public-edge: initial;
+  --public-lift: initial;
+  --public-fill: initial;
   min-height: 100dvh;
   background: var(--colour-paper);
   color: var(--colour-ink);

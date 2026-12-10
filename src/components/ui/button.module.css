@@ -47,16 +47,19 @@
 }
 
 .outline {
-  border-color: var(--colour-ink);
-  background: transparent;
+  border-color: var(--public-edge, var(--colour-ink));
+  background: var(--public-fill, transparent);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   letter-spacing: 0.005em;
 }
 
-/* Second choice in a dialog — 974:9144: white, display-violet border and label. */
+/* Second choice in a dialog — 974:9144: white, display-violet border and label (on the public site: no border, a
+   soft shadow, Bohoka 2026-12-10). */
 .secondary {
-  border-color: var(--colour-display);
+  border-color: var(--public-edge, var(--colour-display));
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-display);
 }
 

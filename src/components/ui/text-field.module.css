@@ -45,15 +45,16 @@
   align-items: center;
   gap: var(--space-16);
   width: 100%;
-  border: 1px solid var(--colour-line-field);
+  border: 1px solid var(--public-edge, var(--colour-line-field));
   border-radius: var(--radius-field);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   cursor: text;
 }
 
 .box:active,
 .box:focus-within {
-  border-color: var(--colour-line-field-active);
+  border-color: var(--public-edge, var(--colour-line-field-active));
 }
 
 .box:has(:focus-visible) {
@@ -151,7 +152,7 @@
   }
 
   .box {
-    border-color: var(--colour-ink);
+    border-color: var(--public-edge, var(--colour-ink));
   }
 
   .control {

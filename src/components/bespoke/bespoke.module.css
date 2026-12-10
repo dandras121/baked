@@ -114,8 +114,9 @@
   align-items: center;
   gap: 16px;
   padding: 10px 16px 10px 10px;
-  border: 1px solid var(--colour-line-rule);
+  border: 1px solid var(--public-edge, var(--colour-line-rule));
   border-radius: 10px;
+  box-shadow: var(--public-lift, none);
   background: var(--colour-surface-soft, var(--colour-white));
 }
 

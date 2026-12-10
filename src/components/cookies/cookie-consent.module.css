@@ -17,7 +17,7 @@
   margin-inline: auto;
   padding: calc(17px * var(--type-scale)) calc(23px * var(--type-scale))
     calc(23px * var(--type-scale));
-  border: 1px solid var(--colour-line-cookie);
+  border: 1px solid var(--public-edge, var(--colour-line-cookie));
   border-radius: 14px;
   background: var(--colour-card-translucent);
   box-shadow: var(--shadow-card);
@@ -84,10 +84,10 @@
     width: 100%;
     padding: 25px 19px calc(23px + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
-    border-color: var(--colour-line-icon-button);
+    border-color: var(--public-edge, var(--colour-line-icon-button));
     border-radius: 18px 18px 0 0;
     background: var(--colour-white);
-    box-shadow: none;
+    box-shadow: var(--public-lift, none);
   }
 
   .grabber {
@@ -144,7 +144,7 @@
 }
 
 .panel.panel {
-  border-color: var(--colour-line-icon-button);
+  border-color: var(--public-edge, var(--colour-line-icon-button));
 }
 
 .panelTitle {
@@ -180,8 +180,9 @@
   gap: var(--space-16);
   padding: calc(11px * var(--type-scale)) calc(19px * var(--type-scale))
     calc(13px * var(--type-scale)) calc(17px * var(--type-scale));
-  border: 1px solid var(--colour-line-category);
+  border: 1px solid var(--public-edge, var(--colour-line-category));
   border-radius: var(--radius-field);
+  box-shadow: var(--public-lift, none);
 }
 
 .rowName {

@@ -2,9 +2,10 @@
   display: inline-flex;
   align-items: center;
   padding: calc(10px * var(--type-scale)) calc(20px * var(--type-scale));
-  border: 1px solid var(--colour-line-pill);
+  border: 1px solid var(--public-edge, var(--colour-line-pill));
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--public-fill, transparent);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   font: var(--type-nav);
   white-space: nowrap;

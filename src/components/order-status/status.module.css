@@ -135,9 +135,10 @@
   grid-area: panel;
   align-self: start;
   padding: 17px;
-  border: 1px solid var(--colour-panel-border);
+  border: 1px solid var(--public-edge, var(--colour-panel-border));
   border-radius: 14px;
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
 }
 
 .panelLabel {

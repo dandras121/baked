@@ -227,8 +227,10 @@
   min-width: 0;
   min-height: 44px;
   padding: 12px;
-  border: 1px solid var(--colour-ink);
+  border: 1px solid var(--public-edge, var(--colour-ink));
   border-radius: var(--radius-field);
+  background: var(--public-fill, transparent);
+  box-shadow: var(--public-lift, none);
   cursor: pointer;
 }
 
@@ -237,8 +239,11 @@
 }
 
 .pill[data-checked] {
+  border-color: var(--colour-ink);
   background: var(--colour-selected-wash);
-  box-shadow: inset 0 0 0 0.5px var(--colour-ink);
+  box-shadow:
+    inset 0 0 0 0.5px var(--colour-ink),
+    var(--public-lift, 0 0 transparent);
 }
 
 /* Keyboard focus: the pill's own edge darkens (no extra ring, Bohoka 2026-10-31); it also grows (ANIM-07). */
@@ -407,9 +412,10 @@
     width: calc(49.36 * var(--u));
     height: calc(27.33 * var(--u));
     padding: 0;
-    border: 1px solid var(--colour-display);
+    border: 1px solid var(--public-edge, var(--colour-display));
     border-radius: var(--radius-pill);
-    background: var(--colour-arrow-wash);
+    background: var(--public-fill, var(--colour-arrow-wash));
+    box-shadow: var(--public-lift, none);
     color: var(--colour-display);
     cursor: pointer;
   }
@@ -513,7 +519,7 @@
     flex-basis: calc((100% - 36 * var(--u)) / 4);
     gap: calc(6 * var(--u));
     padding: calc(16 * var(--u)) calc(18 * var(--u));
-    border-color: var(--colour-line-field);
+    border-color: var(--public-edge, var(--colour-line-field));
   }
 
   .pills[data-kind="choice"] .pill {
@@ -645,9 +651,10 @@
 
 .panel {
   padding: 16px;
-  border: 1px solid var(--colour-line-category);
+  border: 1px solid var(--public-edge, var(--colour-line-category));
   border-radius: 14px;
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
 }
 
 .lines {
@@ -814,13 +821,14 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--colour-ink);
+  border: 1px solid var(--public-edge, var(--colour-ink));
   border-radius: var(--radius-pill);
   background: var(--colour-white);
-  box-shadow: none;
+  box-shadow: var(--public-lift, none);
 }
 
 .pills[data-kind] .pill[data-checked] {
+  border-color: var(--colour-ink);
   background: var(--colour-ink);
 }
 
@@ -840,7 +848,7 @@
 }
 
 .panel {
-  border-color: var(--colour-line-field);
+  border-color: var(--public-edge, var(--colour-line-field));
 }
 
 @media (min-width: 768px) {

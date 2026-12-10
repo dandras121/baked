@@ -16,8 +16,10 @@
 .box {
   margin: 0;
   padding: 12px 14px;
-  border: 1.5px solid var(--colour-lilac);
+  border: 1.5px solid var(--public-edge, var(--colour-lilac));
   border-radius: 10px;
+  background: var(--public-fill, transparent);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   font: var(--type-body-sm);
   overflow-wrap: anywhere;

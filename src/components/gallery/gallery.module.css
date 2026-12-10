@@ -151,9 +151,10 @@
   min-width: 160px;
   height: 36px;
   padding: 0 16px;
-  border: 1px solid var(--colour-ink);
+  border: 1px solid var(--public-edge, var(--colour-ink));
   border-radius: var(--radius-pill);
   background: var(--colour-white);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
   font: var(--type-button);
   letter-spacing: var(--type-button-ls);

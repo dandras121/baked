@@ -35,8 +35,9 @@
   min-height: 46px;
   height: 46px;
   padding-block: 0;
-  border-color: var(--colour-ink);
-  background: transparent;
+  border-color: var(--public-edge, var(--colour-ink));
+  background: var(--public-fill, transparent);
+  box-shadow: var(--public-lift, none);
   color: var(--colour-ink);
 }
 

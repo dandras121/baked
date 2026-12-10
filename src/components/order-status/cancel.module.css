@@ -39,7 +39,7 @@
 
 /* The only maroon in the package (1037:9203): white fill, maroon border and label. */
 .danger {
-  border-color: var(--colour-error);
+  border-color: var(--public-edge, var(--colour-error));
   color: var(--colour-error);
 }
 
