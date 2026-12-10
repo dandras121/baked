@@ -245,9 +245,32 @@
     outline-offset: -2px;
   }
 
-  /* Home: the price alone, at the right of the bottom row, where it was beside View. */
-  .buy {
-    min-height: calc(36 * var(--u));
+  /* Home (Bohoka 2026-12-10: a much lower white strip): a square picture, the name and the description, then the
+     tiers above the serves at the left with the price at their right, level with the serves. */
+  .card[data-variant="home"] {
+    --pic-closed: calc(274 * var(--u));
+    min-height: 0;
+  }
+
+  .card[data-variant="home"] .name {
+    margin-top: calc(10 * var(--u));
+  }
+
+  .card[data-variant="home"] .bottom {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: calc(8 * var(--u));
+    padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u));
+  }
+
+  .card[data-variant="home"] .tiers {
+    flex-basis: auto;
+    gap: calc(2 * var(--u));
+    white-space: nowrap;
+  }
+
+  .card[data-variant="home"] .buy {
+    white-space: nowrap;
   }
 }
 
