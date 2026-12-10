@@ -6,9 +6,9 @@ import styles from "./cake-card.module.css";
 /**
  * The cake card (§4.1, §4.2; desktop 1776:12902, tablet 1776:12914, phone catalogue 1777:12902, phone Home
  * 1777:12926). View and the cake name go to the cake page; the rest of the card is not a link — except on the phone,
- * where the card has no View and is a link as a whole (Bohoka 2026-12-10). The picture: the card video's still
- * first frame in the closed crop when Linda gave one, else the main photo (the placeholder until photos arrive). The
- * card never opens in place: the corner button and its video are gone (ANIM-11 removed, Bohoka 2026-12-10).
+ * where the card has no View and is a link as a whole (Bohoka 2026-12-10). The picture: the cake's main photo at
+ * Linda's focal point (the placeholder until photos arrive). The card video, its corner button and ANIM-11 left the
+ * system on 2026-12-10 (Bohoka: „képek lesznek”).
  */
 export function CakeCard({
   cake,
@@ -31,8 +31,7 @@ export function CakeCard({
     >
       <div className={styles.picture}>
         <div className={styles.media} data-media>
-          {/* Without a card video: the main photo at Linda's focal point (§9.13). */}
-          {!cake.cardVideo && cake.photo && (
+          {cake.photo && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               className={styles.photo}
@@ -43,12 +42,6 @@ export function CakeCard({
                 objectPosition: `${Math.round(cake.photo.focalX * 100)}% ${Math.round(cake.photo.focalY * 100)}%`,
               }}
             />
-          )}
-          {cake.cardVideo && (
-            <div className={styles.frame} data-frame>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cake.cardVideo.still} alt="" loading="lazy" />
-            </div>
           )}
         </div>
       </div>

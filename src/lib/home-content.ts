@@ -6,9 +6,6 @@ import { numberInWords } from "./words";
 
 export type CakeSize = { serves: number; tiers: number; pricePence: number };
 
-/** The card video's web versions and the still of frame 0 (§9.13, ANIM-11). */
-export type CardVideo = { still: string; v1080: string; v1440: string };
-
 export type CakeRow = {
   slug: string;
   name: string;
@@ -20,7 +17,6 @@ export type CakeRow = {
   /** The occasions (§4.2 filters) and the text the search looks in (§4.2, 3.3). */
   categories?: string[];
   whatItIs?: string;
-  cardVideo?: CardVideo | null;
   /** The main photo (the first photo, §9.13) with its focal point. */
   photo?: CardPhoto | null;
 };
@@ -43,8 +39,6 @@ export type CakeCardData = {
   serves: string;
   /** "From £185" — the smallest price. */
   from: string;
-  /** Without one the card shows its main photo and no corner button (ANIM-11). */
-  cardVideo: CardVideo | null;
   /** The main photo; without one the drawn placeholder (§0.6). */
   photo?: CardPhoto | null;
 };
@@ -67,7 +61,6 @@ export function cakeCard(cake: CakeRow): CakeCardData | null {
     tiers,
     serves: `Serves ${smallest.serves}`,
     from: `From ${formatPrice(cheapest)}`,
-    cardVideo: cake.cardVideo ?? null,
     photo: cake.photo ?? null,
   };
 }

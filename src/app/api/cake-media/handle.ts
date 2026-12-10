@@ -9,46 +9,26 @@ import {
   startCakeVideo,
   type AdminMedia,
 } from "@/db/cake-media-repo";
-import { setCardVideo } from "@/db/card-video-repo";
 import { setPagePhoto } from "@/db/page-photo-repo";
 import { addGalleryPhoto, replaceGalleryPhoto } from "@/db/admin-gallery-repo";
 import type { AdminGalleryPhoto } from "@/lib/admin/gallery";
 import { isPageSlot, type PagePhoto } from "@/lib/page-photos";
 import { connect } from "@/db/client";
-import type { CardVideo } from "@/lib/home-content";
 import { CAKE_PHOTO, PHOTO_WORDS } from "@/lib/uploads/cake-photo";
 import { CAKE_VIDEO, VIDEO_WORDS } from "@/lib/uploads/cake-video";
-import { CARD_VIDEO, CARD_VIDEO_WORDS } from "@/lib/uploads/video-rules";
 
 /**
- * card: the card video (one per cake, converted before the answer; the old one stays until then). page: a page photo
- * (§9.12), its slot instead of a cake. gallery: a gallery photo (§9.18) — new, or a Replace for mediaId.
+ * page: a page photo (§9.12), its slot instead of a cake. gallery: a gallery photo (§9.18) — new, or a Replace for mediaId.
  */
-export type MediaKind =
-  "photo" | "video" | "cover" | "card" | "page" | "gallery";
-const KINDS: MediaKind[] = [
-  "photo",
-  "video",
-  "cover",
-  "card",
-  "page",
-  "gallery",
-];
+export type MediaKind = "photo" | "video" | "cover" | "page" | "gallery";
+const KINDS: MediaKind[] = ["photo", "video", "cover", "page", "gallery"];
 export const kindOf = (v: unknown): MediaKind =>
   KINDS.includes(v as MediaKind) ? (v as MediaKind) : "photo";
-export const isVideo = (k: MediaKind) => k === "video" || k === "card";
+export const isVideo = (k: MediaKind) => k === "video";
 export const maxBytes = (k: MediaKind) =>
-  k === "video"
-    ? CAKE_VIDEO.maxBytes
-    : k === "card"
-      ? CARD_VIDEO.maxBytes
-      : CAKE_PHOTO.maxBytes;
+  k === "video" ? CAKE_VIDEO.maxBytes : CAKE_PHOTO.maxBytes;
 export const tooBig = (k: MediaKind, bytes: number) =>
-  k === "video"
-    ? VIDEO_WORDS.size(bytes)
-    : k === "card"
-      ? CARD_VIDEO_WORDS.size(bytes)
-      : PHOTO_WORDS.size(bytes);
+  k === "video" ? VIDEO_WORDS.size(bytes) : PHOTO_WORDS.size(bytes);
 export const TYPES = {
   photo: ["image/jpeg", "image/png", "image/heic", "image/heif"],
   video: ["video/mp4", "video/quicktime"],
@@ -68,7 +48,6 @@ export async function handleMedia(
 ): Promise<{
   media?: AdminMedia;
   poster?: string;
-  card?: CardVideo;
   page?: PagePhoto;
   gallery?: AdminGalleryPhoto;
   words?: string;
@@ -84,10 +63,6 @@ export async function handleMedia(
       return { words: "Nothing was changed — please try again." };
     const r = await setPagePhoto(db, input.slot, input.data);
     return r.ok ? { page: r.photo } : { words: r.words };
-  }
-  if (input.kind === "card") {
-    const r = await setCardVideo(db, input.cakeId, input.data);
-    return r.ok ? { card: r.video } : { words: r.words };
   }
   if (input.kind === "cover") {
     const r = await setVideoCover(

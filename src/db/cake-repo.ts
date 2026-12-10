@@ -6,7 +6,6 @@ import { SAMPLE_CATALOGUE } from "@/lib/sample-catalogue";
 import { slugify } from "@/lib/slug";
 import type { connect } from "./client";
 import {
-  cakeCardVideos,
   cakeMedia,
   cakeOptionChoices,
   cakeOptions,
@@ -141,33 +140,13 @@ export async function replaceOldSamples(db: Db): Promise<number> {
   return old.length;
 }
 
-/** The synthetic test clip (scripts/card-test-clip.geq) as the card video of five sample cakes (dev and previews). */
-export const SAMPLE_CARD_VIDEO = {
-  path1080: "/samples/card-video/card-1080.mp4",
-  path1440: "/samples/card-video/card-1440.mp4",
-  stillPath: "/samples/card-video/card-still.webp",
+/** The synthetic test clip (scripts/card-test-clip.geq) as the sample cake-page video and its cover (dev and
+ * previews). It was the card video's test clip until the card video left the system (Bohoka 2026-12-10); the files
+ * keep their place so the rows already on the previews still find them. */
+const SAMPLE_PAGE_VIDEO = {
+  path: "/samples/card-video/card-1080.mp4",
+  poster: "/samples/card-video/card-still.webp",
 };
-const WITH_CARD_VIDEO = [
-  "The Lothian",
-  "Bramble & Cream",
-  "Sugar Peony",
-  "Almond & Rose",
-  "Midnight Berry",
-];
-
-export async function ensureSampleCardVideos(db: Db): Promise<number> {
-  const rows = await db
-    .select({ id: cakes.id })
-    .from(cakes)
-    .where(and(inArray(cakes.name, WITH_CARD_VIDEO), isNull(cakes.deletedAt)));
-  if (!rows.length) return 0;
-  const added = await db
-    .insert(cakeCardVideos)
-    .values(rows.map((r) => ({ cakeId: r.id, ...SAMPLE_CARD_VIDEO })))
-    .onConflictDoNothing()
-    .returning({ id: cakeCardVideos.cakeId });
-  return added.length;
-}
 
 /** Sample cake-page media (dev and previews): three photos and a video on The Lothian, one photo on Bramble & Cream. */
 export async function ensureSampleMedia(db: Db): Promise<number> {
@@ -188,8 +167,8 @@ export async function ensureSampleMedia(db: Db): Promise<number> {
       },
       {
         kind: "video",
-        path: SAMPLE_CARD_VIDEO.path1080,
-        poster: SAMPLE_CARD_VIDEO.stillPath,
+        path: SAMPLE_PAGE_VIDEO.path,
+        poster: SAMPLE_PAGE_VIDEO.poster,
         alt: "",
       },
       {

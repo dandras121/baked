@@ -1,6 +1,5 @@
-// Sending one file of Edit a cake to the store (§9.13): the photos, the videos, a video's cover and the card video.
+// Sending one file of Edit a cake to the store (§9.13): the photos, the videos and a video's cover.
 import type { AdminMedia } from "@/db/cake-media-repo";
-import type { CardVideo } from "@/lib/home-content";
 import type { PagePhoto } from "@/lib/page-photos";
 import type { AdminGalleryPhoto } from "@/lib/admin/gallery";
 import type { BlobMode } from "@/lib/storage";
@@ -9,13 +8,12 @@ import { videoType } from "@/lib/uploads/video-rules";
 export type Answer = {
   media?: AdminMedia;
   poster?: string;
-  card?: CardVideo;
   page?: PagePhoto;
   gallery?: AdminGalleryPhoto;
   words?: string;
 };
-type Kind = "photo" | "video" | "cover" | "card" | "page" | "gallery";
-const isVideo = (k: Kind) => k === "video" || k === "card";
+type Kind = "photo" | "video" | "cover" | "page" | "gallery";
+const isVideo = (k: Kind) => k === "video";
 
 /** A video's length and size from the browser's own reading of it; null when it cannot read it (the server checks). */
 export function videoMeta(
@@ -46,7 +44,7 @@ export const videoLength = async (file: File) =>
 
 /**
  * One file to the store: straight to the Blob store when one is connected (a photo 15 MB, a video 500 MB), else
- * through the site. kind: a photo, a video, a new cover for the video mediaId, the card video, or a page photo for
+ * through the site. kind: a photo, a video, a new cover for the video mediaId, or a page photo for
  * `slot` (cakeId 0).
  */
 export async function upload(

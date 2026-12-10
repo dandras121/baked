@@ -107,7 +107,8 @@ export const closedDays = pgTable("closed_days", {
 
 /**
  * The catalogue (§9.13, §11.3) — the part slice 2.3 needs for the Home cake row (Bohoka 2026-10-30:
- * "most csak a szükséges rész"); options, allergens, categories, photos and the card video join in 3.1.
+ * "most csak a szükséges rész"); options, allergens, categories and photos join in 3.1. (The card video, also from
+ * 3.1, left the system on 2026-12-10, Bohoka: migration 0057.)
  * A deleted cake is kept (soft delete): its slug is never reused, its name can be.
  */
 export const cakes = pgTable(
@@ -528,22 +529,6 @@ export const cakeMedia = pgTable(
     index("media_cake").on(t.cakeId, t.position),
   ],
 );
-
-/**
- * The card video (§9.13, Decided 2026-10-22; claude/torta-video-szabalyrendszer.md): one per cake, shown only on
- * the cake card — closed: its first frame, open: playing (ANIM-11). Web versions 1080 and 1440 square, and a still.
- */
-export const cakeCardVideos = pgTable("cake_card_videos", {
-  cakeId: integer("cake_id")
-    .primaryKey()
-    .references(() => cakes.id, { onDelete: "cascade" }),
-  path1080: text("path_1080").notNull(),
-  path1440: text("path_1440").notNull(),
-  stillPath: text("still_path").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
 
 /**
  * The checkout draft (§10.2): its id lives in the httpOnly cookie `bbl_session`. Deleted after 24 hours without

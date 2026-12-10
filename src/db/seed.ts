@@ -4,11 +4,7 @@
 import type { ApiReviewPage } from "@/lib/reviews";
 import { INITIAL_SETTINGS } from "@/lib/settings";
 import fixture from "./fixtures/google-reviews.json";
-import {
-  ensureSampleCardVideos,
-  ensureSampleCatalogue,
-  ensureSampleMedia,
-} from "./cake-repo";
+import { ensureSampleCatalogue, ensureSampleMedia } from "./cake-repo";
 import { ensureSampleComplaints } from "./complaints-admin-repo";
 import { ensureSampleEnquiries } from "./enquiries-admin-repo";
 import { ensureFaq } from "./faq-repo";
@@ -53,7 +49,6 @@ export async function seed(url?: string) {
     await ensureSampleGallery(db);
     await db.delete(cakes);
     await ensureSampleCatalogue(db);
-    await ensureSampleCardVideos(db);
     await ensureSampleMedia(db);
     await importSampleReviews(db);
     await db.delete(faqQuestions);

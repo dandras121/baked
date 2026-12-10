@@ -12,7 +12,6 @@ import { ensureSampleGallery } from "./gallery-repo";
 import { ensureFirstOwner } from "./team-repo";
 import { ensureLegalPages } from "./legal-repo";
 import {
-  ensureSampleCardVideos,
   ensureSampleCatalogue,
   ensureSampleMedia,
   replaceOldSamples,
@@ -49,8 +48,6 @@ async function main() {
       const cakes = await ensureSampleCatalogue(db);
       if (cakes)
         console.log(`deploy-setup: ${cakes} preview sample cakes added`);
-      if (await ensureSampleCardVideos(db))
-        console.log("deploy-setup: preview sample card videos added");
       if (await ensureSampleMedia(db))
         console.log("deploy-setup: preview sample cake media added");
       if (await ensureSampleGallery(db))
