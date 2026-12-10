@@ -292,11 +292,12 @@
 @media (max-width: 767.98px) {
   .card[data-variant="catalogue"] {
     --c: calc(100cqw / 196);
-    --pic-closed: calc(195 * var(--c));
+    /* A square picture and a low white strip under it (Bohoka 2026-12-10; drawn 195 + 128). */
+    --pic-closed: calc(196 * var(--c));
     container-type: inline-size;
     width: 100%;
     min-height: 0;
-    aspect-ratio: 196 / 323;
+    aspect-ratio: 196 / 306;
     /* The cards touch, edge to edge, with square corners; the grid rounds the block's four outer corners
        (catalogue.module.css, Bohoka 2026-12-10). On white the glow has nothing to show against. */
     border-radius: 0;
@@ -304,9 +305,9 @@
   }
 
   /* No View on the phone (Bohoka 2026-12-10): the name, the description and the tiers and price share the space
-     under the picture with more room around them. */
+     under a square picture in a low strip (Bohoka 2026-12-10). */
   .card[data-variant="catalogue"] .name {
-    margin: calc(14 * var(--c)) calc(12 * var(--c)) 0;
+    margin: calc(11 * var(--c)) calc(12 * var(--c)) 0;
     font-size: calc(18 * var(--c));
     line-height: 1.18;
   }
@@ -320,29 +321,30 @@
 
   .card[data-variant="catalogue"] .flavour {
     max-width: none;
-    margin: calc(6 * var(--c)) calc(12 * var(--c)) 0;
+    margin: calc(3 * var(--c)) calc(12 * var(--c)) 0;
     font-size: calc(11 * var(--c));
     line-height: 1.6;
   }
 
+  /* The tiers above the serves at the left, the price at the right, level with the serves. */
   .card[data-variant="catalogue"] .bottom {
-    flex-direction: column;
     flex-wrap: nowrap;
-    align-items: flex-start;
-    gap: calc(6 * var(--c));
-    padding: 0 calc(12 * var(--c)) calc(14 * var(--c));
+    align-items: flex-end;
+    gap: calc(8 * var(--c));
+    padding: 0 calc(12 * var(--c)) calc(11 * var(--c));
   }
 
   .card[data-variant="catalogue"] .tiers {
-    flex-direction: row;
     flex-basis: auto;
-    gap: 0.9em;
+    gap: calc(2 * var(--c));
     font-size: calc(8 * var(--c));
+    white-space: nowrap;
   }
 
   .card[data-variant="catalogue"] .buy {
     min-height: 0;
-    margin: 0;
+    margin: 0 0 0 auto;
+    white-space: nowrap;
   }
 
   .card[data-variant="catalogue"] .from {
