@@ -14,8 +14,8 @@ const OPEN_EVENT = "bbl:cake-card-open";
 
 /**
  * The cake card (§4.1, §4.2; desktop 1776:12902, tablet 1776:12914, phone catalogue 1777:12902, phone Home
- * 1777:12926). View and the cake name go to the cake page; the rest of the card is not a link — except the phone
- * catalogue card, which has no View and is a link as a whole (Bohoka 2026-12-10). With a card video
+ * 1777:12926). View and the cake name go to the cake page; the rest of the card is not a link — except on the phone,
+ * where the card has no View and is a link as a whole (Bohoka 2026-12-10). With a card video
  * the corner button opens the card in place (ANIM-11): the picture grows and zooms in on the cake, the title moves
  * into the bottom row, the description and tiers fade; closing reverses it. Without one: the main photo (the
  * placeholder until photos arrive) and no button.
@@ -67,9 +67,9 @@ export function CakeCard({
       className={styles.card}
       data-variant={variant}
       data-cake-card
-      // Phone catalogue: the whole card is the link and presses like a button (Bohoka 2026-12-10); from 768 px
-      // up View is the button and the card stays still (src/motion/interactions.ts).
-      data-pressable-phone={variant === "catalogue" ? "" : undefined}
+      // Phone: the whole card is the link and presses like a button (Bohoka 2026-12-10); from 768 px up View is
+      // the button and the card stays still (src/motion/interactions.ts).
+      data-pressable-phone=""
       data-open={open ? "" : undefined}
     >
       <div className={styles.picture}>

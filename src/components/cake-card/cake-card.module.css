@@ -329,6 +329,52 @@
 }
 
 /*
+ * Every phone card, on Home and in the catalogue (Bohoka 2026-12-10): no View — the whole card is the cake link and
+ * presses like a button (data-pressable-phone, src/motion/interactions.ts). The name's link covers the card; the
+ * corner video button stays above it.
+ */
+@media (max-width: 767.98px) {
+  /* Static, so the link's cover below reaches the whole card. */
+  .name {
+    position: static;
+  }
+
+  .nameLink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  /* The picture makes no layer of its own, so the corner button's z-index counts in the card. */
+  .picture {
+    z-index: auto;
+  }
+
+  .corner {
+    z-index: 4;
+  }
+
+  .nameLink:focus-visible {
+    outline: none;
+  }
+
+  .card:has(.nameLink:focus-visible) {
+    outline: 2px solid var(--colour-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .view {
+    display: none;
+  }
+
+  /* Home: the price alone, at the right of the bottom row, where it was beside View. */
+  .buy {
+    min-height: calc(36 * var(--u));
+  }
+}
+
+/*
  * Phone catalogue card (V2 · Card / Cake — mobil v3, 1777:12902): 196 × 323 design px, scaled to its column
  * (two columns, edge to edge, Bohoka 2026-12-10), so every length is a share of the card's own width (--c is read inside the card, where 100cqw is the card).
  */
@@ -360,8 +406,6 @@
   /* No View on the phone (Bohoka 2026-12-10): the name, the description and the tiers and price share the space
      under the picture with more room around them. */
   .card[data-variant="catalogue"] .name {
-    /* Static, so the link's cover below reaches the whole card. */
-    position: static;
     margin: calc(14 * var(--c)) calc(12 * var(--c)) 0;
     font-size: calc(18 * var(--c));
     line-height: 1.18;
@@ -372,33 +416,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  /* The whole card is the link: the name's hit area covers the card; the corner button stays above it. */
-  .card[data-variant="catalogue"] .nameLink::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-  }
-
-  /* The corner button stays above the cover: the picture makes no layer of its own, so the button's z-index counts
-     in the card. */
-  .card[data-variant="catalogue"] .picture {
-    z-index: auto;
-  }
-
-  .card[data-variant="catalogue"] .corner {
-    z-index: 4;
-  }
-
-  .card[data-variant="catalogue"] .nameLink:focus-visible {
-    outline: none;
-  }
-
-  .card[data-variant="catalogue"]:has(.nameLink:focus-visible) {
-    outline: 2px solid var(--colour-focus-ring);
-    outline-offset: -2px;
   }
 
   .card[data-variant="catalogue"] .flavour {
@@ -424,14 +441,11 @@
   }
 
   .card[data-variant="catalogue"] .buy {
+    min-height: 0;
     margin: 0;
   }
 
   .card[data-variant="catalogue"] .from {
     font-size: calc(13 * var(--c));
-  }
-
-  .card[data-variant="catalogue"] .view {
-    display: none;
   }
 }

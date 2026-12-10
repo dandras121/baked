@@ -338,7 +338,7 @@ test("the big Home titles stay on one line on iPad widths", async ({
 // Slice 2.3: the cake row and “Special idea?” (§4.1).
 test("cake row: the first ten visible designs in Linda's order (Bohoka 2026-10-31), View opens the cake page", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto("/?hero=live");
   await expect(page.getByTestId("hero")).toHaveCount(1);
   const cards = page.locator("[data-cake-card]");
@@ -362,7 +362,21 @@ test("cake row: the first ten visible designs in Linda's order (Bohoka 2026-10-3
   await expect(
     page.getByRole("link", { name: "View the whole collection" }),
   ).toHaveAttribute("href", "/cakes");
-  await first.getByRole("link", { name: "View The Lothian" }).click();
+  if (testInfo.project.name === "phone") {
+    // The phone card has no View: a tap anywhere on it opens the cake (Bohoka 2026-12-10).
+    await expect(
+      first.getByRole("link", { name: "View The Lothian" }),
+    ).toBeHidden();
+    // The link covers the card, so the tap lands on it wherever it falls.
+    await first.scrollIntoViewIfNeeded();
+    const desc = (await first.locator("p").first().boundingBox())!;
+    await page.touchscreen.tap(
+      desc.x + desc.width / 2,
+      desc.y + desc.height / 2,
+    );
+  } else {
+    await first.getByRole("link", { name: "View The Lothian" }).click();
+  }
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "The Lothian" }),
