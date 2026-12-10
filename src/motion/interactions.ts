@@ -1,5 +1,5 @@
 // ANIM-07 (pressables) and ANIM-05 (writable fields) for the whole public site, by one delegated listener.
-// Mark elements in markup: data-pressable (= button), "nav", "row", "fold"; fields: data-writable on the field box.
+// Mark elements in markup: data-pressable (= button), "nav", "row", "fold", "card"; fields: data-writable on the field box.
 // For "nav", "row" and "fold" only the child [data-pressable-content] scales (§7E). Actions stay on the native click,
 // which browsers fire on release inside the element.
 import {
@@ -15,7 +15,7 @@ import {
 import { isMotionReduced } from "./reduced-motion";
 
 const SELECTOR = "[data-pressable], [data-pressable-phone], [data-writable]";
-// data-pressable-phone: a pressable on phone widths only (the phone catalogue card, Bohoka 2026-12-10).
+// data-pressable-phone: a pressable on phone widths only (the Home cake card, Bohoka 2026-12-10).
 const PHONE = "(max-width: 767.98px)";
 const MOVE_CANCEL_PX = 10;
 
@@ -26,12 +26,18 @@ const running = new WeakMap<HTMLElement, Animation>();
 function kindOf(el: HTMLElement): Kind {
   if (el.hasAttribute("data-writable")) return "field";
   const v = el.dataset.pressable;
-  return v === "nav" || v === "row" || v === "fold" ? v : "button";
+  return v === "nav" || v === "row" || v === "fold" || v === "card"
+    ? v
+    : "button";
 }
 
 function targetOf(el: HTMLElement): HTMLElement {
   // A pressable card scales itself, never the content of a button inside it.
-  if (el.hasAttribute("data-pressable-phone")) return el;
+  if (
+    el.hasAttribute("data-pressable-phone") ||
+    el.dataset.pressable === "card"
+  )
+    return el;
   return el.querySelector<HTMLElement>("[data-pressable-content]") ?? el;
 }
 

@@ -2,10 +2,13 @@
 import data from "./keyframes.json";
 
 export type Row = readonly [number, number];
-export type Kind = "button" | "nav" | "row" | "fold" | "field";
+export type Kind = "button" | "nav" | "row" | "fold" | "card" | "field";
 
 /** A fold-out row (FAQ and the other drop-downs) grows a quarter as much as a button (Bohoka 2026-11-05). */
 export const FOLD_SHARE = 0.25;
+/** A catalogue cake card grows half as much as a button with a cursor: about 5 % (Bohoka 2026-12-10). A finger
+ *  presses it like a button, as on the phone. */
+export const CARD_SHARE = 0.5;
 export type Part = "hoverIn" | "hoverOut" | "press" | "release";
 export type Input = "mouse" | "touch";
 
@@ -18,6 +21,12 @@ export function rowsFor(kind: Kind, part: Part, input: Input): Row[] | null {
   if (kind === "fold") {
     const full = rowsFor("row", part, input);
     return full && full.map(([t, v]) => [t, 1 + (v - 1) * FOLD_SHARE] as const);
+  }
+  if (kind === "card") {
+    const full = rowsFor("button", part, input);
+    return input === "touch"
+      ? full
+      : full && full.map(([t, v]) => [t, 1 + (v - 1) * CARD_SHARE] as const);
   }
   const rows = (r: number[][]) => r as unknown as Row[];
   if (kind === "nav") {

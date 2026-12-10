@@ -6,7 +6,8 @@ import styles from "./cake-card.module.css";
 /**
  * The cake card (§4.1, §4.2; desktop 1776:12902, tablet 1776:12914, phone catalogue 1777:12902, phone Home
  * 1777:12926). View and the cake name go to the cake page; the rest of the card is not a link — except on the phone,
- * where the card has no View and is a link as a whole (Bohoka 2026-12-10). The picture: the cake's main photo at
+ * where the card has no View and is a link as a whole (Bohoka 2026-12-10); so is the catalogue card at every width, with a square
+ * picture (Bohoka 2026-12-10). The picture: the cake's main photo at
  * Linda's focal point (the placeholder until photos arrive). The card video, its corner button and ANIM-11 left the
  * system on 2026-12-10 (Bohoka: „képek lesznek”).
  */
@@ -25,9 +26,12 @@ export function CakeCard({
       className={styles.card}
       data-variant={variant}
       data-cake-card
-      // Phone: the whole card is the link and presses like a button (Bohoka 2026-12-10); from 768 px up View is
-      // the button and the card stays still (src/motion/interactions.ts).
-      data-pressable-phone=""
+      // The catalogue card is the link as a whole and presses like a button at every width, growing about 5 % under a
+      // cursor (Bohoka 2026-12-10). The Home card does so on the phone; from 768 px up its View is the button
+      // (src/motion/interactions.ts).
+      {...(variant === "catalogue"
+        ? { "data-pressable": "card" }
+        : { "data-pressable-phone": "" })}
     >
       <div className={styles.picture}>
         <div className={styles.media} data-media>

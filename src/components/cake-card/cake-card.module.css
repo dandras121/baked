@@ -154,10 +154,98 @@
   }
 }
 
-/* Catalogue, tablet and desktop: the cards stand on white, so a soft shadow sets each one apart (Bohoka 2026-12-10). */
+/*
+ * Catalogue, tablet and desktop (Bohoka 2026-12-10): the cards stand on white with a soft shadow; each fills its
+ * column (catalogue.module.css). No View: the whole card is the cake link and presses like a button, growing about
+ * 5 % under a cursor (data-pressable="card", src/motion/interactions.ts). The picture is square; under it a low white
+ * strip: the name with the price at its right, the description, the tiers and serves.
+ */
 @media (min-width: 768px) {
   .card[data-variant="catalogue"] {
+    --pic-closed: auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     box-shadow: var(--shadow-cake-card-lift);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  .card[data-variant="catalogue"] .picture {
+    grid-column: 1 / -1;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .card[data-variant="catalogue"] .photo {
+    height: 100%;
+  }
+
+  /* The bottom row's boxes step aside, so the price can stand on the name's line. */
+  .card[data-variant="catalogue"] .bottom,
+  .card[data-variant="catalogue"] .buy {
+    display: contents;
+  }
+
+  .card[data-variant="catalogue"] .name {
+    position: static;
+    grid-row: 2;
+    grid-column: 1;
+    align-self: baseline;
+    margin: calc(16 * var(--u)) calc(12 * var(--u)) 0 calc(20 * var(--u));
+  }
+
+  .card[data-variant="catalogue"] .nameLink {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .card[data-variant="catalogue"] .nameLink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  .card[data-variant="catalogue"] .nameLink:focus-visible {
+    outline: none;
+  }
+
+  .card[data-variant="catalogue"]:has(.nameLink:focus-visible) {
+    outline: 2px solid var(--colour-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .card[data-variant="catalogue"] .from {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: baseline;
+    margin: calc(16 * var(--u)) calc(20 * var(--u)) 0 0;
+    white-space: nowrap;
+  }
+
+  .card[data-variant="catalogue"] .flavour {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    max-width: none;
+    margin: calc(4 * var(--u)) calc(20 * var(--u)) 0;
+  }
+
+  /* The tiers and serves on one line at the bottom. */
+  .card[data-variant="catalogue"] .tiers {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-self: end;
+    gap: 0.9em;
+    margin: calc(10 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u));
+  }
+
+  .card[data-variant="catalogue"] .view {
+    display: none;
   }
 }
 

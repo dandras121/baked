@@ -134,6 +134,24 @@ describe("RESPONSIVE §1 / ANIM-12–13: overlays follow the input", () => {
   });
 });
 
+describe("catalogue cake cards (Bohoka 2026-12-10)", () => {
+  it("grow half as much as a button with a cursor (1.05), and press like a button under a finger", () => {
+    expect(rowsFor("card", "hoverIn", "mouse")!.at(-1)![1]).toBeCloseTo(1.05);
+    for (const part of ["hoverIn", "hoverOut", "press", "release"] as const) {
+      const button = rowsFor("button", part, "mouse")!;
+      const card = rowsFor("card", part, "mouse")!;
+      expect(card.map(([t]) => t)).toEqual(button.map(([t]) => t));
+      card.forEach(([, v], i) =>
+        expect(v - 1).toBeCloseTo((button[i][1] - 1) / 2),
+      );
+    }
+    for (const part of ["press", "release"] as const)
+      expect(rowsFor("card", part, "touch")).toEqual(
+        rowsFor("button", part, "touch"),
+      );
+  });
+});
+
 describe("fold-out rows (FAQ, Bohoka 2026-11-05)", () => {
   it("grow a quarter as much as a button, in the same time", () => {
     for (const part of ["hoverIn", "press", "release"] as const) {

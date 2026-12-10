@@ -491,10 +491,13 @@
     padding: calc(50 * var(--u)) 0 calc(20 * var(--u));
   }
 
+  /* Three columns across the page, 40 px from its sides (Bohoka 2026-12-10: bigger cards that fill the screen); the
+     gaps leave room for a card growing 5 % under the cursor. */
   .grid {
-    grid-template-columns: repeat(3, calc(355 * var(--u)));
-    justify-content: center;
-    gap: calc(16 * var(--u)) calc(33 * var(--u));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(36 * var(--u)) calc(28 * var(--u));
+    width: calc(1200 * var(--u));
+    margin-inline: auto;
   }
 
   .paging {

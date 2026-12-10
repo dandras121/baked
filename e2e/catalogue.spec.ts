@@ -257,20 +257,44 @@ test("phone: no View, the whole card is the link and presses like a button; a fa
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
 });
 
-test("tablet and desktop: View stays and the card itself does not move on hover", async ({
+test("tablet and desktop: no View, the card is the link with a square picture, grows 5 % under the cursor and opens the cake (Bohoka 2026-12-10)", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "wider screens");
   await page.goto("/cakes");
   const first = cards(page).first();
-  await expect(first.getByRole("link", { name: /^View/ })).toBeVisible();
+  await expect(first.getByRole("link", { name: /^View/ })).toBeHidden();
+  await expect(first.getByRole("link")).toHaveCount(1);
+  await expect(first.getByRole("link")).toHaveAccessibleName("The Lothian");
   const article = first.locator("[data-cake-card]");
+  await article.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  // The picture is square and as wide as the card.
+  const pic = (await first.locator("[data-media]").boundingBox())!;
+  const card = (await article.boundingBox())!;
+  expect(Math.abs(pic.width - pic.height)).toBeLessThan(1);
+  expect(Math.abs(pic.width - card.width)).toBeLessThan(1);
+  // Three columns filling the page: 1200 of 1280 design px.
+  const vw = page.viewportSize()!.width;
+  const third = (await cards(page).nth(2).boundingBox())!;
+  expect(third.x + third.width - card.x).toBeCloseTo((vw * 1200) / 1280, 0);
+  // The price stands on the name's line, to its right.
+  const name = (await first.getByRole("heading").boundingBox())!;
+  const price = (await first.getByText(/^From £/).boundingBox())!;
+  expect(price.x).toBeGreaterThan(name.x + 40);
+  expect(
+    Math.abs(price.y + price.height - (name.y + name.height)),
+  ).toBeLessThan(8);
+  // A cursor on the description grows the whole card by 5 % (ANIM-07, half a button's growth); a click opens it.
   const p = (await first.locator("p").first().boundingBox())!;
   await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
-  await page.waitForTimeout(400);
-  expect(await article.evaluate((el) => getComputedStyle(el).transform)).toBe(
-    "none",
-  );
+  await expect
+    .poll(() =>
+      article.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+    )
+    .toBeCloseTo(1.05, 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
 });
 
 test("axe: no violations, with every card shown", async ({
