@@ -150,6 +150,36 @@ test.describe("with touch (phone)", () => {
     expect(Math.round(panel.y + panel.height)).toBe(viewport.height);
   });
 
+  test("ANIM-13: the way in starts on the sheet layout, at the bottom, from the first frame (no jump at the end)", async ({
+    page,
+  }) => {
+    // Record the layout at the moment each animation is created: started on the centred dialog layout, iOS Safari
+    // played the whole way in mid-screen and then jumped down (Bohoka 2026-12-10).
+    await page.addInitScript(() => {
+      const seen: { kind: string | null; gap: number }[] = [];
+      (window as unknown as { seen: typeof seen }).seen = seen;
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const d = this.closest("dialog");
+        if (d && this.parentElement === d && !this.matches("[class*=scrim]")) {
+          const el = this as HTMLElement;
+          seen.push({
+            kind: d.getAttribute("data-kind"),
+            // Panel bottom against the dialog bottom, without transforms.
+            gap: d.clientHeight - (el.offsetTop + el.offsetHeight),
+          });
+        }
+        return animate.apply(this, args);
+      };
+    });
+    await openByTouch(page);
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: unknown[] }).seen,
+    );
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen[0]).toEqual({ kind: "sheet", gap: 0 });
+  });
+
   test("ANIM-13: a short drag springs back; a drag past a third closes", async ({
     page,
   }) => {

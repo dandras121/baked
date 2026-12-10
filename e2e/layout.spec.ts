@@ -122,8 +122,8 @@ test("R§1 the header slot is sticky on every band", async ({ page }) => {
       .locator("header")
       .first()
       .evaluate((el) => parseFloat(getComputedStyle(el).minHeight));
-    // The tablet has the 77 px desktop bar since Bohoka 2026-10-31.
-    expect(height).toBe(width >= 768 ? 77 : 55);
+    // The tablet has the 77 px desktop bar since Bohoka 2026-10-31; the phone bar is 150 % of 55 since 2026-12-10.
+    expect(height).toBe(width >= 768 ? 77 : 82.5);
   }
 });
 

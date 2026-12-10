@@ -90,10 +90,25 @@ export function Overlay({
   });
   const [kind, setKind] = useState<"dialog" | "sheet">(forced ?? "dialog");
   const [mounted, setMounted] = useState(open);
+  const [seenOpen, setSeenOpen] = useState(false);
   const titleId = useId();
   const descId = useId();
 
-  if (open && !mounted) setMounted(true);
+  // The kind is chosen while rendering, the moment it opens, so the very first frame already has the sheet (or
+  // dialog) layout. Chosen later, the way in started on the centred dialog layout and iOS Safari kept that offset
+  // until the animation ended: the sheet rose in mid-screen, then jumped to the bottom (Bohoka 2026-12-10).
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    if (open) {
+      if (!mounted) setMounted(true);
+      const which =
+        forced ??
+        (typeof window === "undefined"
+          ? "dialog"
+          : overlayKind(window.innerWidth));
+      if (which !== kind) setKind(which);
+    }
+  }
 
   // Leaving the page while it is open (a link inside it, Back, or the page being hidden by the router): close the
   // modal and give the page its scrolling back, or the page stays frozen and clicks can go nowhere.
@@ -161,19 +176,17 @@ export function Overlay({
     );
   }, []);
 
-  // Open: choose the kind from the input, show the modal, play the way in.
+  // Open: show the modal in the kind chosen above (already in the DOM), play the way in.
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog || dialog.open) return;
-    const which = forced ?? overlayKind(window.innerWidth);
-    setKind(which);
     opener.current = document.activeElement;
     document.documentElement.dataset.overlayOpen = "";
     dialog.showModal();
     shown.current = dialog;
     const p = parts();
-    if (p) animateIn(p, which);
-  }, [open, mounted, forced, animateIn]);
+    if (p) animateIn(p, kind);
+  }, [open, mounted, kind, animateIn]);
 
   // Close: play the way out from where it is, then close the modal and give the focus back.
   useEffect(() => {
