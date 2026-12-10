@@ -336,7 +336,7 @@ test("the big Home titles stay on one line on iPad widths", async ({
 });
 
 // Slice 2.3: the cake row and “Special idea?” (§4.1).
-test("cake row: the first ten visible designs in Linda's order (Bohoka 2026-10-31), View opens the cake page", async ({
+test("cake row: the first ten visible designs in Linda's order (Bohoka 2026-10-31), the card opens the cake page", async ({
   page,
 }, testInfo) => {
   await page.goto("/?hero=live");
@@ -362,20 +362,28 @@ test("cake row: the first ten visible designs in Linda's order (Bohoka 2026-10-3
   await expect(
     page.getByRole("link", { name: "View the whole collection" }),
   ).toHaveAttribute("href", "/cakes");
+  // No View at any width: the whole card is the link (Bohoka 2026-12-10); a tap or a click anywhere on it opens the cake.
+  await expect(first.getByRole("link")).toHaveCount(1);
+  await expect(first.getByRole("link")).toHaveAccessibleName("The Lothian");
+  await first.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const desc = (await first.locator("p").first().boundingBox())!;
   if (testInfo.project.name === "phone") {
-    // The phone card has no View: a tap anywhere on it opens the cake (Bohoka 2026-12-10).
-    await expect(
-      first.getByRole("link", { name: "View The Lothian" }),
-    ).toBeHidden();
-    // The link covers the card, so the tap lands on it wherever it falls.
-    await first.scrollIntoViewIfNeeded();
-    const desc = (await first.locator("p").first().boundingBox())!;
     await page.touchscreen.tap(
       desc.x + desc.width / 2,
       desc.y + desc.height / 2,
     );
   } else {
-    await first.getByRole("link", { name: "View The Lothian" }).click();
+    // Tablet and desktop: a square picture; a cursor grows the card 5 % (ANIM-07, half a button's growth).
+    const pic = (await first.locator("[data-media]").boundingBox())!;
+    expect(Math.abs(pic.width - pic.height)).toBeLessThan(1);
+    await page.mouse.move(desc.x + desc.width / 2, desc.y + desc.height / 2);
+    await expect
+      .poll(() =>
+        first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+      )
+      .toBeCloseTo(1.05, 2);
+    await page.mouse.down();
+    await page.mouse.up();
   }
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
   await expect(

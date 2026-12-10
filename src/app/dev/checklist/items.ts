@@ -225,7 +225,7 @@ export const GROUPS: CheckGroup[] = [
       },
       {
         id: "a07-card",
-        text: "Telefonon a tortakártya (Home és Cakes) egésze gombként nyomódik le, és felengedéskor megnyílik a torta oldala; ha a Home sorát oldalra húzod, nem nyílik meg. A Cakes oldalon tableten és desktopon is az egész kártya a gomb: kurzorral kb. 5%-ot nő, kattintásra megnyílik. A Home kártyáin tableten és desktopon a View a gomb.",
+        text: "Telefonon a tortakártya (Home és Cakes) egésze gombként nyomódik le, és felengedéskor megnyílik a torta oldala; ha a Home sorát oldalra húzod, nem nyílik meg. Tableten és desktopon is (Home és Cakes) az egész kártya a gomb, nincs View: kurzorral kb. 5%-ot nő, kattintásra megnyílik.",
         source: "Bohoka 2026-12-10 · ANIM-07",
       },
       {

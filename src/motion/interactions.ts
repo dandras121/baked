@@ -14,9 +14,7 @@ import {
 } from "./scale-rows";
 import { isMotionReduced } from "./reduced-motion";
 
-const SELECTOR = "[data-pressable], [data-pressable-phone], [data-writable]";
-// data-pressable-phone: a pressable on phone widths only (the Home cake card, Bohoka 2026-12-10).
-const PHONE = "(max-width: 767.98px)";
+const SELECTOR = "[data-pressable], [data-writable]";
 const MOVE_CANCEL_PX = 10;
 
 type Press = { el: HTMLElement; input: Input; x: number; y: number };
@@ -33,11 +31,7 @@ function kindOf(el: HTMLElement): Kind {
 
 function targetOf(el: HTMLElement): HTMLElement {
   // A pressable card scales itself, never the content of a button inside it.
-  if (
-    el.hasAttribute("data-pressable-phone") ||
-    el.dataset.pressable === "card"
-  )
-    return el;
+  if (el.dataset.pressable === "card") return el;
   return el.querySelector<HTMLElement>("[data-pressable-content]") ?? el;
 }
 
@@ -128,13 +122,6 @@ function cancel(el: HTMLElement, input: Input, pointerOn: boolean) {
   );
 }
 
-const phoneOnly = (el: HTMLElement | null) =>
-  el?.hasAttribute("data-pressable-phone") &&
-  !el.hasAttribute("data-pressable") &&
-  !window.matchMedia(PHONE).matches
-    ? null
-    : el;
-
 // Hover follows the input of the event itself (A§1.9): a mouse, trackpad or pen sends pointerType "mouse" / "pen".
 // A media query is not used, because a tablet with a trackpad (iPad + Magic Keyboard) reports a coarse pointer.
 const isHoverInput = (e: PointerEvent) =>
@@ -144,7 +131,7 @@ const closest = (node: EventTarget | null) =>
     ? // The admin has no motion beyond focus and hover states (§9.1, Decided D10).
       node.closest("[data-no-motion]")
       ? null
-      : phoneOnly(node.closest(SELECTOR) as HTMLElement | null)
+      : (node.closest(SELECTOR) as HTMLElement | null)
     : null;
 
 export function installInteractions(doc: Document = document): () => void {

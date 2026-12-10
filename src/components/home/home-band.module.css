@@ -132,10 +132,13 @@
     margin-top: calc(23.75 * var(--u));
   }
 
+  /* The cards line up with the catalogue's columns: 40 from the page's side, 28 apart (Bohoka 2026-12-10); above
+     and below, room for a card growing 5 % under the cursor. */
   .track {
-    gap: calc(37.96 * var(--u));
-    padding-inline: calc(18.04 * var(--u));
-    scroll-padding-inline: calc(18.04 * var(--u));
+    gap: calc(28 * var(--u));
+    margin-block: calc(-16 * var(--u));
+    padding: calc(16 * var(--u)) calc(40 * var(--u));
+    scroll-padding-inline: calc(40 * var(--u));
   }
 
   /* Tablet and desktop: the dashes sit where the drawn arrows' middle is (30.4 below the cards), and the
