@@ -540,6 +540,18 @@
   }
 }
 
+/* Tablet: two in a row, each the desktop card at its 1280 size (Bohoka 2026-12-10); narrower tablets shrink the two
+   columns a little rather than scroll sideways. */
+@media (min-width: 768px) and (max-width: 1119.98px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 381.33px));
+    justify-content: center;
+    gap: 36px 28px;
+    width: auto;
+    margin-inline: 20px;
+  }
+}
+
 /* The cleared-order notice under the title band (§10.2). */
 .cleared {
   position: relative;

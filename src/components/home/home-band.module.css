@@ -156,6 +156,16 @@
   }
 }
 
+/* Tablet: the desktop card at its 1280 size (cake-card.module.css), so the row keeps the desktop spacing in CSS px. */
+@media (min-width: 768px) and (max-width: 1119.98px) {
+  .track {
+    gap: 28px;
+    margin-block: -16px;
+    padding: 16px 40px;
+    scroll-padding-inline: 40px;
+  }
+}
+
 @media (min-width: 1120px) {
   .arrow {
     display: grid;

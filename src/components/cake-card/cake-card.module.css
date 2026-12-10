@@ -168,13 +168,6 @@
     margin: calc(16 * var(--u)) calc(12 * var(--u)) 0 calc(20 * var(--u));
   }
 
-  .nameLink {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
   .nameLink::after {
     content: "";
     position: absolute;
@@ -216,6 +209,25 @@
     align-self: end;
     gap: 0.9em;
     margin: calc(10 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u));
+  }
+}
+
+/*
+ * Tablet: the desktop card at its 1280 size (Bohoka 2026-12-10: „használd ugyanazt a kártyát, mint desktopon”) — one
+ * design px is one CSS px inside the card, and the name and price at their desktop size (the tablet type scale would
+ * make them 0.8; the description and the tiers are the same in both bands). The catalogue shows two in a row.
+ */
+@media (min-width: 768px) and (max-width: 1119.98px) {
+  .card {
+    --u: 1px;
+  }
+
+  .name {
+    font-size: 27px;
+  }
+
+  .from {
+    font-size: 17px;
   }
 }
 

@@ -46,15 +46,16 @@ test("title, the pills that have cakes, 12 cards in Linda's order, Showing 12 of
   ).toBe(page.viewportSize()!.width < 768 ? 3 : 6);
 });
 
-test("columns: 2 on the phone, 3 on tablet and desktop; no sideways scroll", async ({
+test("columns: 2 on the phone and the tablet, 3 on desktop; no sideways scroll", async ({
   page,
 }) => {
   await page.goto("/cakes");
   const ys = await cards(page).evaluateAll((els) =>
     els.slice(0, 3).map((el) => Math.round(el.getBoundingClientRect().top)),
   );
+  // Tablet: two in a row, each the desktop card (Bohoka 2026-12-10).
   expect(ys.filter((y) => y === ys[0]).length).toBe(
-    page.viewportSize()!.width < 768 ? 2 : 3,
+    page.viewportSize()!.width < 1120 ? 2 : 3,
   );
   expect(
     await page.evaluate(
@@ -273,10 +274,22 @@ test("tablet and desktop: no View, the card is the link with a square picture, g
   const card = (await article.boundingBox())!;
   expect(Math.abs(pic.width - pic.height)).toBeLessThan(1);
   expect(Math.abs(pic.width - card.width)).toBeLessThan(1);
-  // Three columns filling the page: 1200 of 1280 design px.
-  const vw = page.viewportSize()!.width;
-  const third = (await cards(page).nth(2).boundingBox())!;
-  expect(third.x + third.width - card.x).toBeCloseTo((vw * 1200) / 1280, 0);
+  if (testInfo.project.name === "desktop") {
+    // Three columns filling the page: 1200 of 1280 design px.
+    const vw = page.viewportSize()!.width;
+    const third = (await cards(page).nth(2).boundingBox())!;
+    expect(third.x + third.width - card.x).toBeCloseTo((vw * 1200) / 1280, 0);
+  } else {
+    // Tablet: two in a row, each the desktop card at 1280 (381.33 px), the name and price at their desktop size.
+    expect(card.width).toBeCloseTo(381.33, 0);
+    const second = (await cards(page).nth(1).boundingBox())!;
+    expect(second.y).toBeCloseTo(card.y, 0);
+    expect(
+      await first
+        .getByRole("heading")
+        .evaluate((el) => getComputedStyle(el).fontSize),
+    ).toBe("27px");
+  }
   // The price stands on the name's line, to its right.
   const name = (await first.getByRole("heading").boundingBox())!;
   const price = (await first.getByText(/^From £/).boundingBox())!;
