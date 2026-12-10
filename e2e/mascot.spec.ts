@@ -64,8 +64,9 @@ test("A§7A first load: the mascot slides along the sampled curve (150 ms delay,
     return [
       o[0],
       o[1],
-      (el as HTMLElement).offsetWidth,
-      (el as HTMLElement).offsetHeight,
+      // The computed size, not offsetWidth/Height: those round (121.5 → 122 on the phone).
+      parseFloat(getComputedStyle(el).width),
+      parseFloat(getComputedStyle(el).height),
     ];
   });
   expect(ox).toBeCloseTo(w / 2, 0);
@@ -75,12 +76,12 @@ test("A§7A first load: the mascot slides along the sampled curve (150 ms delay,
   const desktop = testInfo.project.name !== "phone";
   // Rows of the A§7A table: [t, phone x, y, tablet / desktop x, y, rotate].
   const rows: [number, number, number, number, number, number][] = [
-    // Phone: the desktop values × 55/77 (Bohoka 2026-10-30).
-    [0, -31.43, 90.71, -44, 127, 25],
-    [90, -20.11, 58.06, -28.16, 81.28, 21.4],
-    [180, -11.31, 32.66, -15.84, 45.72, 18.6],
-    [270, -5.03, 14.51, -7.04, 20.32, 16.6],
-    [360, -1.26, 3.63, -1.76, 5.08, 15.4],
+    // Phone: the desktop values × 82.5/77 (the bar 150 % of the drawn 55, Bohoka 2026-12-10).
+    [0, -47.14, 136.07, -44, 127, 25],
+    [90, -30.17, 87.09, -28.16, 81.28, 21.4],
+    [180, -16.97, 48.99, -15.84, 45.72, 18.6],
+    [270, -7.54, 21.77, -7.04, 20.32, 16.6],
+    [360, -1.89, 5.44, -1.76, 5.08, 15.4],
     [450, 0, 0, 0, 0, 15],
   ];
   for (const [t, mx, my, dx, dy, deg] of rows) {
@@ -153,18 +154,18 @@ test("A§7A after the slide the mascot sits exactly in its designed place", asyn
     );
   });
   // The rotated box of the Figma headers: desktop 1421:9315 (−33, −26.9, 129.76 × 136.44 at 1280),
-  // the tablet the same (77 px bar, Bohoka 2026-10-31); the phone the composition scaled to the 55 px bar.
+  // the tablet the same (77 px bar, Bohoka 2026-10-31); the phone the composition scaled to its 82.5 px bar.
   if (testInfo.project.name !== "phone") {
     expect(after[0]).toBeCloseTo(-33, 0);
     expect(after[1]).toBeCloseTo(-26.9, 0);
     expect(after[2]).toBeCloseTo(129.76, 0);
     expect(after[3]).toBeCloseTo(136.44, 0);
   } else {
-    // Phone: the desktop composition × 55/77 (Bohoka 2026-10-30).
-    expect(after[0]).toBeCloseTo(-23.57, 0);
-    expect(after[1]).toBeCloseTo(-19.21, 0);
-    expect(after[2]).toBeCloseTo(92.69, 0);
-    expect(after[3]).toBeCloseTo(97.46, 0);
+    // Phone: the desktop composition × 82.5/77 (Bohoka 2026-12-10).
+    expect(after[0]).toBeCloseTo(-35.36, 0);
+    expect(after[1]).toBeCloseTo(-28.82, 0);
+    expect(after[2]).toBeCloseTo(139.03, 0);
+    expect(after[3]).toBeCloseTo(146.19, 0);
   }
 });
 

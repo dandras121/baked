@@ -39,8 +39,9 @@ test("§3.1 the phone / tablet header: “menu” button 17 px from the right ed
   const vw = page.viewportSize()!.width;
   const b = (await button(page).boundingBox())!;
   expect(b.x + b.width).toBeCloseTo(vw - 17, 0);
-  // The tablet bar is 77 px since Bohoka 2026-10-31: the button moves down by half the 22 px.
-  expect(b.y).toBeCloseTo(vw >= 768 ? 33.22 : 22.22, 0);
+  // The tablet bar is 77 px since Bohoka 2026-10-31: the button moves down by half the 22 px. The phone bar is
+  // 82.5 px since Bohoka 2026-12-10: the button keeps the drawn share of the bar (22.22 / 55).
+  expect(b.y).toBeCloseTo(vw >= 768 ? 33.22 : 36.33, 0);
   expect([Math.round(b.width), Math.round(b.height)]).toEqual([34, 13]);
   await expect(button(page)).toHaveAttribute("aria-expanded", "false");
   await expect(button(page)).toHaveAttribute("aria-label", "Open menu");
@@ -68,7 +69,7 @@ test("ANIM-01: the circles grow from the button corner along the A§12 rows (ste
     return [0, 1].map((i) => getComputedStyle(layers[i]).clipPath);
   });
   const ox = vw - 17;
-  const oy = vw >= 768 ? 33.22 : 22.22;
+  const oy = vw >= 768 ? 33.22 : 36.33;
   const rWhite = Math.ceil(Math.hypot(ox, vh - oy));
   const radius = (s: string) => parseFloat(/circle\(([\d.]+)px/.exec(s)![1]);
   expect(radius(values[0])).toBeCloseTo(0.7746 * (rWhite + 24), 0);
@@ -140,8 +141,9 @@ test("A§4.1 open layout on the reference phone: items 24 px from the left, 68 p
     expect(b.x).toBeCloseTo(24, 0);
     tops.push(b.y);
   }
-  expect(tops[0]).toBeGreaterThanOrEqual(247);
-  expect(tops[0]).toBeLessThanOrEqual(248.5);
+  // (902 + 82.5 − 462) / 2: centred below the 82.5 px bar (Bohoka 2026-12-10; 248 under the drawn 55).
+  expect(tops[0]).toBeGreaterThanOrEqual(260.5);
+  expect(tops[0]).toBeLessThanOrEqual(262);
   expect(tops.slice(1).map((t, i) => Math.round(t - tops[i]))).toEqual([
     68, 68, 68, 68, 68, 68,
   ]);

@@ -41,26 +41,27 @@
 }
 
 /* Logo mark, tilted 15° (Figma −15°), turned around its bottom centre (A§7A). The phone uses the desktop
-   composition scaled to the 55 px bar (× 55/77; Bohoka 2026-10-30, DEVIATIONS): 74.25 × 81 at left −24.84,
-   top −12.37. The first-visit slide-in is in mascot.css. */
+   composition scaled to its bar: 82.5 px since Bohoka 2026-12-10 (150 % of the drawn 55; × 82.5/77, DEVIATIONS):
+   111.375 × 121.5 at left −37.26, top −18.56. The first-visit slide-in is in mascot.css. */
 .mark {
   position: absolute;
-  left: -24.84px;
-  top: -12.37px;
-  width: 74.25px;
-  height: 81px;
+  left: -37.26px;
+  top: -18.56px;
+  width: 111.375px;
+  height: 121.5px;
   transform: rotate(15deg);
   transform-origin: 50% 100%;
   pointer-events: none;
 }
 
-/* 253 wide on the 402 phone. Narrower phones (360–393): it shrinks so it keeps the drawn 23 px gap to
-   “menu ›” (right 17, 34 wide), and its baseline stays where it is drawn (510 / 3370 = wordmark height / width). */
+/* Beside the bigger mascot (Bohoka 2026-12-10): 244 wide on the 402 phone (drawn 253), 15 px from “menu ›”
+   (right 17, 34 wide), centred in the 82.5 px bar as the desktop wordmark sits in its bar (centre at 57 % of the
+   height). Narrower phones shrink it; its centre stays put (510 / 3370 = wordmark height / width). */
 .wordmark {
-  --wordmark-w: min(253px, calc(100cqw - 149px));
+  --wordmark-w: min(253px, calc(100cqw - 158px));
   position: absolute;
-  left: 75px;
-  top: calc(12.86px + (253px - var(--wordmark-w)) * 0.1513);
+  left: 92px;
+  top: calc(47.3px - var(--wordmark-w) * 0.0757);
   width: var(--wordmark-w);
   display: block;
   isolation: isolate;
