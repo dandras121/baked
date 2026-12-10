@@ -15,7 +15,7 @@
 }
 
 .stage,
-.thumbs {
+.controls {
   display: none;
 }
 
@@ -73,7 +73,7 @@
   cursor: pointer;
 }
 
-/* The play glyph: a 26 px ink circle on a thumbnail; 56 px glass on the main picture (reduced motion). */
+/* The play glyph: 56 px glass on the main picture (reduced motion). */
 .play {
   position: absolute;
   top: 50%;
@@ -339,7 +339,8 @@
 @media (min-width: 768px) {
   .page {
     display: grid;
-    grid-template-columns: calc(540 * var(--u)) calc(740 * var(--u));
+    /* The picture's column is wider (was 540 | 740) so the picture can be large (Bohoka 2026-12-10). */
+    grid-template-columns: calc(620 * var(--u)) calc(660 * var(--u));
     align-items: start;
     width: calc(1280 * var(--u));
     padding: 0 0 calc(96 * var(--u));
@@ -350,7 +351,8 @@
     flex-direction: column;
     align-items: center;
     gap: calc(20 * var(--u));
-    margin-top: calc(95 * var(--u));
+    /* Level with “← Back to the range” (was 95), so the larger picture fits the screen (Bohoka 2026-12-10). */
+    margin-top: calc(64 * var(--u));
   }
 
   .row,
@@ -358,11 +360,16 @@
     display: none;
   }
 
+  /* As large as the column allows (520 wide), but no taller than the screen leaves room for with the controls
+     under it, and never smaller than 440 (it was 384; Bohoka 2026-12-10: „minél nagyobbra”). The drawn 384 : 516. */
   .stage {
     position: relative;
     display: block;
-    width: calc(384 * var(--u));
-    height: calc(516 * var(--u));
+    width: min(
+      calc(520 * var(--u)),
+      max(calc(440 * var(--u)), calc((100svh - 200px) * 384 / 516))
+    );
+    aspect-ratio: 384 / 516;
   }
 
   .item,
@@ -378,97 +385,44 @@
     display: none;
   }
 
-  /* Thin violet chevrons either side of the picture; the hit area is 44 wide. */
-  .arrow {
-    position: absolute;
-    top: 50%;
+  /* Under the picture: ‹ the slider indicator ›, the Home cake row's controls (home-band.module.css; Bohoka
+     2026-12-10: no thumbnails, the dashes show how many photos there are). */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-24);
+    margin-top: calc(4 * var(--u));
+  }
+
+  /* A fixed width, so the buttons stay put while the dashes change length. */
+  .indicator {
+    width: 140px;
+  }
+
+  .step {
     display: grid;
+    flex: none;
     place-items: center;
-    width: 44px;
-    height: calc(56 * var(--u));
-    min-height: 44px;
+    width: calc(49.36 * var(--u));
+    height: calc(27.33 * var(--u));
     padding: 0;
-    border: 0;
-    background: none;
+    border: 1px solid var(--colour-display);
+    border-radius: var(--radius-pill);
+    background: var(--colour-arrow-wash);
     color: var(--colour-display);
     cursor: pointer;
-    translate: 0 -50%;
   }
 
-  .arrow svg {
-    width: calc(10 * var(--u));
-    height: calc(46 * var(--u));
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    overflow: visible;
-  }
-
-  /* The same distance either side of the picture, as drawn (609:2889: about 25 px; Bohoka 2026-11-01). */
-  .prev {
-    left: calc(-25 * var(--u) - 22px);
-  }
-
-  .next {
-    left: calc(100% + 25 * var(--u) - 22px);
-  }
-
-  .arrow:disabled {
-    opacity: 0.35;
+  .step:disabled {
+    opacity: 0.4;
     cursor: default;
   }
 
-  .thumbs {
-    display: flex;
-    gap: calc(10 * var(--u));
-    width: calc(492 * var(--u) + 12px);
-    /* Room for a thumbnail growing 10 % (ANIM-07) inside the scrolling strip. */
-    padding: 6px;
-    margin: -6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .thumbs::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Fewer than five thumbnails: the row stays centred under the picture (auto margins keep a full row
-     scrollable from its first thumbnail). Bohoka 2026-11-01. */
-  .thumbs > :first-child {
-    margin-left: auto;
-  }
-
-  .thumbs > :last-child {
-    margin-right: auto;
-  }
-
-  .thumb {
-    position: relative;
-    flex: none;
-    width: calc(90 * var(--u));
-    height: calc(90 * var(--u));
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--colour-line-field);
-    border-radius: var(--radius-field);
-    background: var(--colour-placeholder);
-    cursor: pointer;
-  }
-
-  .thumb[aria-current] {
-    border: 1.5px solid var(--colour-display);
-  }
-
-  .thumb img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .stepChevron {
+    width: calc(7.39 * var(--u));
+    height: calc(14.78 * var(--u));
+    overflow: visible;
   }
 
   .content {
@@ -931,7 +885,7 @@
 }
 
 /* ---- Tablet (768–1119): one column, so the picture can be large (Bohoka 2026-11-01: on the iPad the picture
-   was too small beside the text). The picture with its thumbnails on top, the choices under it at full width,
+   was too small beside the text). The picture with its controls on top, the choices under it at full width,
    the allergens last. Type sizes stay as they are; only the arrangement changes. ---- */
 @media (min-width: 768px) and (max-width: 1119.98px) {
   .page {
@@ -958,15 +912,14 @@
     margin-top: calc(72 * var(--u));
   }
 
-  /* As large as the width allows, but never taller than the screen leaves room for (landscape). */
+  /* As large as the width allows (40 px from the sides), but the picture and the controls under it fit the first
+     screen (Bohoka 2026-12-10: „minél nagyobbra”; it was at most 680 × 0.8). The controls at their desktop size. */
   .stage {
-    width: min(calc(680 * var(--u)), calc((100svh - 260px) * 384 / 516));
-    height: auto;
-    aspect-ratio: 384 / 516;
+    width: min(calc(100vw - 80px), calc((100svh - 260px) * 384 / 516));
   }
 
-  .thumbs {
-    justify-content: flex-start;
+  .controls {
+    --u: 1px;
   }
 
   .content {
@@ -983,14 +936,9 @@
   }
 }
 
-/* Large screens: the ‹ › keep their drawn size; the picture and thumbnails take the extra room (Bohoka 2026-11-04). */
+/* Large screens: the ‹ › keep their drawn size; the picture takes the extra room (Bohoka 2026-11-04). */
 @media (min-width: 1281px) {
-  .arrow {
-    height: 56px;
-  }
-
-  .arrow svg {
-    width: 10px;
-    height: 46px;
+  .controls {
+    --u: 1px;
   }
 }

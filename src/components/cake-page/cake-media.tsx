@@ -12,11 +12,11 @@ const EASE = data.surfaceMotion.easeInOut;
 
 /**
  * The cake page's photos and videos (§5.1, UI-08, ANIM-22; desktop 1282:9599, phone 815:5879 / 1281:9621).
- * Desktop and tablet: the main picture between ‹ › (stopping at the ends) and the thumbnail strip; a change
- * cross-fades in 240 ms. Phone: a native swipe row with the slider indicator (ANIM-10) and the hint. A video
+ * Desktop and tablet: one large picture, and under it ‹ the slider indicator › (stopping at the ends), as on Home's
+ * cake row — no thumbnails (Bohoka 2026-12-10); a change cross-fades in 240 ms. Phone: a native swipe row with the slider indicator (ANIM-10) and the hint. A video
  * plays muted and looping while it is the active item, a tap unmutes it and a second tap mutes it again; moving
  * on stops it; only one plays. Reduced motion: nothing autoplays — the cover shows a play button. One photo and no
- * video: no strip, arrows, dashes or hint. No photo yet: the placeholder.
+ * video: no arrows, dashes or hint. No photo yet: the placeholder.
  */
 export function CakeMedia({
   items,
@@ -135,62 +135,38 @@ export function CakeMedia({
                 {view(item, i)}
               </div>
             ))}
-        {several && (
-          <>
-            <button
-              type="button"
-              className={`${styles.arrow} ${styles.prev}`}
-              aria-label="Previous photo or video"
-              disabled={active === 0}
-              data-pressable
-              onClick={() => go(active - 1)}
-            >
-              <svg viewBox="0 0 10 46" aria-hidden>
-                <path d="M9 1 1 23l8 22" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className={`${styles.arrow} ${styles.next}`}
-              aria-label="Next photo or video"
-              disabled={active === items.length - 1}
-              data-pressable
-              onClick={() => go(active + 1)}
-            >
-              <svg viewBox="0 0 10 46" aria-hidden>
-                <path d="M1 1l8 22-8 22" />
-              </svg>
-            </button>
-          </>
-        )}
       </div>
+      {/* Desktop and tablet: ‹ the dashes › under the picture, as on Home's cake row (Bohoka 2026-12-10). */}
       {several && (
-        <div
-          className={styles.thumbs}
-          role="group"
-          aria-label="Choose a photo or video"
-        >
-          {items.map((item, i) => (
-            <button
-              key={i}
-              type="button"
-              className={styles.thumb}
-              aria-label={mediaLabel(items, i)}
-              aria-current={i === active || undefined}
-              data-pressable
-              onClick={() => go(i)}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.kind === "photo" ? item.src : (item.poster ?? "")}
-                alt=""
-                loading="lazy"
-              />
-              {item.kind === "video" && (
-                <span className={styles.play} aria-hidden />
-              )}
-            </button>
-          ))}
+        <div className={styles.controls}>
+          <button
+            type="button"
+            className={`${styles.step} hit-44`}
+            aria-label="Previous photo or video"
+            disabled={active === 0}
+            data-pressable
+            onClick={() => go(active - 1)}
+          >
+            <StepChevron flip />
+          </button>
+          <div className={styles.indicator}>
+            <SliderIndicator
+              count={items.length}
+              active={active}
+              onSelect={go}
+              label={(i) => mediaLabel(items, i)}
+            />
+          </div>
+          <button
+            type="button"
+            className={`${styles.step} hit-44`}
+            aria-label="Next photo or video"
+            disabled={active === items.length - 1}
+            data-pressable
+            onClick={() => go(active + 1)}
+          >
+            <StepChevron />
+          </button>
         </div>
       )}
       {/* Phone: a swipe row. */}
@@ -229,6 +205,27 @@ export function CakeMedia({
         </div>
       )}
     </div>
+  );
+}
+
+/** The ‹ › of the step buttons: the Home cake row's chevron. */
+function StepChevron({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 9.39 16.78"
+      className={styles.stepChevron}
+      style={flip ? { transform: "scaleX(-1)" } : undefined}
+      aria-hidden
+    >
+      <path
+        d="M1 1L8.39 8.39L1 15.78"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

@@ -383,7 +383,7 @@ export const GROUPS: CheckGroup[] = [
       },
       {
         id: "a22",
-        text: "ANIM-22 — Tortaoldal fő képe (desktop, tablet): nyíllal vagy bélyegképpel 0,24 s-os áttűnés; a bélyegkép kerete azonnal ugrik; telefonon csak ujjal lapozás van.",
+        text: "ANIM-22 — Tortaoldal fő képe (desktop, tablet): a kép alatti ‹ › gombbal vagy a csíkokkal 0,24 s-os áttűnés (bélyegképek nincsenek, Bohoka 2026-12-10); telefonon csak ujjal lapozás van.",
         source: "A§9 · A§7J",
       },
       {

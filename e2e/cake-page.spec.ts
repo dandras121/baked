@@ -19,7 +19,7 @@ test("the cake's own lines: back link, name, description, From", async ({
   ).toHaveAttribute("href", "/cakes");
 });
 
-test("desktop and tablet: arrows stop at the ends, thumbnails choose, the strip marks the active one", async ({
+test("desktop and tablet: ‹ › under the picture stop at the ends, the dashes choose and mark the active one; no thumbnails (Bohoka 2026-12-10)", async ({
   page,
 }, testInfo) => {
   test.skip(isPhone(testInfo.project.name), "phone swipes");
@@ -37,16 +37,33 @@ test("desktop and tablet: arrows stop at the ends, thumbnails choose, the strip 
     "alt",
     "Sample photo 2 of The Lothian",
   );
-  const thumbs = page.getByRole("group", { name: "Choose a photo or video" });
-  await thumbs.getByRole("button", { name: "Photo or video 4 of 4" }).click();
-  await expect(next).toBeDisabled();
   await expect(
-    thumbs.getByRole("button", { name: "Photo or video 4 of 4" }),
-  ).toHaveAttribute("aria-current", "true");
+    page.getByRole("group", { name: "Choose a photo or video" }),
+  ).toHaveCount(0);
+  const dash = page.getByRole("button", { name: "Photo or video 4 of 4" });
+  await dash.click();
+  await expect(next).toBeDisabled();
+  await expect(dash).toHaveAttribute("aria-current", "true");
+  // The picture is larger than the drawn 384 (at least 440 design px), and ‹ the dashes › sit under it.
+  const pic = (await stage(page).boundingBox())!;
+  const vw = page.viewportSize()!.width;
+  expect(pic.width).toBeGreaterThanOrEqual(
+    vw >= 1120 ? (440 * vw) / 1280 - 1 : 384,
+  );
+  for (const b of [prev, next, dash])
+    expect((await b.boundingBox())!.y).toBeGreaterThan(pic.y + pic.height);
+  // The drawn 49 × 27 buttons have a 44 × 44 hit area around them (hit-44).
   for (const b of [prev, next]) {
-    const box = (await b.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    const hit = await b.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const a = getComputedStyle(el, "::after");
+      return [
+        Math.max(r.width, parseFloat(a.width)),
+        Math.max(r.height, parseFloat(a.height)),
+      ];
+    });
+    expect(hit[0]).toBeGreaterThanOrEqual(43.9);
+    expect(hit[1]).toBeGreaterThanOrEqual(43.9);
   }
 });
 
@@ -76,13 +93,7 @@ test("the video plays muted and looping while active; a tap unmutes; moving on s
 }, testInfo) => {
   await page.goto("/cakes/the-lothian");
   const phone = isPhone(testInfo.project.name);
-  if (phone)
-    await page.getByRole("button", { name: "Photo or video 3 of 4" }).click();
-  else
-    await page
-      .getByRole("group", { name: "Choose a photo or video" })
-      .getByRole("button", { name: "Photo or video 3 of 4" })
-      .click();
+  await page.getByRole("button", { name: "Photo or video 3 of 4" }).click();
   const scope = phone ? page.locator("[data-slide]:not([inert])") : stage(page);
   const video = scope.locator("video").first();
   await expect
