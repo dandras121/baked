@@ -126,7 +126,12 @@ test("a shared address opens with its occasion and pages; Back from a cake page 
   await expect(pill(page, "Birthdays")).toHaveAttribute("aria-pressed", "true");
   const count = await cards(page).count();
   expect(count).toBeGreaterThan(0);
-  await cards(page).first().getByRole("link", { name: /^View/ }).click();
+  // The phone card is a link as a whole, with no View (Bohoka 2026-12-10).
+  await cards(page)
+    .first()
+    .getByRole("link", { name: /^View|^The Lothian$/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
   await page.goBack();
   await expect(page).toHaveURL(/occasion=birthdays/);
@@ -143,28 +148,121 @@ test("§4.2 an unknown ?occasion= shows All designs", async ({ page }) => {
   await expect(cards(page)).toHaveCount(12);
 });
 
-test("Texture band: the ombre at its drawn height on top, its last row below — never rescaled; no picture", async ({
+test("White behind the cards (Bohoka 2026-12-10): phone edge to edge with only the outer corners round; tablet and desktop a soft shadow", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto("/cakes");
-  const band = page.locator("[role=list][aria-label=Designs]").locator("..");
-  // The ombre is CSS (Bohoka 2026-11-04): no background picture is loaded.
+  const grid = page.locator("[role=list][aria-label=Designs]");
+  const band = grid.locator("..");
+  await expect(band.locator(".ombre")).toHaveCount(0);
   expect(
-    await band.evaluate((el) => getComputedStyle(el).backgroundImage),
-  ).toBe("none");
-  const ombre = band.locator(".ombre:visible");
-  await expect(ombre).toHaveCount(1);
-  await expect(ombre).toHaveAttribute("data-tail", "true");
-  const drawn = () =>
-    ombre
-      .locator(".ombre-img")
-      .evaluate((el) => el.getBoundingClientRect().height);
-  const before = await drawn();
-  // The drawn height: 2372 at 402, 1909 × 0.8 at 1024, 1909 at 1280 — far taller than the screen, not the band.
-  expect(before).toBeGreaterThan(1400);
-  await more(page).click();
-  await expect(cards(page)).toHaveCount(14);
-  expect(await drawn()).toBe(before);
+    await band.evaluate((el) => [
+      getComputedStyle(el).backgroundImage,
+      getComputedStyle(el.parentElement!).backgroundColor,
+    ]),
+  ).toEqual(["none", "rgb(255, 255, 255)"]);
+  const corners = (i: number) =>
+    cards(page)
+      .nth(i)
+      .evaluate((cell) => {
+        const s = getComputedStyle(cell.firstElementChild!);
+        return [
+          s.borderTopLeftRadius,
+          s.borderTopRightRadius,
+          s.borderBottomRightRadius,
+          s.borderBottomLeftRadius,
+        ].map((r) => parseFloat(r) > 0);
+      });
+  const box = (i: number) => cards(page).nth(i).boundingBox();
+  if (testInfo.project.name === "phone") {
+    const width = page.viewportSize()!.width;
+    const [a, b, c] = await Promise.all([box(0), box(1), box(2)]);
+    // Two columns, edge to edge, touching.
+    expect(a!.x).toBe(0);
+    expect(b!.x).toBeCloseTo(a!.x + a!.width, 0);
+    expect(b!.x + b!.width).toBeCloseTo(width, 0);
+    expect(c!.y).toBeCloseTo(a!.y + a!.height, 0);
+    expect(await corners(0)).toEqual([true, false, false, false]);
+    expect(await corners(1)).toEqual([false, true, false, false]);
+    expect(await corners(5)).toEqual([false, false, false, false]);
+    expect(await corners(10)).toEqual([false, false, false, true]);
+    expect(await corners(11)).toEqual([false, false, true, false]);
+    expect(
+      await cards(page)
+        .nth(5)
+        .evaluate(
+          (cell) => getComputedStyle(cell.firstElementChild!).boxShadow,
+        ),
+    ).toBe("none");
+    // After Show the next 2, the new last two take the bottom corners.
+    await more(page).click();
+    await expect(cards(page)).toHaveCount(14);
+    expect(await corners(11)).toEqual([false, false, false, false]);
+    expect(await corners(12)).toEqual([false, false, false, true]);
+    expect(await corners(13)).toEqual([false, false, true, false]);
+  } else {
+    expect(await corners(5)).toEqual([true, true, true, true]);
+    expect(
+      await cards(page)
+        .nth(5)
+        .evaluate(
+          (cell) => getComputedStyle(cell.firstElementChild!).boxShadow,
+        ),
+    ).toContain("rgba(46, 27, 69, 0.15)");
+  }
+});
+
+test("phone: no View, the whole card is the link and presses like a button; a faint line between cards (Bohoka 2026-12-10)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "the phone card");
+  await page.goto("/cakes");
+  const first = cards(page).first();
+  await expect(first.getByRole("link", { name: /^View/ })).toBeHidden();
+  // One link per card, named by the cake.
+  await expect(first.getByRole("link")).toHaveCount(1);
+  await expect(first.getByRole("link")).toHaveAccessibleName("The Lothian");
+  // The hairline: right of the left card, under the cards of the first row.
+  const line = (cell: number, part: "::after" | "::before") =>
+    cards(page)
+      .nth(cell)
+      .evaluate((el, part) => getComputedStyle(el, part).backgroundColor, part);
+  expect(await line(0, "::after")).toBe("rgba(36, 27, 51, 0.08)");
+  expect(await line(1, "::before")).toBe("rgba(36, 27, 51, 0.08)");
+  expect(await line(1, "::after")).toBe("rgba(0, 0, 0, 0)");
+  // Holding a finger on the description presses the whole card (ANIM-07), and lifting it opens the cake.
+  const article = first.locator("[data-cake-card]");
+  const p = (await first.locator("p").first().boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (
+    type: "touchStart" | "touchEnd",
+    points: { x: number; y: number }[],
+  ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  const at = { x: p.x + p.width / 2, y: p.y + p.height / 2 };
+  await touch("touchStart", [at]);
+  await expect
+    .poll(() =>
+      article.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+    )
+    .toBeLessThan(1);
+  await touch("touchEnd", []);
+  await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
+});
+
+test("tablet and desktop: View stays and the card itself does not move on hover", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "wider screens");
+  await page.goto("/cakes");
+  const first = cards(page).first();
+  await expect(first.getByRole("link", { name: /^View/ })).toBeVisible();
+  const article = first.locator("[data-cake-card]");
+  const p = (await first.locator("p").first().boundingBox())!;
+  await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+  await page.waitForTimeout(400);
+  expect(await article.evaluate((el) => getComputedStyle(el).transform)).toBe(
+    "none",
+  );
 });
 
 test("axe: no violations, with every card shown", async ({

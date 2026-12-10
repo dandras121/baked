@@ -96,3 +96,21 @@ export function catalogueHref(
   const query = p.toString();
   return query ? `/cakes?${query}` : "/cakes";
 }
+
+/**
+ * Phone grid edges (Bohoka 2026-12-10): the cards touch in two columns. Only the block's outer corners are rounded —
+ * the first card's top left (tl), the second's top right (tr), and among the last two shown, the left one's bottom
+ * left (bl) and the right one's bottom right (br). A faint line runs between neighbours: on a card's right edge when
+ * a card stands to its right (r), on its bottom edge when one stands below (b). `at` is the card's place among the
+ * `count` shown; "" for a hidden card.
+ */
+export function gridEdges(at: number, count: number): string {
+  if (at < 0 || at >= count) return "";
+  const edges: string[] = [];
+  if (at === 0) edges.push("tl");
+  if (at === 1) edges.push("tr");
+  if (at >= count - 2) edges.push(at % 2 === 0 ? "bl" : "br");
+  if (at % 2 === 0 && at + 1 < count) edges.push("r");
+  if (at + 2 < count) edges.push("b");
+  return edges.join(" ");
+}

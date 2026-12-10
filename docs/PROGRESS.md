@@ -188,6 +188,7 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 10.4a | Accessibility and motion: checks and fixes | ✅ accepted 2026-12-09 | 68a6586, 491d57c | split from 10.4 |
 | 10.4b | Accessibility and motion: the `/dev/checklist` page (ANIMATIONS §9 + every ANIM's acceptance lines) | ✅ accepted 2026-12-09 | cdd98fb | split from 10.4 |
 | 10.5 | Performance and devices | ✅ accepted 2026-12-10 | 6d61338 | |
+| 10.D1 | Design change (Bohoka 2026-12-10, between phases): `/cakes` on white — no pink band; tablet/desktop cards with a soft shadow; phone cards edge to edge in 2 columns, touching, square corners except the block's 4 outer corners, a faint hairline between them, no View: the whole card is the link and presses (ANIM-07). Files: `catalogue-grid.tsx`, `catalogue.module.css`, `cake-card.tsx/.module.css`, `interactions.ts` (`data-pressable-phone`), `lib/catalogue.ts` (`gridEdges`), tokens `--shadow-cake-card-lift`, `--colour-line-hairline`. Tests: `catalogue.test.ts` (gridEdges), `catalogue.spec.ts` (white, corners, lines, press, tablet/desktop View stays), `cake-card.spec.ts` (phone: price instead of View) | built, waiting for Bohoka | | |
 
 ## Phase 11 — Launch (only with Bohoka)
 
@@ -196,6 +197,9 @@ Branch per phase (`phase-00-foundations`, …), one commit per accepted slice, t
 | 11.1 | Staging | ☐ | | |
 | 11.2 | Live configuration | ☐ | | |
 | 11.3 | Content and go-live | ☐ | | |
+
+- **Phase 11 plan sent 2026-12-10**, waiting for Bohoka's answers to the five questions (host, tick scheduler, alerts, who gets alerts, staging address; recommended 1A 2A 3A 4A 5A). Bohoka: „Ezt jegyezd meg” — start 11.1 only after his answers, on a new branch `phase-11-launch`.
+- Standing reminder (Bohoka „B”, 2026-12-08): the Cookie policy keeps the `bbl_csrf` line until Linda reviews the legal texts — remind him in every report and on the 11.3 list before „indulhat”.
 
 ## Current slice
 

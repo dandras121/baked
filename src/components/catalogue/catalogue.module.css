@@ -1,7 +1,7 @@
 /*
  * The full range (§4.2). Phone 798:5566 (402 wide); tablet and desktop: 599:2721 in desktop design px × --u (the
- * tablet 1557:11293 = × 0.8). The pink band behind the grid: the texture at its drawn height, never rescaled, its
- * last pixel row continuing below for longer lists (§4.2 Texture band, 1830:13667).
+ * tablet 1557:11293 = × 0.8). The grid sits on white (Bohoka 2026-12-10, replacing the §4.2 texture band): on the
+ * phone the cards touch, edge to edge; on tablet and desktop each card has a soft shadow (DEVIATIONS.md).
  */
 .page {
   overflow-x: clip;
@@ -183,47 +183,13 @@
   text-align: center;
 }
 
-/* The band: the image at its drawn height on top, its last row below for longer lists. */
+/* The band: the white area that holds the notices and the grid (Bohoka 2026-12-10). Phone: the grid runs edge to
+   edge, so no side padding. */
 .band {
   position: relative;
   min-height: 160px;
   margin-top: 4px;
-  padding: calc(39 * var(--u)) 16px calc(20 * var(--u));
-  isolation: isolate;
-}
-
-/* The ombre (<Ombre>, src/styles/ombre.css): the drawn picture at the top, full width, at its drawn height; its last
-   row continues below. */
-.ombreImgPhone,
-.ombreImgDesktop {
-  top: 0;
-  left: 0;
-  width: 100%;
-  translate: none;
-}
-
-.ombreImgPhone {
-  height: calc(2372 * var(--u));
-}
-
-.ombreImgDesktop {
-  height: calc(1909 * var(--u));
-}
-
-.ombreDesktop {
-  display: none;
-}
-
-/* The white curved top edge (Ellipse 44). */
-.band::before {
-  content: "";
-  position: absolute;
-  top: calc(-35.8 * var(--u));
-  left: calc(-47.7 * var(--u));
-  right: calc(-47.7 * var(--u));
-  height: calc(61.6 * var(--u));
-  border-radius: 50%;
-  background: var(--colour-white);
+  padding: calc(39 * var(--u)) 0 calc(20 * var(--u));
 }
 
 .grid {
@@ -237,7 +203,60 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0;
+}
+
+/* Phone: the cards touch and have square corners; only the four outer corners of the block are rounded — the first
+   card's top left, the second's top right, and among the last two, the left one's bottom left and the right one's
+   bottom right — and a hairline in the faintest grey runs between neighbours (Bohoka 2026-12-10; data-edges from
+   gridEdges in src/lib/catalogue.ts). Corners: 19 / 196 of the card's width, as drawn. */
+@media (max-width: 767.98px) {
+  .cell {
+    position: relative;
+  }
+
+  .grid .cell[data-edges~="tl"] > * {
+    border-top-left-radius: calc(100cqw / 2 * 19 / 196);
+  }
+
+  .grid .cell[data-edges~="tr"] > * {
+    border-top-right-radius: calc(100cqw / 2 * 19 / 196);
+  }
+
+  .grid .cell[data-edges~="bl"] > * {
+    border-bottom-left-radius: calc(100cqw / 2 * 19 / 196);
+  }
+
+  .grid .cell[data-edges~="br"] > * {
+    border-bottom-right-radius: calc(100cqw / 2 * 19 / 196);
+  }
+
+  .cell[data-edges~="r"]::after,
+  .cell[data-edges~="b"]::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    background: var(--colour-line-hairline);
+    pointer-events: none;
+  }
+
+  .cell[data-edges~="r"]::after {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    transform: scaleX(0.5);
+    transform-origin: 100% 50%;
+  }
+
+  .cell[data-edges~="b"]::before {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: 50% 100%;
+  }
 }
 
 :global(html.js) .cell[data-hidden] {
@@ -317,6 +336,7 @@
 }
 
 .notice {
+  margin-inline: 16px;
   border-radius: var(--radius-card);
   background: var(--colour-white);
 }
@@ -464,21 +484,6 @@
   .band {
     margin-top: calc(6 * var(--u));
     padding: calc(50 * var(--u)) 0 calc(20 * var(--u));
-  }
-
-  .ombrePhone {
-    display: none;
-  }
-
-  .ombreDesktop {
-    display: block;
-  }
-
-  .band::before {
-    top: calc(-28 * var(--u));
-    left: 0;
-    right: 0;
-    height: calc(56.17 * var(--u));
   }
 
   .grid {

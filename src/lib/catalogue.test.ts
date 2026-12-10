@@ -4,6 +4,7 @@ import {
   catalogueHref,
   catalogueShown,
   countLine,
+  gridEdges,
   inOccasion,
   nextCatalogueCount,
   offeredOccasions,
@@ -84,5 +85,42 @@ describe("§4.2 paging and the count line", () => {
     expect(catalogueHref("weddings", 24)).toBe(
       "/cakes?occasion=weddings&shown=24",
     );
+  });
+});
+
+describe("gridEdges: the phone grid's outer corners and the lines between cards (Bohoka 2026-12-10)", () => {
+  const all = (count: number) =>
+    Array.from({ length: count }, (_, i) => gridEdges(i, count));
+
+  it("12 shown: round outer corners; a line right of every left card and under every card but the last row", () => {
+    expect(all(12)).toEqual([
+      "tl r b",
+      "tr b",
+      "r b",
+      "b",
+      "r b",
+      "b",
+      "r b",
+      "b",
+      "r b",
+      "b",
+      "bl r",
+      "br",
+    ]);
+  });
+
+  it("an odd count: the lone last card bottom left and no line to its right; the right one above it bottom right", () => {
+    expect(all(5)).toEqual(["tl r b", "tr b", "r b", "br", "bl"]);
+    expect(all(3)).toEqual(["tl r b", "tr br", "bl"]);
+  });
+
+  it("one or two cards carry every corner they reach", () => {
+    expect(all(1)).toEqual(["tl bl"]);
+    expect(all(2)).toEqual(["tl bl r", "tr br"]);
+  });
+
+  it("a hidden card has none", () => {
+    expect(gridEdges(-1, 12)).toBe("");
+    expect(gridEdges(12, 12)).toBe("");
   });
 });

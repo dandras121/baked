@@ -32,17 +32,21 @@ test("a card with a card video has the corner button; one without has none", asy
 
 test("opening: the card keeps its size, price and View stay put, the title moves into the bottom row", async ({
   page,
-}) => {
+}, testInfo) => {
+  // The phone catalogue card has no View (Bohoka 2026-12-10): the price alone stays put there.
+  const phone = testInfo.project.name === "phone";
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/cakes");
   await card(page, "The Lothian").scrollIntoViewIfNeeded();
   const measure = async () => {
     const c = await box(page, "The Lothian", ":scope");
-    const v = await box(
-      page,
-      "The Lothian",
-      "a[href='/cakes/the-lothian'][data-pressable]",
-    );
+    const v = phone
+      ? c
+      : await box(
+          page,
+          "The Lothian",
+          "a[href='/cakes/the-lothian'][data-pressable]",
+        );
     const p = await box(page, "The Lothian", "p:has-text('From £185')");
     return {
       size: [c.width, c.height],
@@ -294,14 +298,20 @@ test("reduced motion: the open card shows the still; the video never starts or l
 });
 
 // Bohoka 2026-10-31: the open picture covered the top of View on the phone.
-test("open card: nothing covers the price or View", async ({ page }) => {
+test("open card: nothing covers the price or View", async ({
+  page,
+}, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/cakes");
   await corner(page, "The Lothian").click();
   await expect(card(page, "The Lothian")).toHaveAttribute("data-open", "");
-  const view = card(page, "The Lothian").locator(
-    "a[href='/cakes/the-lothian'][data-pressable]",
-  );
+  // The phone catalogue card has no View (Bohoka 2026-12-10): there the price is what must stay clear.
+  const view =
+    testInfo.project.name === "phone"
+      ? card(page, "The Lothian").locator("p:has-text('From £185')")
+      : card(page, "The Lothian").locator(
+          "a[href='/cakes/the-lothian'][data-pressable]",
+        );
   const covered = await view.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return [

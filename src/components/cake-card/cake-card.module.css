@@ -313,6 +313,13 @@
   }
 }
 
+/* Catalogue, tablet and desktop: the cards stand on white, so a soft shadow sets each one apart (Bohoka 2026-12-10). */
+@media (min-width: 768px) {
+  .card[data-variant="catalogue"] {
+    box-shadow: var(--shadow-cake-card-lift);
+  }
+}
+
 /* Desktop: 15 px at (17.7, 314) in the bottom row. */
 @media (min-width: 1120px) {
   .openTitle {
@@ -323,7 +330,7 @@
 
 /*
  * Phone catalogue card (V2 · Card / Cake — mobil v3, 1777:12902): 196 × 323 design px, scaled to its column
- * (two columns, 16 px gutters, 10 px gap, §4.2), so every length is a share of the card's own width (--c is read inside the card, where 100cqw is the card).
+ * (two columns, edge to edge, Bohoka 2026-12-10), so every length is a share of the card's own width (--c is read inside the card, where 100cqw is the card).
  */
 @media (max-width: 767.98px) {
   .card[data-variant="catalogue"] {
@@ -336,20 +343,26 @@
     width: 100%;
     min-height: 0;
     aspect-ratio: 196 / 323;
-    /* The card's own corner: its width is half the content row less the gap (cqw here is the page's). */
-    border-radius: calc((100cqw - 42px) / 2 * 19 / 196);
+    /* The cards touch, edge to edge, with square corners; the grid rounds the block's four outer corners
+       (catalogue.module.css, Bohoka 2026-12-10). On white the glow has nothing to show against. */
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  /* 11 px at (10, 276), on its own line above the price. */
+  /* 11 px at (12, 276): under the grown picture, where the tiers were, above the price. */
   .card[data-variant="catalogue"] .openTitle {
     top: calc(276 * var(--c));
-    left: calc(10 * var(--c));
-    max-width: calc(176 * var(--c));
+    left: calc(12 * var(--c));
+    max-width: calc(172 * var(--c));
     font-size: calc(11 * var(--c));
   }
 
+  /* No View on the phone (Bohoka 2026-12-10): the name, the description and the tiers and price share the space
+     under the picture with more room around them. */
   .card[data-variant="catalogue"] .name {
-    margin: calc(10 * var(--c)) calc(10 * var(--c)) 0;
+    /* Static, so the link's cover below reaches the whole card. */
+    position: static;
+    margin: calc(14 * var(--c)) calc(12 * var(--c)) 0;
     font-size: calc(18 * var(--c));
     line-height: 1.18;
   }
@@ -361,38 +374,64 @@
     text-overflow: ellipsis;
   }
 
+  /* The whole card is the link: the name's hit area covers the card; the corner button stays above it. */
+  .card[data-variant="catalogue"] .nameLink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  /* The corner button stays above the cover: the picture makes no layer of its own, so the button's z-index counts
+     in the card. */
+  .card[data-variant="catalogue"] .picture {
+    z-index: auto;
+  }
+
+  .card[data-variant="catalogue"] .corner {
+    z-index: 4;
+  }
+
+  .card[data-variant="catalogue"] .nameLink:focus-visible {
+    outline: none;
+  }
+
+  .card[data-variant="catalogue"]:has(.nameLink:focus-visible) {
+    outline: 2px solid var(--colour-focus-ring);
+    outline-offset: -2px;
+  }
+
   .card[data-variant="catalogue"] .flavour {
     max-width: none;
-    margin: calc(4 * var(--c)) calc(10 * var(--c)) 0;
+    margin: calc(6 * var(--c)) calc(12 * var(--c)) 0;
     font-size: calc(11 * var(--c));
     line-height: 1.6;
   }
 
   .card[data-variant="catalogue"] .bottom {
-    padding: 0 calc(10 * var(--c)) calc(10 * var(--c));
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: calc(6 * var(--c));
+    padding: 0 calc(12 * var(--c)) calc(14 * var(--c));
   }
 
   .card[data-variant="catalogue"] .tiers {
     flex-direction: row;
+    flex-basis: auto;
     gap: 0.9em;
     font-size: calc(8 * var(--c));
   }
 
   .card[data-variant="catalogue"] .buy {
-    flex: 1;
-    justify-content: space-between;
-    margin-top: calc(6 * var(--c));
+    margin: 0;
   }
 
   .card[data-variant="catalogue"] .from {
-    font-size: calc(12 * var(--c));
+    font-size: calc(13 * var(--c));
   }
 
-  /* View as drawn: 52 × 28 (1777:12896); the 44 × 44 hit area reaches outside it. */
   .card[data-variant="catalogue"] .view {
-    min-width: calc(52 * var(--c));
-    min-height: calc(28 * var(--c));
-    padding: 0 calc(14 * var(--c));
-    font-size: calc(12 * var(--c));
+    display: none;
   }
 }

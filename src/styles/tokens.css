@@ -48,6 +48,7 @@
   /* @group Colours — lines and scrims */
   --colour-line-field: rgb(36 27 51 / 0.2); /* text field border at rest · input 630:3004 */
   --colour-line-field-active: rgb(36 27 51 / 0.4); /* text field border while pressed or focused · ANIM-05 (A§7C) */
+  --colour-line-hairline: rgb(36 27 51 / 0.08); /* the faint line between the phone catalogue cards · Bohoka 2026-12-10 */
   --colour-line-field-hover: rgb(36 27 51 / 0.3); /* search field border on hover · V2 · Search field 1689:12097 */
   --colour-line-pill: rgb(36 27 51 / 0.22); /* pill border · style guide borders */
   --colour-line-checkbox: rgb(36 27 51 / 0.3); /* empty checkbox · 630:3012 */
@@ -301,6 +302,7 @@
   --shadow-card: 0 14px 34px 0 rgb(46 27 69 / 0.12); /* testimonial drop shadow · 701:4792 */
   --shadow-card-inner: inset 0 1px 1.5px 0 rgb(255 255 255 / 0.9); /* testimonial inner highlight · 701:4792 */
   --shadow-cake-card: 0 0 9.6px 0 rgb(255 255 255 / 0.63); /* cake card glow · 1487:8534 */
+  --shadow-cake-card-lift: 0 3px 16px 0 rgb(46 27 69 / 0.15); /* catalogue cake card on white, tablet and desktop · Bohoka 2026-12-10 */
   --shadow-header: 0 4px 16px 0 rgb(36 27 51 / 0.1); /* sticky header when scrolled · ANIM-24 */
   --shadow-underline: 0 0 5.7px var(--colour-lilac); /* navigation underline glow · ANIMATIONS §2 */
   --shadow-map: 0 0 42px 0 rgb(255 255 255 / 0.4); /* white glow around the West Lothian map · 1367:10108 */
