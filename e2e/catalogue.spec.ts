@@ -64,6 +64,26 @@ test("columns: 2 on the phone and the tablet, 3 on desktop; no sideways scroll",
   ).toBe(true);
 });
 
+test("tablet: the pills and the search as on the desktop, at their 1280 size (Bohoka 2026-12-10)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "tablet", "the tablet");
+  await page.goto("/cakes");
+  const pill = (await page
+    .getByRole("button", { name: "All designs" })
+    .boundingBox())!;
+  expect(pill.height).toBeCloseTo(40, 0);
+  const search = page.getByRole("searchbox");
+  expect(await search.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+    "16px",
+  );
+  const box = (await search.evaluate((el) => {
+    const r = el.closest("form")!.getBoundingClientRect();
+    return { width: r.width };
+  }))!;
+  expect(box.width).toBeCloseTo(680, 0);
+});
+
 test("a pill filters in place and keeps ?occasion=; the count follows; All designs resets", async ({
   page,
 }) => {

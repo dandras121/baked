@@ -540,8 +540,19 @@
   }
 }
 
-/* Tablet: two big cards in a row across the page, 40 px from its sides (Bohoka 2026-12-10). */
+/* Tablet: two big cards in a row across the page, 40 px from its sides (Bohoka 2026-12-10). The pills and the search
+   are laid out as on the desktop, at their 1280 size: one design px is one CSS px there, and the type scale is 1. */
 @media (min-width: 768px) and (max-width: 1119.98px) {
+  .pills,
+  .searchForm {
+    --u: 1px;
+    --type-scale: 1;
+  }
+
+  .searchInput {
+    font-size: 16px;
+  }
+
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 36px 28px;
