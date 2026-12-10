@@ -39,6 +39,7 @@ const WHAT: Record<string, string> = {
   "contact-messages":
     "Contact messages after 30 days; limit counts after a day",
   "spent-records": "Status-check counts, ended sign-in codes and sessions",
+  "expired-invites": "Team invites nobody used, 30 days after the link ran out",
   "send-log": "The send log after 30 days (kept records keep their keys)",
   "daily-list": "E-mail 4, today's list to the team",
   "on-the-day": "E-mails 3 / 3b for today's orders",

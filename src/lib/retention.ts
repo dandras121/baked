@@ -13,6 +13,8 @@ export const RETENTION = {
   years: 6,
   /** The e-mail send log: days; never-twice keys of a kept order, enquiry or complaint stay, emptied. */
   sendLogDays: 30,
+  /** Team invites nobody used: days after the link ran out (Bohoka 2026-12-10, „A”). */
+  expiredInviteDays: 30,
 } as const;
 
 /** What Order detail, Print and the CSV show for a cleared allergy note (§10.10). */

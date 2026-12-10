@@ -15,6 +15,7 @@ import { purgeDeclines } from "./decline-repo";
 import {
   clearAllergyNotes,
   deleteAbandonedDrafts,
+  deleteExpiredInvites,
   deleteOldComplaints,
   deleteOldEnquiries,
   deleteOldOrders,
@@ -350,6 +351,11 @@ export const JOBS: Job[] = [
     name: "spent-records",
     hour: 3,
     run: (db, _day, now) => purgeSpentRecords(db, now),
+  },
+  {
+    name: "expired-invites",
+    hour: 3,
+    run: (db, _day, now) => deleteExpiredInvites(db, now),
   },
   { name: "send-log", hour: 3, run: (db, _day, now) => pruneSendLog(db, now) },
   { name: "daily-list", hour: 6, run: dailyList },

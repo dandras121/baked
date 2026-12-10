@@ -6,6 +6,7 @@ import { connect } from "./client";
 import {
   clearAllergyNotes,
   deleteAbandonedDrafts,
+  deleteExpiredInvites,
   deleteOldComplaints,
   deleteOldEnquiries,
   deleteOldOrders,
@@ -23,6 +24,7 @@ import {
   orderLines,
   orders,
   storedFiles,
+  teamMembers,
   uploads,
 } from "./schema";
 
@@ -421,5 +423,64 @@ describe.skipIf(!url)("database: the retention jobs (§10.10, §12)", () => {
     expect(
       await db().select().from(linkChecks).where(eq(linkChecks.orderId, o.id)),
     ).toHaveLength(1);
+  });
+
+  it("a team invite nobody used goes 30 days after its link ran out; an open one and an active member stay", async () => {
+    const rows = await db()
+      .insert(teamMembers)
+      .values([
+        {
+          name: "Old",
+          email: `${tag}-old@example.com`,
+          role: "helper",
+          status: "invited",
+          inviteExpiresAt: ago(31),
+        },
+        {
+          name: "Recent",
+          email: `${tag}-recent@example.com`,
+          role: "helper",
+          status: "invited",
+          inviteExpiresAt: ago(29),
+        },
+        {
+          name: "Open",
+          email: `${tag}-open@example.com`,
+          role: "helper",
+          status: "invited",
+          inviteExpiresAt: ago(-5),
+        },
+        {
+          name: "Joined",
+          email: `${tag}-joined@example.com`,
+          role: "helper",
+          status: "active",
+          inviteExpiresAt: ago(60),
+        },
+      ])
+      .returning();
+    expect(await deleteExpiredInvites(db(), now)).toBeGreaterThanOrEqual(1);
+    const left = await db()
+      .select({ name: teamMembers.name })
+      .from(teamMembers)
+      .where(
+        inArray(
+          teamMembers.id,
+          rows.map((r) => r.id),
+        ),
+      );
+    expect(left.map((r) => r.name).sort()).toEqual([
+      "Joined",
+      "Open",
+      "Recent",
+    ]);
+    await db()
+      .delete(teamMembers)
+      .where(
+        inArray(
+          teamMembers.id,
+          rows.map((r) => r.id),
+        ),
+      );
   });
 });

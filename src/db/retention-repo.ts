@@ -27,6 +27,7 @@ import {
   orderHistory,
   orders,
   signInCodes,
+  teamMembers,
   uploads,
 } from "./schema";
 
@@ -277,4 +278,24 @@ export async function purgeSpentRecords(db: Db, now = new Date()) {
     .where(lt(adminSessions.expiresAt, dayAgo))
     .returning({ id: adminSessions.idHash });
   return checks.length + codes.length + sessions.length;
+}
+
+/**
+ * A team invite nobody used (§9.15; Bohoka 2026-12-10 „A”): the invited row goes 30 days after its link ran out, with
+ * the name and e-mail address it held. Its invite e-mails leave the send log by the send-log rule.
+ */
+export async function deleteExpiredInvites(db: Db, now = new Date()) {
+  const gone = await db
+    .delete(teamMembers)
+    .where(
+      and(
+        eq(teamMembers.status, "invited"),
+        lt(
+          teamMembers.inviteExpiresAt,
+          daysAgo(now, RETENTION.expiredInviteDays),
+        ),
+      ),
+    )
+    .returning({ id: teamMembers.id });
+  return gone.length;
 }

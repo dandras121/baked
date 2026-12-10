@@ -119,6 +119,7 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
       "abandoned-drafts": expect.any(Number),
       "contact-messages": expect.any(Number),
       "spent-records": expect.any(Number),
+      "expired-invites": expect.any(Number),
       "send-log": expect.any(Number),
     });
     await runDueJobs(db(), londonInstant(day, 7, 30));
@@ -151,6 +152,7 @@ describe.skipIf(!url)("database: the morning jobs (§12, §8.1 rows 2–4)", () 
       "abandoned-drafts": expect.any(Number),
       "contact-messages": expect.any(Number),
       "spent-records": expect.any(Number),
+      "expired-invites": expect.any(Number),
       "send-log": expect.any(Number),
       "daily-list": 1,
       "on-the-day": 1,
