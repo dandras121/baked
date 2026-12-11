@@ -4,11 +4,5 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm vercel-build",
   "outputDirectory": ".next",
-  "regions": ["lhr1"],
-  "crons": [
-    {
-      "path": "/api/jobs/tick",
-      "schedule": "* * * * *"
-    }
-  ]
+  "regions": ["lhr1"]
 }

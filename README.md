@@ -72,8 +72,10 @@ Setting it up (done by the account owner; secrets never go into git, chat or rep
    here; without it every e-mail stays in `/dev/mail`.
 4. **Domain**: Settings → Domains → `staging.<domain>` (a CNAME record at the domain's DNS). Without the domain yet,
    the project's own `*.vercel.app` address works the same.
-5. **Jobs**: `vercel.json` has the cron `/api/jobs/tick` every minute; it runs on the production deployment of a Pro
-   project (on Hobby the deployment fails). Check Settings → Cron Jobs, and `/dev/jobs` when signed in.
+5. **Jobs**: once the team is on Pro, add to `vercel.json`
+   `"crons": [{ "path": "/api/jobs/tick", "schedule": "* * * * *" }]` (slice 11.1b). It runs on the production
+   deployment only. On a Hobby team every deployment with a per-minute cron fails at once (seen 2026-12-11), so it
+   is not in the file before then. Check Settings → Cron Jobs, and `/dev/jobs` when signed in.
 6. **Alerts to Bohoka**: invite him to the Vercel team and the Neon organization. Vercel: Notifications → e-mail on
    failed deployments; Observability → Alerts → error anomaly with e-mail (the tick answers 500 when a job fails).
    Neon: spending notifications.
