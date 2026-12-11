@@ -23,10 +23,21 @@ const still = (el: Element | null | undefined) =>
 // is written here (ANIM-13: cubic-bezier(0.32, 0.72, 0, 1)).
 const EASE_SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
 const SWIPE_FRACTION = m.sheet.swipeCloseFraction; // a third of the sheet
-// The way in waits two frames, held at its first keyframe, so the page lock (and on iOS the browser bars) settle
-// before it moves: no layout change lands in the middle of the slide (Bohoka 2026-12-10).
-const SETTLE_MS = 32;
 const FLICK_PX_PER_MS = 0.5; // a fast flick closes too (Proposal)
+/**
+ * The sheet's full drop, in pixels (its own height), so the start and end of the slide are exact numbers.
+ * The jump on iPhones (Bohoka's videos, 2026-12-10/11) came from the modal scrolling itself to the focused button
+ * while the panel waited below the screen; the modal now clips instead (overlay.module.css) and never scrolls.
+ */
+const below = (panel: HTMLElement) => `translateY(${panel.offsetHeight}px)`;
+/**
+ * The sheet's slide starts only once the open modal has been drawn twice. Its first frame (the blurred veil over
+ * the whole screen) can take long to draw; a slide started with it ran on unseen and the sheet appeared in place.
+ * Meanwhile the panel waits below the screen and the veil is clear; a timing-only animation on the dialog covers
+ * the wait, so anyone waiting for the motion to end waits for the slide too.
+ */
+const HOLD_FRAMES = 2;
+const HOLD_MAX_MS = 500;
 
 type OverlayProps = {
   open: boolean;
@@ -135,11 +146,44 @@ export function Overlay({
       ? { panel: panelRef.current, scrim: scrimRef.current }
       : null;
 
-  const animateIn = useCallback((p: Part, which: "dialog" | "sheet") => {
-    if (still(p.panel)) return;
-    const panelFrom = current(p.panel);
-    const scrimFrom = getComputedStyle(p.scrim).opacity;
-    if (which === "dialog") {
+  const hold = useRef<Animation | null>(null);
+  const animateIn = useCallback(
+    (p: Part, which: "dialog" | "sheet", dialog: HTMLDialogElement) => {
+      if (still(p.panel)) return;
+      if (which === "sheet") {
+        p.panel.style.transform = below(p.panel);
+        p.scrim.style.opacity = "0";
+        const wait = dialog.animate(
+          [{ "--overlay-hold": "0" }, { "--overlay-hold": "1" }] as Keyframe[],
+          { duration: HOLD_MAX_MS },
+        );
+        hold.current = wait;
+        const slide = () => {
+          if (hold.current !== wait) return; // closed meanwhile, or already started
+          hold.current = null;
+          wait.cancel();
+          p.panel.style.transform = "";
+          p.scrim.style.opacity = "";
+          p.panel.animate(
+            [{ transform: below(p.panel) }, { transform: "none" }],
+            { duration: m.sheet.openMs, easing: EASE_SHEET },
+          );
+          p.scrim.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: m.sheet.openMs,
+            easing: m.easeOut,
+          });
+        };
+        let frames = 0;
+        const tick = () => {
+          if (++frames >= HOLD_FRAMES) slide();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        wait.onfinish = slide; // a page that draws no frames (hidden tab) still opens
+        return;
+      }
+      const panelFrom = current(p.panel);
+      const scrimFrom = getComputedStyle(p.scrim).opacity;
       p.panel.animate(
         [
           {
@@ -153,37 +197,13 @@ export function Overlay({
         ],
         { duration: m.dialog.openMs, easing: m.easeOut },
       );
-    } else {
-      p.panel.animate(
-        [
-          {
-            transform:
-              panelFrom.transform === "none"
-                ? "translateY(100%)"
-                : panelFrom.transform,
-          },
-          { transform: "none" },
-        ],
-        {
-          duration: m.sheet.openMs,
-          easing: EASE_SHEET,
-          delay: SETTLE_MS,
-          fill: "backwards",
-        },
+      p.scrim.animate(
+        [{ opacity: scrimFrom === "1" ? 0 : scrimFrom }, { opacity: 1 }],
+        { duration: m.dialog.openMs, easing: m.easeOut },
       );
-    }
-    p.scrim.animate(
-      [{ opacity: scrimFrom === "1" ? 0 : scrimFrom }, { opacity: 1 }],
-      {
-        duration: which === "dialog" ? m.dialog.openMs : m.sheet.openMs,
-        easing: m.easeOut,
-        ...(which === "sheet" && {
-          delay: SETTLE_MS,
-          fill: "backwards" as const,
-        }),
-      },
-    );
-  }, []);
+    },
+    [],
+  );
 
   // Open: show the modal in the kind chosen above (already in the DOM), play the way in.
   useLayoutEffect(() => {
@@ -194,7 +214,7 @@ export function Overlay({
     dialog.showModal();
     shown.current = dialog;
     const p = parts();
-    if (p) animateIn(p, kind);
+    if (p) animateIn(p, kind, dialog);
   }, [open, mounted, kind, animateIn]);
 
   // Close: play the way out from where it is, then close the modal and give the focus back.
@@ -211,7 +231,19 @@ export function Overlay({
       target?.focus?.({ preventScroll: true });
       setMounted(false);
     };
-    if (!p || still(p.panel)) return finish();
+    // Closed while the sheet still waited below the screen: it never comes up.
+    if (hold.current) {
+      hold.current.onfinish = null;
+      hold.current.cancel();
+      hold.current = null;
+    }
+    if (!p || still(p.panel)) {
+      if (p) {
+        p.panel.style.transform = "";
+        p.scrim.style.opacity = "";
+      }
+      return finish();
+    }
     for (const a of [...p.panel.getAnimations(), ...p.scrim.getAnimations()]) {
       a.commitStyles();
       a.cancel();
@@ -220,7 +252,7 @@ export function Overlay({
     const to =
       kind === "dialog"
         ? { opacity: 0, transform: `scale(${m.dialog.closeScale})` }
-        : { opacity: 1, transform: "translateY(100%)" };
+        : { opacity: 1, transform: below(p.panel) };
     const duration = kind === "dialog" ? m.dialog.closeMs : m.sheet.closeMs;
     const out = p.panel.animate([from, to], {
       duration,
@@ -299,6 +331,10 @@ export function Overlay({
       data-kind={kind}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
+      // Never scrolled (a browser without `overflow: clip` may scroll it to the focused button): back to the top.
+      onScroll={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.scrollTop = 0;
+      }}
       onCancel={(e) => {
         e.preventDefault(); // Esc: run our own close
         onClose();

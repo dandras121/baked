@@ -180,48 +180,110 @@ test.describe("with touch (phone)", () => {
     expect(seen[0]).toEqual({ kind: "sheet", gap: 0 });
   });
 
-  test("ANIM-13 on iOS: the overlay, the panel and the veil are layers from the start; the slide waits two frames held below", async ({
+  test("ANIM-13: every frame of the way in rises from below the screen to the bottom edge; never higher, no jump at the end", async ({
     page,
   }) => {
-    await page.goto("/dev/components");
-    const opener = page.getByTestId("open-auto");
-    await opener.scrollIntoViewIfNeeded();
-    await opener.tap();
-    await expect(dialog(page)).toBeVisible();
-    const layers = await dialog(page).evaluate((d) => {
-      const wc = (el: Element) => getComputedStyle(el).willChange;
-      const panel = d.querySelector("h2")!.parentElement!;
-      const scrim = d.firstElementChild!;
-      const timing = panel
-        .getAnimations()
-        .map((a) => (a.effect as KeyframeEffect).getTiming());
-      return {
-        overlay: wc(d),
-        panel: wc(panel),
-        scrim: wc(scrim),
-        timing: timing.map((t) => ({
-          delay: t.delay,
-          fill: t.fill,
-          duration: t.duration,
-        })),
+    // From the moment showModal() runs, the panel's top and bottom and the veil are read on every frame
+    // (Bohoka's iPhone videos 2026-12-10: the sheet rose in mid-screen, then jumped down when the slide ended).
+    await page.addInitScript(() => {
+      type Frame = {
+        t: number;
+        top: number;
+        bottom: number;
+        veilBottom: number;
+        scroll: number;
+      };
+      const frames: Frame[] = [];
+      const made: { what: string; frame: number; keyframes?: string }[] = [];
+      const w = window as unknown as { frames2: Frame[]; made: typeof made };
+      w.frames2 = frames;
+      w.made = made;
+      let frame = 0;
+      const show = HTMLDialogElement.prototype.showModal;
+      const watch = (d: HTMLDialogElement) => {
+        made.push({ what: "showModal", frame });
+        const t0 = performance.now();
+        const tick = () => {
+          frame++;
+          const panel = d.querySelector("h2")?.parentElement;
+          const veil = d.firstElementChild;
+          if (panel && veil) {
+            const r = panel.getBoundingClientRect();
+            frames.push({
+              t: performance.now() - t0,
+              top: r.top,
+              bottom: r.bottom,
+              veilBottom: veil.getBoundingClientRect().bottom,
+              scroll: d.scrollTop,
+            });
+          }
+          if (performance.now() - t0 < 700) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      };
+      HTMLDialogElement.prototype.showModal = function (
+        this: HTMLDialogElement,
+      ) {
+        show.call(this);
+        watch(this);
+      };
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        if (this.parentElement?.matches("dialog") && this.querySelector("h2"))
+          made.push({
+            what: "slide",
+            frame,
+            keyframes: JSON.stringify(args[0]),
+          });
+        return animate.apply(this, args);
       };
     });
-    expect(layers.overlay).toBe("transform");
-    expect(layers.panel).toBe("transform");
-    expect(layers.scrim).toBe("opacity");
-    expect(layers.timing[0]).toEqual({
-      delay: 32,
-      fill: "backwards",
-      duration: 320,
+    await openByTouch(page);
+    await page.waitForTimeout(800);
+    const { frames, made } = await page.evaluate(() => {
+      const w = window as unknown as {
+        frames2: {
+          t: number;
+          top: number;
+          bottom: number;
+          veilBottom: number;
+          scroll: number;
+        }[];
+        made: { what: string; frame: number; keyframes?: string }[];
+      };
+      return { frames: w.frames2, made: w.made };
     });
-    await settled(page);
-    const panel = (await dialog(page)
-      .locator("h2")
-      .locator("..")
-      .boundingBox())!;
-    expect(Math.round(panel.y + panel.height)).toBe(
-      page.viewportSize()!.height,
-    );
+    const height = page.viewportSize()!.height;
+    // The modal clips, it never scrolls: in WebKit (every iPhone browser) a `hidden` modal scrolled itself to the
+    // focused button while the panel waited below, so the panel was drawn in place, rose past it and jumped back
+    // (Bohoka's iPhone videos 2026-12-10/11; measured in WebKit 2026-12-11: scrollTop 202 = the panel's height).
+    expect(
+      await page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector("dialog[data-overlay]")!)
+            .overflowY,
+      ),
+    ).toBe("clip");
+    expect(frames.every((f) => f.scroll === 0)).toBe(true);
+    const rest = frames[frames.length - 1];
+    expect(Math.round(rest.bottom)).toBe(height);
+    expect(frames.length).toBeGreaterThan(10);
+    // Starts below the screen.
+    expect(frames[0].top).toBeGreaterThanOrEqual(height - 1);
+    for (let i = 1; i < frames.length; i++) {
+      // Only ever moves up, never higher than where it rests: no jump at the end.
+      expect(frames[i].top).toBeLessThanOrEqual(frames[i - 1].top + 0.5);
+      expect(frames[i].top).toBeGreaterThanOrEqual(rest.top - 0.5);
+      // The veil always covers the whole screen.
+      expect(Math.round(frames[i].veilBottom)).toBe(height);
+    }
+    // The slide is made only once the modal has been on screen for a couple of frames.
+    const shown = made.find((x) => x.what === "showModal")!;
+    const slide = made.find((x) => x.what === "slide")!;
+    expect(slide.frame - shown.frame).toBeGreaterThanOrEqual(2);
+    // The drop is the panel's own height in pixels: exact numbers at both ends of the slide.
+    expect(slide.keyframes).toMatch(/translateY\(\d+(\.\d+)?px\)/);
+    expect(slide.keyframes).not.toContain("%");
   });
 
   test("ANIM-13: a short drag springs back; a drag past a third closes", async ({

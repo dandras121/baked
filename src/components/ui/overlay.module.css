@@ -10,11 +10,12 @@
   padding: 0;
   border: 0;
   background: transparent;
+  /* Clip, never scroll: on open the browser focuses the first button, and in WebKit (every iPhone browser) a
+     `hidden` box scrolled itself to show that button while the sheet still waited below the screen — the sheet
+     was drawn in place, rose past it and jumped back (Bohoka's iPhone videos, 2026-12-10/11). `clip` cannot
+     scroll; `hidden` stays for browsers without it, and the component resets any scroll there. */
   overflow: hidden;
-  /* Its own fixed layer from the first frame, and the panel and the veil their own layers too: on iOS Safari the
-     panel and the veil became layers only while they animated, were placed without the fixed-position correction
-     and played shifted up, then jumped into place at the end (Bohoka's iPhone videos, 2026-12-10). */
-  will-change: transform;
+  overflow: clip;
 }
 
 .overlay::backdrop {
@@ -29,7 +30,6 @@
   background: var(--colour-white-40);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  will-change: opacity;
 }
 
 /* The panel: white, no edge, a soft shadow (Bohoka 2026-11-01). */
@@ -43,7 +43,6 @@
   /* Never a sideways scrollbar for a control growing on hover (ANIM-07). */
   overflow-x: hidden;
   overflow-y: auto;
-  will-change: transform;
 }
 
 /* Dialog: centred, 508 wide (tablet × 0.8). */

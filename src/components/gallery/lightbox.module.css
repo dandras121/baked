@@ -13,7 +13,9 @@
   max-height: none;
   margin: 0;
   padding: 0;
+  /* Clip, never scroll to the focused control while the parts slide in (WebKit; see overlay.module.css). */
   overflow: hidden;
+  overflow: clip;
   border: 0;
   background: transparent;
   color: var(--colour-ink);
@@ -23,7 +25,10 @@
   background: transparent;
 }
 
-:global(html:has(dialog[open])) {
+/* Only while the lightbox itself is open: written for any open dialog, this also locked the page under every
+   bottom sheet on pages that load the lightbox (the cake page) — on iOS Safari that moved the viewport under the
+   opening sheet (Bohoka 2026-12-11). */
+:global(html):has(.dialog[open]) {
   overflow: hidden;
 }
 
