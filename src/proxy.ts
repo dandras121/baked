@@ -4,11 +4,14 @@
 // minute, so showing or hiding a cake in the admin takes effect without a deploy.
 import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
+import { sessionMember } from "@/db/admin-auth-repo";
 import { connect, databaseUrl } from "@/db/client";
 import { DRAFT_COOKIE, draftStatus } from "@/db/draft-repo";
 import { cakes, deliveryAttempts, enquiries, paymentLinks } from "@/db/schema";
+import { SIGN_IN } from "@/lib/admin/sign-in";
 import { where } from "@/lib/security-headers";
 import { sentTokenValid } from "@/lib/sent-token";
+import { isStaging } from "@/lib/staging";
 
 const TTL_MS = 60_000;
 let known: { slugs: Set<string>; at: number } | null = null;
@@ -89,11 +92,25 @@ async function enquiryLinkOpen(token: string) {
   }
 }
 
+/** A live admin session in the request's cookie (§9.2). */
+async function adminSignedIn(request: NextRequest) {
+  const id = request.cookies.get(SIGN_IN.cookie)?.value;
+  if (!id || !databaseUrl()) return false;
+  const { db, close } = connect();
+  try {
+    return !!(await sessionMember(db, id));
+  } finally {
+    await close();
+  }
+}
+
 export async function proxy(request: NextRequest) {
   // The developer pages (and their test doubles of Google and the mail outbox) never exist on the live site
-  // (10.2): a real 404 there; development and previews keep them.
+  // (10.2): a real 404 there; development and previews keep them, and the staging site (11.1) for a signed-in admin.
   if (request.nextUrl.pathname.startsWith("/dev")) {
     if (where() !== "production") return NextResponse.next();
+    if (isStaging() && (await adminSignedIn(request)))
+      return NextResponse.next();
     return NextResponse.rewrite(new URL("/__not-found", request.url));
   }
   if (request.nextUrl.pathname.startsWith("/my-enquiry/")) {

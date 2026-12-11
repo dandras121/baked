@@ -22,7 +22,14 @@ export async function GET(req: Request) {
     const jobs = await runDueJobs(db);
     const repeating = await runRepeatingJobs(db, gateway());
     const mail = await processMail(db, mailTransport(), SITE_URL);
-    return NextResponse.json({ jobs, repeating, mail });
+    // A job that failed answers 500, so the host's error alerts see it (11.1, Bohoka 3A); the others still ran.
+    const failed = [...Object.values(jobs), ...Object.values(repeating)].some(
+      (r) => r === null,
+    );
+    return NextResponse.json(
+      { jobs, repeating, mail },
+      { status: failed ? 500 : 200 },
+    );
   } finally {
     await close();
   }

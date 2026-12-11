@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { securityHeaders, where } from "./src/lib/security-headers";
 import { NOINDEX_PATHS, TOKEN_PATHS } from "./src/lib/seo";
+import { isStaging } from "./src/lib/staging";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -24,6 +25,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders(where()) },
+      // The staging site (11.1): no page is ever indexed.
+      ...(isStaging()
+        ? [
+            {
+              source: "/:path*",
+              headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+            },
+          ]
+        : []),
       ...NOINDEX_PATHS.map((source) => ({
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],

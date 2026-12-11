@@ -40,3 +40,44 @@ The first time you run `pnpm e2e` on a new machine, install the browser: `pnpm e
 
 - Every push to a branch other than `main` runs CI (`.github/workflows/ci.yml`): lint, format, typecheck, unit tests and end-to-end tests.
 - Vercel builds a preview of every branch push; the preview link appears on the commit in GitHub.
+
+## Staging (slice 11.1)
+
+Staging is a second Vercel project with its own London database, built exactly like the live site
+(`VERCEL_ENV=production`, so the jobs run) and marked with `BBL_STAGING=1`. Owner decisions 2026-12-11: Vercel in
+London with Neon in London, both in Linda's accounts (1A); Vercel Cron calls the tick (2A, needs Vercel Pro); the
+built-in Vercel and Neon alerts (3A), sent to Bohoka (4A); the address `staging.<Linda's domain>` (5A).
+
+What `BBL_STAGING=1` changes (`src/lib/staging.ts`):
+
+- `robots.txt` closes everything and every response says `X-Robots-Tag: noindex, nofollow`;
+- e-mail goes through Postmark only to the addresses in `BBL_MAIL_ONLY_TO`; everything else stays in the outbox;
+- the sample catalogue, gallery, enquiries, complaints and reviews are added at deploy, as on previews;
+- `/dev` (outbox, jobs) opens for a signed-in admin, and is a 404 for everyone else;
+- Stripe takes test keys only (as everywhere until launch: `src/lib/payments.ts`).
+
+Setting it up (done by the account owner; secrets never go into git, chat or reports):
+
+1. **Neon** (Linda's account, Launch plan for a 7-day restore window; Free keeps only 6 hours): a new project
+   `baked-staging` in **AWS London (eu-west-2)**. Set the history (restore) window to 7 days. Copy the pooled
+   connection string.
+2. **Vercel** (Linda's team, Pro plan): Add New → Project → import `dandras121/baked`, name `baked-staging`.
+   Settings → Git → Production Branch: the branch Bohoka names (now `phase-11-launch`; `main` after launch).
+3. **Environment variables** (Production, this project only):
+   `DATABASE_URL` (the Neon string), `BBL_STAGING=1`, `SITE_URL=https://staging.<domain>`, `CRON_SECRET` and
+   `RATE_LIMIT_SALT` (two long random strings), `ADMIN_OWNER_EMAIL`, `ADMIN_OWNER_NAME`, the Stripe **test** keys
+   and a webhook secret for a test-mode endpoint `https://staging.<domain>/api/stripe/webhook`
+   (`payment_intent.succeeded`, `payment_intent.payment_failed`), `BBL_MAIL_ONLY_TO` (Bohoka's and Linda's
+   addresses). Storage → connect a new Blob store. Postmark (`POSTMARK_SERVER_TOKEN`, `BBL_MAIL_LIVE=1`) is optional
+   here; without it every e-mail stays in `/dev/mail`.
+4. **Domain**: Settings → Domains → `staging.<domain>` (a CNAME record at the domain's DNS). Without the domain yet,
+   the project's own `*.vercel.app` address works the same.
+5. **Jobs**: `vercel.json` has the cron `/api/jobs/tick` every minute; it runs on the production deployment of a Pro
+   project (on Hobby the deployment fails). Check Settings → Cron Jobs, and `/dev/jobs` when signed in.
+6. **Alerts to Bohoka**: invite him to the Vercel team and the Neon organization. Vercel: Notifications → e-mail on
+   failed deployments; Observability → Alerts → error anomaly with e-mail (the tick answers 500 when a job fails).
+   Neon: spending notifications.
+7. **Check**: `https://staging.<domain>/robots.txt` says `Disallow: /`; sign in to `/admin`; `/dev/jobs` shows the
+   jobs running. Locally the same checks run against a staging build:
+   `VERCEL_ENV=production BBL_STAGING=1 pnpm build && VERCEL_ENV=production BBL_STAGING=1 pnpm start -p 3123`, then
+   `STAGING_E2E=1 PORT=3123 npx playwright test e2e/staging.spec.ts`.

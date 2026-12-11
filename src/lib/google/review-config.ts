@@ -2,12 +2,15 @@
 // API with GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID, else — never on the live site — the sample fixture.
 import fixture from "@/db/fixtures/google-reviews.json";
 import type { ApiReviewPage } from "@/lib/reviews";
+import { isStaging } from "@/lib/staging";
 import { placesSource, type ReviewSource } from "./reviews-source";
 
 /** The sample reviews' “on Google” link (development and previews). */
 export const SAMPLE_REVIEWS_URL = "https://www.google.com/maps";
 
-export const liveSite = () => process.env.VERCEL_ENV === "production";
+/** The live site; the staging site (11.1) is built like it but keeps the sample reviews and the test sign-in. */
+export const liveSite = () =>
+  process.env.VERCEL_ENV === "production" && !isStaging();
 
 export function fixtureSource(): ReviewSource {
   return {

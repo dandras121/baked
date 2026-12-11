@@ -3,6 +3,7 @@
 // in the admin and every order stay as they are.
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { INITIAL_SETTINGS } from "@/lib/settings";
+import { isStaging } from "@/lib/staging";
 import { connect, databaseUrl } from "./client";
 import { googleReviews } from "./schema";
 import { ensureSampleComplaints } from "./complaints-admin-repo";
@@ -40,9 +41,9 @@ async function main() {
       console.log("deploy-setup: first Owner added");
     const legal = await ensureLegalPages(db);
     if (legal) console.log(`deploy-setup: ${legal} starting legal pages added`);
-    // Previews only: the sample catalogue (missing cakes added), so the Home row can be checked.
-    // Never on the live site (launch: production gets its own database, PROGRESS “Later”).
-    if (process.env.VERCEL_ENV === "preview") {
+    // Previews and the staging site (11.1) only: the sample catalogue (missing cakes added), so the Home row can be
+    // checked. Never on the live site (launch: production gets its own database, PROGRESS “Later”).
+    if (process.env.VERCEL_ENV === "preview" || isStaging()) {
       if (await replaceOldSamples(db))
         console.log("deploy-setup: old preview sample cakes replaced");
       const cakes = await ensureSampleCatalogue(db);

@@ -1,6 +1,8 @@
 // Sending (§8.4): Postmark on the live site only; everywhere else every e-mail stays in the site's own outbox
 // (/dev/mail), so no customer is ever written to from development or a preview (CLAUDE.md §3, Bohoka 2026-11-06 1A).
 
+import { mayWriteTo } from "@/lib/staging";
+
 export type Outgoing = {
   from: string;
   to: string;
@@ -118,10 +120,19 @@ function postmark(token: string): Transport {
   };
 }
 
-/** Postmark only with its token and BBL_MAIL_LIVE=1 (set at launch, 11.x); the outbox otherwise. */
+/**
+ * Postmark only with its token and BBL_MAIL_LIVE=1 (set at launch, 11.x); the outbox otherwise. On staging (and
+ * wherever BBL_MAIL_ONLY_TO is set) only the listed addresses go through Postmark; every other e-mail stays in the
+ * outbox (src/lib/staging.ts), so a test there never writes to a real customer.
+ */
 export function mailTransport(): Transport {
   const token = process.env.POSTMARK_SERVER_TOKEN;
-  return token && process.env.BBL_MAIL_LIVE === "1" ? postmark(token) : outbox;
+  if (!token || process.env.BBL_MAIL_LIVE !== "1") return outbox;
+  const live = postmark(token);
+  return {
+    ...live,
+    send: (m) => (mayWriteTo(m.to) ? live.send(m) : outbox.send(m)),
+  };
 }
 
 /** From “Baked by Linda <info@bakedbylinda.co.uk>” (§8.4 Sender). */
