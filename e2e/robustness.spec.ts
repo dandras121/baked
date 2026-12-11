@@ -164,14 +164,18 @@ test("the hero keeps advancing after the page scrolls away under a still cursor"
   await noMascot(page);
   await page.goto("/");
   const slider = page.locator("[data-hero-slider]");
-  const b = (await slider.boundingBox())!;
+  // The mouse rests on a control (a link on the slide), which pauses the slides.
+  const link = page
+    .getByTestId("hero")
+    .getByRole("link", { name: "Start enquiry" });
+  const b = (await link.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
   await expect(slider).not.toHaveAttribute("data-autoplay");
   await page.evaluate(() => window.scrollTo(0, 2000));
   await expect(slider).toHaveAttribute("data-autoplay", "");
-  // …and when the window loses the cursor while it rests on the slides.
+  // …and when the window loses the cursor while it rests on the control.
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 5);
+  await page.mouse.move(b.x + b.width / 2 + 2, b.y + b.height / 2);
   await expect(slider).not.toHaveAttribute("data-autoplay");
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(slider).toHaveAttribute("data-autoplay", "");

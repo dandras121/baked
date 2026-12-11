@@ -33,7 +33,8 @@ function subscribeReduced(onChange: () => void) {
 
 /**
  * The hero slider (UI-06): every N s the next slide fades in above the current one (400 ms ease); the
- * one underneath stays fully opaque and is dropped at the end. Pauses while hovered (mouse) or while
+ * one underneath stays fully opaque and is dropped at the end. Pauses while the mouse rests on one of its
+ * controls (the dashes, the pause button, a button or link on a slide; Bohoka 2026-12-11, 1A) or while
  * something inside has keyboard focus, and with the pause button; never advances with reduced motion.
  * Dashes (ANIM-10) and a swipe (touch) choose a slide and restart the timer. With one slide: no controls.
  */
@@ -53,8 +54,8 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
-  // Hover and keyboard focus pause the slides; both are worked out again on every move, scroll, tap and tab
-  // change, so a missed "pointer left" (the page scrolled away under a still cursor, a dialog on top, the cursor
+  // The mouse on a control and keyboard focus pause the slides (the mouse anywhere else on the slides does
+  // not: Bohoka 2026-12-11, 1A); both are worked out again on every move, scroll, tap and tab change, so a missed "pointer left" (the page scrolled away under a still cursor, a dialog on top, the cursor
   // out of the window) can never stop the slides for good (Bohoka 2026-12-11).
   useEffect(() => {
     if (count < 2) return;
@@ -69,11 +70,21 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
         last.y <= r.bottom
       );
     };
+    // On a control: a dash, the pause button, or a button or link on the slide (not the empty slide around them).
+    const onControl = (target: EventTarget | null) => {
+      const box = root.current;
+      if (!box || !(target instanceof Element) || !box.contains(target))
+        return false;
+      const control = target.closest(
+        "a, button, [role=button], [data-pressable]",
+      );
+      return !!control && box.contains(control) && within();
+    };
     const onMove = (e: globalThis.PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       last.x = e.clientX;
       last.y = e.clientY;
-      setHovered(!!root.current?.contains(e.target as Node) && within());
+      setHovered(onControl(e.target));
     };
     const onOut = (e: globalThis.PointerEvent) => {
       if (!e.relatedTarget) {
@@ -81,7 +92,10 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
         setHovered(false);
       }
     };
-    const onScroll = () => setHovered(within());
+    const onScroll = () =>
+      setHovered(
+        last.x >= 0 && onControl(document.elementFromPoint(last.x, last.y)),
+      );
     const away = () => {
       last.x = last.y = -1;
       setHovered(false);

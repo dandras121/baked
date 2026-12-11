@@ -95,7 +95,7 @@ test("advances every 6 s and loops 1 → 2 → 3 → 1", async ({ page }) => {
   }
 });
 
-test("pauses while hovered and with keyboard focus inside", async ({
+test("pauses while the mouse is on a control and with keyboard focus inside", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "mouse hover is a desktop case");
@@ -103,7 +103,31 @@ test("pauses while hovered and with keyboard focus inside", async ({
   await page.goto("/");
   await expect(page.getByTestId("hero")).toHaveCount(1);
   await live(page);
-  await page.getByTestId("hero").hover();
+  // The mouse on the slide itself does not pause it (Bohoka 2026-12-11, 1A) …
+  const box = (await page.locator("[data-hero-slider]").boundingBox())!;
+  await page.mouse.move(box.x + box.width - 40, box.y + 40);
+  expect(
+    await page.evaluate(
+      ([x, y]) => !!document.elementFromPoint(x, y)?.closest("a, button"),
+      [box.x + box.width - 40, box.y + 40],
+    ),
+  ).toBe(false);
+  await live(page);
+  // … a link, a dash or the pause button does.
+  for (const control of [
+    page.getByTestId("hero").getByRole("link", { name: "Start enquiry" }),
+    page.getByRole("button", { name: "Slide 2 of 3" }),
+    page.getByRole("button", { name: "Pause the slides" }),
+  ]) {
+    await control.hover();
+    await expect(page.locator("[data-hero-slider]")).not.toHaveAttribute(
+      "data-autoplay",
+    );
+  }
+  await page
+    .getByTestId("hero")
+    .getByRole("link", { name: "Start enquiry" })
+    .hover();
   await page.clock.runFor(13000);
   expect(await activeIndex(page)).toBe(0);
 
