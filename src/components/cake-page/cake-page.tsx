@@ -371,8 +371,8 @@ export function CakePage({
                 ) ?? null)
           }
         >
+          {/* The usual button size, at every width (Bohoka 2026-12-11; drawn 32 / 34 high, 974:9142, 975:9173). */}
           <Button
-            size="compact"
             onClick={() => {
               afterSheet.current = "added";
               setAskPlain(false);
@@ -382,7 +382,6 @@ export function CakePage({
             Yes, keep it plain
           </Button>
           <Button
-            size="compact"
             variant="outline"
             onClick={() => {
               afterSheet.current = "field";

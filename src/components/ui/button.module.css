@@ -110,7 +110,9 @@
 
 /* Phone (style guide “mobil”): 189 × 50, full width 354 × 46; card “View” 73 × 39. */
 @media (max-width: 767.98px) {
-  .md.block {
+  /* Full width: the button of a bottom sheet runs across it like a block one. */
+  .md.block,
+  :global(dialog[data-kind="sheet"]) .md {
     min-height: 46px;
   }
 

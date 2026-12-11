@@ -210,3 +210,27 @@ test.describe("without JavaScript", () => {
     ).toBeVisible();
   });
 });
+
+test("Leave the cake plain?: both buttons are the usual button height at every width (Bohoka 2026-12-11)", async ({
+  page,
+}) => {
+  await page.goto("/cakes/the-lothian");
+  await add(page).click();
+  await expect(sheet(page)).toBeVisible();
+  const height = (name: string) =>
+    page
+      .getByRole("button", { name })
+      .evaluate((el) => (el as HTMLElement).offsetHeight);
+  const yes = await height("Yes, keep it plain");
+  expect(await height("Add a message")).toBeCloseTo(yes, 0);
+  // Like the page's own buttons: 50 on the desktop, × 0.8 on the tablet; across a phone sheet 46 like “Add to your order”.
+  const kind = await page
+    .locator("dialog[data-overlay]")
+    .getAttribute("data-kind");
+  if (kind === "sheet")
+    expect(yes).toBeCloseTo(
+      await add(page).evaluate((el) => (el as HTMLElement).offsetHeight),
+      0,
+    );
+  else expect(yes).toBeGreaterThanOrEqual(40);
+});

@@ -53,3 +53,19 @@ test("admin: the fields keep their drawn edge and have no shadow", async ({
   expect(s.edge).not.toBe(NO_EDGE);
   expect(s.shadow).toBe("none");
 });
+
+test("/cakes and /gallery “Show the next …”: plain text on the tablet and desktop (no shadow); on the phone the white button stays (Bohoka 2026-12-11)", async ({
+  page,
+}, testInfo) => {
+  for (const path of ["/cakes", "/gallery"]) {
+    await page.goto(path);
+    const more = page.getByRole("link", { name: /^Show the next/ });
+    await more.scrollIntoViewIfNeeded();
+    const s = await look(more);
+    if (testInfo.project.name === "phone") expect(s.shadow).not.toBe("none");
+    else {
+      expect(s.shadow).toBe("none");
+      expect(s.fill).toBe("rgba(0, 0, 0, 0)");
+    }
+  }
+});

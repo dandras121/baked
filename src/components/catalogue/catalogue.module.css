@@ -518,6 +518,8 @@
     padding: 0;
     border: 0;
     background: none;
+    /* A text button: no white surface, so no shadow either (Bohoka 2026-12-11). */
+    box-shadow: none;
     font: var(--type-button-serif);
     font-variation-settings: var(--font-display-axes);
     letter-spacing: var(--type-button-serif-ls);
