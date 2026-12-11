@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SliderIndicator } from "@/components/ui/slider-indicator";
 import { mediaLabel, type MediaItem } from "@/lib/cake-page";
 import data from "@/motion/keyframes.json";
+import { playCardToPage } from "@/motion/card-to-page";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import styles from "./cake-page.module.css";
 
@@ -47,6 +48,17 @@ export function CakeMedia({
         block: "nearest",
       });
   };
+
+  // Opened from a cake card: the card's picture grows into the main picture (card-to-page.ts, Bohoka 2026-12-11).
+  useLayoutEffect(() => {
+    const s = stage.current;
+    const onStage = s && getComputedStyle(s).display !== "none";
+    return playCardToPage(
+      (onStage
+        ? s.firstElementChild
+        : row.current?.firstElementChild) as HTMLElement | null,
+    );
+  }, []);
 
   // ANIM-22: the new main item cross-fades over the old one in 240 ms.
   useLayoutEffect(() => {
@@ -178,18 +190,23 @@ export function CakeMedia({
         aria-label="Swipe through the photos and videos"
         tabIndex={0}
       >
-        {items.length === 0
-          ? view(undefined, 0)
-          : items.map((item, i) => (
-              <div
-                key={i}
-                className={styles.slide}
-                data-slide
-                inert={i !== active}
-              >
-                {view(item, i)}
-              </div>
-            ))}
+        {items.length === 0 ? (
+          // No photo yet: the placeholder in the drawn 384 × 471 shape (bare, it had no height on the phone).
+          <div className={styles.slide} data-slide>
+            {view(undefined, 0)}
+          </div>
+        ) : (
+          items.map((item, i) => (
+            <div
+              key={i}
+              className={styles.slide}
+              data-slide
+              inert={i !== active}
+            >
+              {view(item, i)}
+            </div>
+          ))
+        )}
       </div>
       {several && (
         <div className={styles.dashes}>
