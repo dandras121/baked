@@ -5,13 +5,19 @@ import { ButtonLink } from "@/components/ui/button";
 import { SliderIndicator } from "@/components/ui/slider-indicator";
 import { stepPhoto, type GalleryTile } from "@/lib/gallery";
 import data from "@/motion/keyframes.json";
+import { CARD_TO_PAGE_MS } from "@/motion/card-to-page";
 import { isMotionReduced } from "@/motion/reduced-motion";
+import { readTile, tileStart } from "@/motion/zoom-from-tile";
 import styles from "./lightbox.module.css";
 
 const L = data.surfaceMotion.lightbox;
 const EASE_OUT = data.surfaceMotion.easeOut;
 const EASE_IN = data.surfaceMotion.easeIn;
 const SWIPE_PX = 40;
+// The way in is the cake card's (card-to-page.ts; Bohoka 2026-12-11): 450 ms on the bottom sheet's curve
+// (--ease-sheet), leaving at once and settling softly.
+const OPEN_MS = CARD_TO_PAGE_MS;
+const EASE_OPEN = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 type LightboxProps = {
   tiles: GalleryTile[];
@@ -27,11 +33,6 @@ type LightboxProps = {
   closing: boolean;
 };
 
-/** The box of `el` relative to `to`, as a FLIP transform for `to`. */
-function flip(from: DOMRect, to: DOMRect) {
-  return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
-}
-
 const onScreen = (r: DOMRect) =>
   r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
 
@@ -39,8 +40,8 @@ const onScreen = (r: DOMRect) =>
  * The gallery lightbox (§4.8, ANIM-14; desktop 1633:12049, phone 1637:11792): a modal dialog over an ink scrim with
  * the photo, its caption and occasion, “I’d like one like this →”, ‹ › (arrow keys too; phone: swipe, and the ‹ ›
  * beside “Swipe for the next cake”), the slider indicator and ×. Focus stays inside; Esc and × close.
- * Open: the photo grows from its tile (320 ms), the scrim fades to 88 % (240 ms), the controls come in at 200–320 ms.
- * Close: back into the tile (280 ms; a fade when the tile is off screen). Next: 24 px slide and fade (280 ms).
+ * Open: the tile turns into the photo (450 ms, from the tile's own crop and corners), the scrim fades in (240 ms), the
+ * controls come in at 200–320 ms. Close: back into the tile, the same way (280 ms; a fade when the tile is off screen). Next: 24 px slide and fade (280 ms).
  */
 export function Lightbox({
   tiles,
@@ -65,35 +66,64 @@ export function Lightbox({
     ...(dialog.current?.querySelectorAll<HTMLElement>("[data-control]") ?? []),
   ];
 
-  // Open: show the dialog and grow the photo from the tile.
+  // Open: show the dialog and turn the tile into the photo (zoom-from-tile.ts). Everything waits, at its first
+  // frame, until the open dialog has been drawn twice: its blurred first frame can be slow (WebKit) and would
+  // otherwise swallow the start of the motion.
   useLayoutEffect(() => {
     const d = dialog.current!;
     if (!d.open) d.showModal();
     if (isMotionReduced()) return;
-    const from = origin()?.getBoundingClientRect();
-    const to = photo.current!.getBoundingClientRect();
-    scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: L.scrimMs,
-      easing: "linear",
-    });
-    if (from && onScreen(from))
-      photo.current!.animate(
-        [{ transform: flip(from, to) }, { transform: "none" }],
-        { duration: L.openMs, easing: EASE_OUT },
+    const frame = origin();
+    const p = photo.current!;
+    const runs: Animation[] = [
+      scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: L.scrimMs,
+        easing: "linear",
+      }),
+    ];
+    const from = frame?.getBoundingClientRect();
+    if (frame && from && onScreen(from)) {
+      const t = readTile(frame);
+      const to = p.getBoundingClientRect();
+      const start = tileStart(t.box, to, to.width, t.natural, t.focus, t.radii);
+      const zoom = p.animate(
+        [
+          { ...start, transformOrigin: "0 0" },
+          {
+            transform: "none",
+            clipPath: `inset(0px 0px 0px 0px round ${getComputedStyle(p).borderTopLeftRadius})`,
+            transformOrigin: "0 0",
+          },
+        ],
+        { duration: OPEN_MS, easing: EASE_OPEN },
       );
-    else
-      photo.current!.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: L.openMs,
-        easing: EASE_OUT,
-      });
+      // The tile itself steps aside while its photo travels, so it is never seen twice.
+      frame.style.opacity = "0";
+      const back = () => (frame.style.opacity = "");
+      zoom.finished.then(back, back);
+      runs.push(zoom);
+    } else
+      runs.push(
+        p.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: L.openMs,
+          easing: EASE_OUT,
+        }),
+      );
     const [start, end] = L.controlsIn;
     for (const el of controls())
-      el.animate([{ opacity: 0 }, { opacity: 1 }], {
-        delay: start,
-        duration: end - start,
-        easing: EASE_OUT,
-        fill: "backwards",
-      });
+      runs.push(
+        el.animate([{ opacity: 0 }, { opacity: 1 }], {
+          delay: start,
+          duration: end - start,
+          easing: EASE_OUT,
+          fill: "backwards",
+        }),
+      );
+    for (const a of runs) a.pause();
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => runs.forEach((a) => a.play()));
+    });
+    return () => cancelAnimationFrame(raf);
     // Only on opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -117,8 +147,11 @@ export function Lightbox({
       onClosed();
     };
     if (isMotionReduced()) return done();
-    const from = photo.current!.getBoundingClientRect();
-    const to = origin()?.getBoundingClientRect();
+    const p = photo.current!;
+    // Finish any open or next motion first, so the photo is measured in its place.
+    for (const a of p.getAnimations()) a.finish();
+    const frame = origin();
+    const to = frame?.getBoundingClientRect();
     for (const el of controls())
       el.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 100,
@@ -129,17 +162,32 @@ export function Lightbox({
       easing: "linear",
       fill: "forwards",
     });
-    const a =
-      to && onScreen(to)
-        ? photo.current!.animate(
-            [{ transform: "none" }, { transform: flip(to, from) }],
-            { duration: L.closeMs, easing: EASE_IN, fill: "forwards" },
-          )
-        : photo.current!.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: L.closeMs,
-            easing: EASE_IN,
-            fill: "forwards",
-          });
+    let a: Animation;
+    if (frame && to && onScreen(to)) {
+      // Back into the tile: the open in reverse, ending as exactly the part the tile shows.
+      const t = readTile(frame);
+      const at = p.getBoundingClientRect();
+      const end = tileStart(t.box, at, at.width, t.natural, t.focus, t.radii);
+      a = p.animate(
+        [
+          {
+            transform: "none",
+            clipPath: `inset(0px 0px 0px 0px round ${getComputedStyle(p).borderTopLeftRadius})`,
+            transformOrigin: "0 0",
+          },
+          { ...end, transformOrigin: "0 0" },
+        ],
+        { duration: L.closeMs, easing: EASE_IN, fill: "forwards" },
+      );
+      frame.style.opacity = "0";
+      const back = () => (frame.style.opacity = "");
+      a.finished.then(back, back);
+    } else
+      a = p.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: L.closeMs,
+        easing: EASE_IN,
+        fill: "forwards",
+      });
     a.finished.then(done, done);
     // Runs once, when the close starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps

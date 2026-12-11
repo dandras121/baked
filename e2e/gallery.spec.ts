@@ -351,7 +351,7 @@ test("focus never reaches the page behind the open lightbox", async ({
   }
 });
 
-test("ANIM-14 open: photo 320 ms from the tile, scrim 240 ms linear, controls 200–320 ms", async ({
+test("ANIM-14 open: the tile turns into the photo (450 ms, the sheet curve), scrim 240 ms linear, controls 200–320 ms", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "one browser is enough");
@@ -368,9 +368,9 @@ test("ANIM-14 open: photo 320 ms from the tile, scrim 240 ms linear, controls 20
       }),
   );
   expect(timing).toContainEqual([
-    320,
+    450,
     0,
-    "cubic-bezier(0.33, 1, 0.68, 1)",
+    "cubic-bezier(0.32, 0.72, 0, 1)",
     expect.stringMatching(/^translate\(.*scale/),
   ]);
   expect(timing).toContainEqual([240, 0, "linear", ""]);
@@ -380,6 +380,72 @@ test("ANIM-14 open: photo 320 ms from the tile, scrim 240 ms linear, controls 20
     "cubic-bezier(0.33, 1, 0.68, 1)",
     "",
   ]);
+});
+
+test("ANIM-14 open: the photo's first frame lies exactly on the tile, the tile steps aside, and at the end only the photo is left", async ({
+  page,
+}) => {
+  // Record the zoom as it is made: its first frame and the photo's layout box at that moment.
+  await page.addInitScript(() => {
+    const w = window as unknown as { zoom?: unknown };
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const first = (args[0] as Keyframe[])[0] as {
+        transform?: string;
+        clipPath?: string;
+      };
+      const el = this as HTMLElement;
+      if (el.closest("dialog") && first?.clipPath && !w.zoom) {
+        const r = el.getBoundingClientRect();
+        w.zoom = {
+          first,
+          left: r.left,
+          top: r.top,
+          size: el.offsetWidth,
+        };
+      }
+      return animate.apply(this, args);
+    };
+  });
+  await page.goto("/gallery");
+  const button = page.getByRole("button", { name: "Muddy pigs · 2025" });
+  await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const frame = button.locator("[data-pressable-content]");
+  const tile = (await frame.boundingBox())!;
+  await button.click();
+  await expect(dialog(page)).toBeVisible();
+  const z = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          zoom: {
+            first: { transform: string; clipPath: string };
+            left: number;
+            top: number;
+            size: number;
+          };
+        }
+      ).zoom,
+  );
+  const [tx, ty, s] = z.first.transform.match(/-?[\d.]+/g)!.map(Number);
+  const [top, right, bottom, left] = z.first.clipPath
+    .match(/[\d.]+/g)!
+    .map(Number);
+  // Within 6 px: the tile is pressed (ANIM-07) at the moment of the click and slightly larger.
+  expect(Math.abs(z.left + tx + s * left - tile.x)).toBeLessThan(6);
+  expect(Math.abs(z.top + ty + s * top - tile.y)).toBeLessThan(6);
+  expect(Math.abs(s * (z.size - left - right) - tile.width)).toBeLessThan(10);
+  expect(Math.abs(s * (z.size - top - bottom) - tile.height)).toBeLessThan(10);
+  // Afterwards: the photo in its place, unclipped, and the tile back (under the lightbox).
+  await expect
+    .poll(() =>
+      dialog(page)
+        .locator("[class*='photo']")
+        .first()
+        .evaluate((el) => el.getAnimations().length),
+    )
+    .toBe(0);
+  expect(await frame.evaluate((el) => el.style.opacity)).toBe("");
 });
 
 test("ANIM-14 reduced motion: opens and closes at once", async ({ page }) => {
