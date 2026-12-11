@@ -49,6 +49,59 @@ async function fillAll(page: Page) {
     .fill(`bespoke-${Date.now()}@example.com`);
 }
 
+test("redesign (Bohoka 2026-12-11): one centred column, a card per question with a clear unnumbered title, short questions two to a row from the tablet up, the Anything else hint in the field", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/bespoke");
+  const titles = [
+    "The occasion",
+    "The date",
+    "How many servings",
+    "Where it needs to go",
+    "Budget",
+    "Finish and flavour",
+    "Dietary needs",
+    "Anything else",
+    "Add up to three pictures",
+    "Your details",
+  ];
+  for (const t of titles)
+    await expect(
+      page.getByRole("heading", { level: 2, name: t, exact: true }),
+    ).toBeVisible();
+  // No numbering left anywhere on the form.
+  expect(await page.locator("form").innerText()).not.toMatch(/\b0\d ·/);
+  // The hint is the field's faint placeholder, not a line beside it.
+  const area = page.locator("#bespoke-anything");
+  await expect(area).toHaveAttribute(
+    "placeholder",
+    "In your own words — as much or as little as you like",
+  );
+  expect(
+    await area.evaluate((el) => getComputedStyle(el, "::placeholder").color),
+  ).toBe("rgb(117, 108, 130)");
+  // Centred: the cards' column has the same margin on both sides.
+  const vw = page.viewportSize()!.width;
+  const card = (name: string) =>
+    page
+      .getByRole("heading", { level: 2, name, exact: true })
+      .locator("xpath=ancestor::section[1]");
+  const occasion = (await card("The occasion").boundingBox())!;
+  expect(
+    Math.abs(occasion.x - (vw - occasion.x - occasion.width)),
+  ).toBeLessThan(2);
+  expect(occasion.width).toBeGreaterThan(vw * 0.85);
+  // Pairs from the tablet up, one under the other on the phone.
+  const date = (await card("The date").boundingBox())!;
+  const servings = (await card("How many servings").boundingBox())!;
+  if (testInfo.project.name === "phone")
+    expect(servings.y).toBeGreaterThan(date.y + date.height);
+  else {
+    expect(Math.round(servings.y)).toBe(Math.round(date.y));
+    expect(servings.x).toBeGreaterThan(date.x + date.width);
+  }
+});
+
 test("the page: intro from Settings, How this works, axe", async ({ page }) => {
   await page.goto("/bespoke");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

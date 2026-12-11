@@ -1,63 +1,167 @@
 /*
- * Bespoke enquiry (§7.1). Phone 847:8028 (402 wide, 24 side margins, How this works under the form); tablet and
- * desktop 660:4068 in desktop design px × --u: two columns of 524 with 72 between, 80 at the sides (1559:11694 = × 0.8).
- * The title and intro are Contact's (contact.module.css).
+ * Bespoke enquiry (§7.1). Redesigned 2026-12-11 (Bohoka: „ne legyen elfelezve az oldal … a komponensek középen
+ * legyenek, kb. töltsék ki az oldalt széltől szélig … stílusosabb és átláthatóbb, egyértelműbb címek … számozás
+ * nélkül”): one centred column, 24 from the sides on the phone and 80 design px on the tablet and desktop (× --u).
+ * The title, the intro and How this works are centred; each question sits in its own white card with the public
+ * soft shadow; short questions pair up two to a row from the tablet up. Contact's title and intro type are reused
+ * (contact.module.css).
  */
-.title {
+.page {
+  padding-bottom: 8px;
+}
+
+.page .title {
+  margin-inline: auto;
+  text-align: center;
   white-space: normal;
 }
 
-/* Phone: the intro, How this works, then the form (Bohoka 2026-11-09). From the tablet up: the intro and the form on
-   the left, How this works beside them, as drawn. */
 .body {
   display: grid;
-  grid-template-areas: "intro" "aside" "main";
   row-gap: 24px;
-  padding: 26px calc(24 * var(--u)) 48px;
+  padding: 8px calc(24 * var(--u)) 48px;
 }
 
 .body .intro {
-  grid-area: intro;
-  margin-bottom: 0;
+  max-width: calc(520 * var(--u));
+  margin: 0 auto;
+  text-align: center;
 }
 
+/* ---- How this works · Ideally, ask this far ahead: one soft panel ---- */
 .aside {
-  grid-area: aside;
+  display: grid;
+  gap: 24px;
+  padding: 26px 22px 24px;
+  border-radius: var(--radius-frame);
+  background: var(--colour-selected-wash);
 }
 
-.main {
-  grid-area: main;
-  min-width: 0;
+.panelTitle {
+  margin: 0 0 16px;
+  color: var(--colour-ink);
+  font: var(--type-heading-phone);
+  font-variation-settings: var(--font-display-axes);
 }
 
+.steps {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  gap: 14px;
+}
+
+.disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--colour-display);
+  color: var(--colour-ink-inverse);
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+.stepTitle {
+  display: block;
+  color: var(--colour-ink);
+  font: var(--type-contact-detail-phone);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.stepText {
+  display: block;
+  margin-top: 4px;
+  color: var(--colour-body);
+  font: var(--type-contact-note-phone);
+}
+
+.ahead {
+  margin: 0;
+}
+
+.ahead div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--colour-line-rule);
+}
+
+.ahead div:first-child {
+  padding-top: 0;
+}
+
+.ahead dt {
+  color: var(--colour-ink);
+  font: var(--type-body-sm);
+}
+
+.ahead dd {
+  margin: 0;
+  color: var(--colour-display);
+  font: var(--type-body-sm);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  text-align: right;
+}
+
+.later {
+  margin: 12px 0 0;
+  color: var(--colour-body);
+  font: var(--type-contact-note-phone);
+}
+
+/* ---- The form: a card per question ---- */
 .form {
   display: grid;
-  gap: 0;
-}
-
-.block {
-  margin-top: 30px;
-}
-
-.block:first-of-type {
+  gap: 16px;
   margin-top: 8px;
 }
 
-/* “01 · The occasion” and its violet hint (sentence case, Bohoka 2026-11-01). */
+.block {
+  min-width: 0;
+  padding: 24px 20px;
+  border-radius: var(--radius-frame);
+  background: var(--colour-white);
+  box-shadow: var(--shadow-surface);
+}
+
+/* The question's title, clear and unnumbered, and its hint under it. */
+.head {
+  margin-bottom: 16px;
+}
+
 .heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 12px;
-  color: var(--colour-meta);
-  font: var(--type-label);
-  letter-spacing: 0.02em;
+  margin: 0;
+  color: var(--colour-ink);
+  font: var(--type-heading-phone);
+  font-variation-settings: var(--font-display-axes);
 }
 
 .hint {
-  color: var(--colour-helper);
+  margin: 6px 0 0;
+  color: var(--colour-meta);
   font: var(--type-small);
+}
+
+/* Finish, Flavour: the two pill groups of one card. */
+.sub {
+  margin: 0 0 10px;
+  color: var(--colour-body);
+  font: var(--type-nav);
+}
+
+.second {
+  margin-top: 20px;
 }
 
 .pills {
@@ -66,8 +170,16 @@
   gap: 10px;
 }
 
-.second {
-  margin-top: 10px;
+/* Hints written in the field itself, faint, as in the catalogue search (Bohoka 2026-12-11). */
+.block textarea::placeholder,
+.block input::placeholder {
+  color: var(--colour-meta);
+  opacity: 1;
+}
+
+/* The picture tiles keep their drawn size on a wide card. */
+.tiles {
+  max-width: calc(540 * var(--u));
 }
 
 .date {
@@ -154,11 +266,12 @@
   cursor: pointer;
 }
 
+/* ---- Send: centred under the cards ---- */
 .send {
   display: grid;
   justify-items: stretch;
   gap: 16px;
-  margin-top: 34px;
+  margin-top: 16px;
 }
 
 .summary {
@@ -189,6 +302,12 @@
   font: var(--type-contact-note-phone);
 }
 
+.closing {
+  max-width: calc(620 * var(--u));
+  margin-inline: auto;
+  text-align: center;
+}
+
 /* Never seen or reached (§7.1): off the screen, out of the tab order, hidden from screen readers. */
 .honeypot {
   position: absolute;
@@ -198,120 +317,32 @@
   overflow: hidden;
 }
 
-/* How this works (660:4268) and How far ahead to ask (660:4293). */
-.panel {
-  padding: 26px 28px 10px;
-  border-radius: 10px;
-  background: var(--colour-selected-wash);
-}
-
-.panelTitle {
-  margin: 0 0 18px;
-  color: var(--colour-ink);
-  font: var(--type-label);
-  letter-spacing: 0.02em;
-}
-
-.steps {
-  display: grid;
-  gap: 18px;
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
-}
-
-.steps li {
-  display: flex;
-  gap: 14px;
-}
-
-.disc {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--colour-display);
-  color: var(--colour-ink-inverse);
-  font: var(--type-label);
-  font-weight: 600;
-}
-
-.stepTitle {
-  display: block;
-  color: var(--colour-ink);
-  font: var(--type-contact-detail-phone);
-  font-variation-settings: var(--font-display-axes);
-}
-
-.stepText {
-  display: block;
-  margin-top: 4px;
-  color: var(--colour-body);
-  font: var(--type-contact-note-phone);
-}
-
-.aside .heading {
-  margin-top: 28px;
-}
-
-.ahead {
-  margin: 0;
-}
-
-.ahead div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--colour-line-rule);
-}
-
-.ahead div:first-child {
-  padding-top: 2px;
-}
-
-.ahead dt {
-  color: var(--colour-ink);
-  font: var(--type-body-sm);
-}
-
-.later {
-  margin: 14px 0 0;
-  color: var(--colour-body);
-  font: var(--type-contact-note-phone);
-}
-
-.ahead dd {
-  margin: 0;
-  color: var(--colour-display);
-  font: var(--type-body-sm);
-  font-family: var(--font-display);
-  font-variation-settings: var(--font-display-axes);
-}
-
 @media (min-width: 768px) {
   .body {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "intro aside" "main aside";
-    align-items: start;
-    row-gap: 0;
-    column-gap: calc(72 * var(--u));
-    padding: calc(56 * var(--u)) calc(80 * var(--u)) calc(84 * var(--u));
+    row-gap: calc(32 * var(--u));
+    padding: 0 calc(80 * var(--u)) calc(84 * var(--u));
   }
 
   .body .intro {
-    margin-bottom: calc(30px * var(--type-scale));
+    font: var(--type-body);
   }
 
-  .send {
-    justify-items: start;
+  /* How this works: the three steps side by side, Ideally ask this far ahead beside them. */
+  .aside {
+    grid-template-columns: 2fr 1fr;
+    gap: calc(48 * var(--u));
+    padding: calc(36 * var(--u)) calc(40 * var(--u));
   }
 
-  .small {
-    font: var(--type-contact-note);
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(28 * var(--u));
+  }
+
+  .panelTitle,
+  .heading {
+    font: var(--type-heading-sm);
+    font-variation-settings: var(--font-display-axes);
   }
 
   .stepTitle {
@@ -319,7 +350,52 @@
   }
 
   .stepText,
-  .later {
+  .later,
+  .small {
     font: var(--type-contact-note);
+  }
+
+  /* Two cards to a row; the long questions take the whole row. */
+  .form {
+    grid-template-columns: 1fr 1fr;
+    gap: calc(24 * var(--u));
+  }
+
+  .block {
+    grid-column: 1 / -1;
+    padding: calc(32 * var(--u)) calc(36 * var(--u));
+  }
+
+  .block.half {
+    grid-column: auto;
+  }
+
+  .head {
+    margin-bottom: 20px;
+  }
+
+  /* Your details: name, phone and e-mail in one row. */
+  .fields {
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(20 * var(--u));
+  }
+
+  .send,
+  .form > .closing {
+    grid-column: 1 / -1;
+  }
+
+  .send {
+    justify-items: center;
+    margin-top: calc(16 * var(--u));
+  }
+
+  .summary {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .summaryActions {
+    justify-content: center;
   }
 }

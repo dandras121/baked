@@ -14,8 +14,9 @@ const STEPS = [
 ] as const;
 
 /**
- * Bespoke enquiry (§7.1; desktop 660:4068, tablet 1559:11694, phone 847:8028): “Dreams come true.”, the form, and
- * How this works with Ideally, ask this far ahead beside it (under it on the phone). The figures come from Settings.
+ * Bespoke enquiry (§7.1; desktop 660:4068, tablet 1559:11694, phone 847:8028). Redesigned 2026-12-11 (Bohoka): one
+ * centred column almost edge to edge instead of two halves — “Dreams come true.”, the intro, How this works with
+ * Ideally, ask this far ahead in one soft panel, then each question in its own white card. Figures from Settings.
  */
 export function BespokePage({
   settings,
@@ -33,7 +34,7 @@ export function BespokePage({
   const minimum = settings?.bespokeMinimumPence ?? 16000;
   const weeks = settings?.bespokeLeadTimeWeeks ?? 3;
   return (
-    <div className={contact.page}>
+    <div className={`${contact.page} ${styles.page}`}>
       <h1 className={`${contact.title} ${styles.title}`}>
         Dreams <br />
         come true.
@@ -43,9 +44,8 @@ export function BespokePage({
           Most of this is tap-and-go. Only the description and your contact
           details need typing. Bespoke cakes start at {formatPrice(minimum)}.
         </p>
-        {/* On the phone How this works comes before the form (Bohoka 2026-11-09); beside it from the tablet up. */}
         <aside className={styles.aside} aria-labelledby="how-this-works">
-          <section className={styles.panel}>
+          <section className={styles.how}>
             <h2 id="how-this-works" className={styles.panelTitle}>
               How this works
             </h2>
@@ -63,36 +63,36 @@ export function BespokePage({
               ))}
             </ol>
           </section>
-          <h2 className={styles.heading}>Ideally, ask this far ahead</h2>
-          <dl className={styles.ahead}>
-            <div>
-              <dt>Celebration cakes</dt>
-              <dd>
-                {numberInWords(weeks)} to {numberInWords(weeks + 1)} weeks
-              </dd>
-            </div>
-            <div>
-              <dt>Wedding cakes</dt>
-              <dd>six months or more</dd>
-            </div>
-          </dl>
-          {/* A guide, not a deadline (Bohoka 2026-11-09). */}
-          <p className={styles.later}>
-            Later is often fine too — send it anyway and I will tell you within
-            24 hours whether I can fit it in.
-          </p>
+          <section className={styles.aheadBox}>
+            <h2 className={styles.panelTitle}>Ideally, ask this far ahead</h2>
+            <dl className={styles.ahead}>
+              <div>
+                <dt>Celebration cakes</dt>
+                <dd>
+                  {numberInWords(weeks)} to {numberInWords(weeks + 1)} weeks
+                </dd>
+              </div>
+              <div>
+                <dt>Wedding cakes</dt>
+                <dd>six months or more</dd>
+              </div>
+            </dl>
+            {/* A guide, not a deadline (Bohoka 2026-11-09). */}
+            <p className={styles.later}>
+              Later is often fine too — send it anyway and I will tell you
+              within 24 hours whether I can fit it in.
+            </p>
+          </section>
         </aside>
-        <div className={styles.main}>
-          <BespokeForm
-            minimumPence={minimum}
-            leadWeeks={weeks}
-            deliveryArea={settings?.deliveryArea ?? "Edinburgh & the Lothians"}
-            today={today}
-            inspired={inspired}
-            direct={direct}
-            action={action}
-          />
-        </div>
+        <BespokeForm
+          minimumPence={minimum}
+          leadWeeks={weeks}
+          deliveryArea={settings?.deliveryArea ?? "Edinburgh & the Lothians"}
+          today={today}
+          inspired={inspired}
+          direct={direct}
+          action={action}
+        />
       </div>
     </div>
   );

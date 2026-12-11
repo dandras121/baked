@@ -40,25 +40,23 @@ import { CONTACT } from "@/lib/contact";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import styles from "./bespoke.module.css";
 
-/** One question's heading: “01 · The occasion”, an optional violet hint beside it. */
+/** One question's heading (Fraunces, Bohoka 2026-12-11: clear titles, no numbers) and an optional hint under it. */
 function Heading({
   id,
-  n,
   children,
   hint,
 }: {
   id: string;
-  n: string;
   children: string;
   hint?: string;
 }) {
   return (
-    <h2 id={id} className={styles.heading}>
-      <span>
-        {n} · {children}
-      </span>
-      {hint && <span className={styles.hint}>{hint}</span>}
-    </h2>
+    <div className={styles.head}>
+      <h2 id={id} className={styles.heading}>
+        {children}
+      </h2>
+      {hint && <p className={styles.hint}>{hint}</p>}
+    </div>
   );
 }
 
@@ -233,9 +231,7 @@ export function BespokeForm({
       </div>
 
       <section className={styles.block} data-field="occasion">
-        <Heading id="q-occasion" n="01">
-          The occasion
-        </Heading>
+        <Heading id="q-occasion">The occasion</Heading>
         <Single
           labelledBy="q-occasion"
           options={OCCASIONS}
@@ -244,10 +240,8 @@ export function BespokeForm({
         />
       </section>
 
-      <section className={styles.block} data-field="date">
-        <Heading id="q-when" n="02">
-          When
-        </Heading>
+      <section className={`${styles.block} ${styles.half}`} data-field="date">
+        <Heading id="q-when">The date</Heading>
         <div className={styles.date}>
           <TextField
             id="bespoke-date"
@@ -289,10 +283,11 @@ export function BespokeForm({
         </div>
       </section>
 
-      <section className={styles.block} data-field="servings">
-        <Heading id="q-servings" n="03">
-          How many servings
-        </Heading>
+      <section
+        className={`${styles.block} ${styles.half}`}
+        data-field="servings"
+      >
+        <Heading id="q-servings">How many servings</Heading>
         <Single
           labelledBy="q-servings"
           options={SERVINGS}
@@ -302,9 +297,7 @@ export function BespokeForm({
       </section>
 
       <section className={styles.block} data-field="area">
-        <Heading id="q-area" n="04">
-          Where it needs to go
-        </Heading>
+        <Heading id="q-area">Where it needs to go</Heading>
         <Single
           labelledBy="q-area"
           options={AREAS}
@@ -329,10 +322,9 @@ export function BespokeForm({
         </div>
       </section>
 
-      <section className={styles.block} data-field="budget">
+      <section className={`${styles.block} ${styles.half}`} data-field="budget">
         <Heading
           id="q-budget"
-          n="05"
           hint="a range is fine — it saves us both a round of emails"
         >
           Budget
@@ -345,11 +337,9 @@ export function BespokeForm({
         />
       </section>
 
-      <section className={styles.block} data-field="finish">
-        <Heading id="q-finish" n="06">
-          Finish and flavour
-        </Heading>
-        <h3 id="q-finish-kind" className="visually-hidden">
+      <section className={`${styles.block} ${styles.half}`} data-field="finish">
+        <Heading id="q-finish">Finish and flavour</Heading>
+        <h3 id="q-finish-kind" className={styles.sub}>
           Finish
         </h3>
         <Single
@@ -358,21 +348,22 @@ export function BespokeForm({
           value={v.finish}
           onChange={(x) => set("finish", x)}
         />
-        <h3 id="q-flavour" className="visually-hidden">
+        <h3 id="q-flavour" className={`${styles.sub} ${styles.second}`}>
           Flavour
         </h3>
-        <div className={styles.second}>
-          <Single
-            labelledBy="q-flavour"
-            options={FLAVOURS}
-            value={v.flavour}
-            onChange={(x) => set("flavour", x)}
-          />
-        </div>
+        <Single
+          labelledBy="q-flavour"
+          options={FLAVOURS}
+          value={v.flavour}
+          onChange={(x) => set("flavour", x)}
+        />
       </section>
 
-      <section className={styles.block} data-field="dietary">
-        <Heading id="q-dietary" n="07" hint="select all that apply">
+      <section
+        className={`${styles.block} ${styles.half}`}
+        data-field="dietary"
+      >
+        <Heading id="q-dietary" hint="select all that apply">
           Dietary needs
         </Heading>
         <div role="group" aria-labelledby="q-dietary" className={styles.pills}>
@@ -399,18 +390,17 @@ export function BespokeForm({
         )}
       </section>
 
-      <section className={styles.block} data-field="anything">
-        <Heading
-          id="q-anything"
-          n="08"
-          hint="in your own words — as much or as little as you like"
-        >
-          Anything else
-        </Heading>
+      <section
+        className={`${styles.block} ${styles.half}`}
+        data-field="anything"
+      >
+        <Heading id="q-anything">Anything else</Heading>
+        {/* The hint lives in the field, faint, like the catalogue search (Bohoka 2026-12-11). */}
         <TextArea
           id="bespoke-anything"
           label="Anything else"
           labelStyle="hidden"
+          placeholder="In your own words — as much or as little as you like"
           max={LIMITS.anythingMax}
           counterMode="from80"
           rows={4}
@@ -421,7 +411,9 @@ export function BespokeForm({
       </section>
 
       <section className={styles.block}>
-        <h2 className={styles.heading}>{PICTURE_COPY.heading}</h2>
+        <div className={styles.head}>
+          <h2 className={styles.heading}>{PICTURE_COPY.heading}</h2>
+        </div>
         {inspired && keepInspired && (
           <>
             <div className={styles.inspired}>
@@ -450,24 +442,24 @@ export function BespokeForm({
             </p>
           </>
         )}
-        <PictureTiles
-          purpose="enquiry"
-          formKey={keyOf}
-          direct={direct}
-          onChange={(next) => {
-            picturesNow.current = next;
-            setPictures(next);
-            // The last upload finished: carry on with the send that was asked for.
-            if (waiting && !next.pending) send(waiting.anyway);
-          }}
-        />
+        <div className={styles.tiles}>
+          <PictureTiles
+            purpose="enquiry"
+            formKey={keyOf}
+            direct={direct}
+            onChange={(next) => {
+              picturesNow.current = next;
+              setPictures(next);
+              // The last upload finished: carry on with the send that was asked for.
+              if (waiting && !next.pending) send(waiting.anyway);
+            }}
+          />
+        </div>
         <p className={styles.note}>{PICTURE_COPY.note}</p>
       </section>
 
       <section className={styles.block}>
-        <Heading id="q-you" n="09">
-          You
-        </Heading>
+        <Heading id="q-you">Your details</Heading>
         <div className={styles.fields}>
           <div data-field="name">
             <TextField
@@ -561,7 +553,7 @@ export function BespokeForm({
         )}
         <FieldError id="bespoke-send-error" message={state.notice} />
       </div>
-      <p className={styles.small}>
+      <p className={`${styles.small} ${styles.closing}`}>
         Sending this is an enquiry, not an order. I check the diary and come
         back within 24 hours by e-mail, or by phone if you prefer — nothing is
         booked until you say yes. No payment and no commitment at this stage.
