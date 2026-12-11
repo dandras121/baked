@@ -23,6 +23,9 @@ const still = (el: Element | null | undefined) =>
 // is written here (ANIM-13: cubic-bezier(0.32, 0.72, 0, 1)).
 const EASE_SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
 const SWIPE_FRACTION = m.sheet.swipeCloseFraction; // a third of the sheet
+// The way in waits two frames, held at its first keyframe, so the page lock (and on iOS the browser bars) settle
+// before it moves: no layout change lands in the middle of the slide (Bohoka 2026-12-10).
+const SETTLE_MS = 32;
 const FLICK_PX_PER_MS = 0.5; // a fast flick closes too (Proposal)
 
 type OverlayProps = {
@@ -164,6 +167,8 @@ export function Overlay({
         {
           duration: m.sheet.openMs,
           easing: EASE_SHEET,
+          delay: SETTLE_MS,
+          fill: "backwards",
         },
       );
     }
@@ -172,6 +177,10 @@ export function Overlay({
       {
         duration: which === "dialog" ? m.dialog.openMs : m.sheet.openMs,
         easing: m.easeOut,
+        ...(which === "sheet" && {
+          delay: SETTLE_MS,
+          fill: "backwards" as const,
+        }),
       },
     );
   }, []);

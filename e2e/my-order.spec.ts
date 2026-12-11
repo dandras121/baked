@@ -42,6 +42,10 @@ test("the panel lists every cake with its price and the total; Continue goes to 
   await expect(panel.getByText("“First”")).toBeVisible();
   await expect(panel.getByText("“Second”")).toBeVisible();
   await expect(panel).toContainText("£370");
+  // Contrast is checked on the settled panel, not halfway through its fade-in.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await panel
     .getByRole("link", { name: "Continue to date and delivery →" })

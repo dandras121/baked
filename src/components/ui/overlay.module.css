@@ -11,6 +11,10 @@
   border: 0;
   background: transparent;
   overflow: hidden;
+  /* Its own fixed layer from the first frame, and the panel and the veil their own layers too: on iOS Safari the
+     panel and the veil became layers only while they animated, were placed without the fixed-position correction
+     and played shifted up, then jumped into place at the end (Bohoka's iPhone videos, 2026-12-10). */
+  will-change: transform;
 }
 
 .overlay::backdrop {
@@ -25,6 +29,7 @@
   background: var(--colour-white-40);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+  will-change: opacity;
 }
 
 /* The panel: white, no edge, a soft shadow (Bohoka 2026-11-01). */
@@ -38,6 +43,7 @@
   /* Never a sideways scrollbar for a control growing on hover (ANIM-07). */
   overflow-x: hidden;
   overflow-y: auto;
+  will-change: transform;
 }
 
 /* Dialog: centred, 508 wide (tablet × 0.8). */

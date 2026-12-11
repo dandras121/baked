@@ -180,6 +180,50 @@ test.describe("with touch (phone)", () => {
     expect(seen[0]).toEqual({ kind: "sheet", gap: 0 });
   });
 
+  test("ANIM-13 on iOS: the overlay, the panel and the veil are layers from the start; the slide waits two frames held below", async ({
+    page,
+  }) => {
+    await page.goto("/dev/components");
+    const opener = page.getByTestId("open-auto");
+    await opener.scrollIntoViewIfNeeded();
+    await opener.tap();
+    await expect(dialog(page)).toBeVisible();
+    const layers = await dialog(page).evaluate((d) => {
+      const wc = (el: Element) => getComputedStyle(el).willChange;
+      const panel = d.querySelector("h2")!.parentElement!;
+      const scrim = d.firstElementChild!;
+      const timing = panel
+        .getAnimations()
+        .map((a) => (a.effect as KeyframeEffect).getTiming());
+      return {
+        overlay: wc(d),
+        panel: wc(panel),
+        scrim: wc(scrim),
+        timing: timing.map((t) => ({
+          delay: t.delay,
+          fill: t.fill,
+          duration: t.duration,
+        })),
+      };
+    });
+    expect(layers.overlay).toBe("transform");
+    expect(layers.panel).toBe("transform");
+    expect(layers.scrim).toBe("opacity");
+    expect(layers.timing[0]).toEqual({
+      delay: 32,
+      fill: "backwards",
+      duration: 320,
+    });
+    await settled(page);
+    const panel = (await dialog(page)
+      .locator("h2")
+      .locator("..")
+      .boundingBox())!;
+    expect(Math.round(panel.y + panel.height)).toBe(
+      page.viewportSize()!.height,
+    );
+  });
+
   test("ANIM-13: a short drag springs back; a drag past a third closes", async ({
     page,
   }) => {

@@ -30,7 +30,8 @@
   margin-top: 20px;
 }
 
-/* Two columns on the phone, four on tablet and desktop; square photos on the lilac base. */
+/* Two columns on the phone, three on the tablet (bigger photos, Bohoka 2026-12-10), four on desktop; square photos on
+   the lilac base. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -246,6 +247,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: calc(40 * var(--u)) calc(16 * var(--u));
     margin-top: calc(56px * var(--type-scale));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1119.98px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .caption {

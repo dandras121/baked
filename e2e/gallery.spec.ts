@@ -39,13 +39,16 @@ test("title, intro, bespoke link and the first 12 tiles with one-line captions",
   await expect(page.getByText("Showing 12 of 30")).toBeVisible();
 });
 
-test("columns: 2 on the phone, 4 on tablet and desktop", async ({ page }) => {
+test("columns: 2 on the phone, 3 on the tablet (Bohoka 2026-12-10), 4 on desktop", async ({
+  page,
+}) => {
   await page.goto("/gallery");
   const ys = await tiles(page).evaluateAll((els) =>
     els.slice(0, 4).map((el) => Math.round(el.getBoundingClientRect().top)),
   );
   const perRow = ys.filter((y) => y === ys[0]).length;
-  expect(perRow).toBe(page.viewportSize()!.width < 768 ? 2 : 4);
+  const w = page.viewportSize()!.width;
+  expect(perRow).toBe(w < 768 ? 2 : w < 1120 ? 3 : 4);
 });
 
 test("Show the next: 12 more rise in, focus on the first new tile, ?shown= kept, no scroll; at the end it goes", async ({
