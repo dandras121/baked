@@ -72,6 +72,83 @@ test("the card's picture grows into the cake page's picture: it starts exactly o
   ).toBe("1");
 });
 
+test("no waiting: the cake page is loaded while the card is in view, so the tap fetches nothing and the motion starts within a few frames", async ({
+  page,
+}) => {
+  await watchCopy(page);
+  await page.addInitScript(() => {
+    document.addEventListener(
+      "click",
+      () =>
+        ((window as unknown as { clickAt: number }).clickAt =
+          performance.now()),
+      true,
+    );
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if ((this as HTMLElement).dataset?.cardMorph !== undefined)
+        (window as unknown as { startAt: number }).startAt = performance.now();
+      return animate.apply(this, args);
+    };
+  });
+  // Every request for the cake page's data, and whether it was a prefetch.
+  const asked: { prefetch: boolean; at: number }[] = [];
+  let tapped = 0;
+  page.on("request", (r) => {
+    const h = r.headers();
+    if (new URL(r.url()).pathname === "/cakes/the-lothian" && h.rsc)
+      asked.push({ prefetch: !!h["next-router-prefetch"], at: tapped });
+  });
+  await page.goto("/cakes");
+  const card = page.locator("[data-cake-card]").first();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  // The full page (its own segment, not only the route) arrives once the card is in view, ahead of the tap.
+  await expect
+    .poll(() => asked.filter((a) => a.prefetch).length)
+    .toBeGreaterThanOrEqual(2);
+  await page.waitForLoadState("networkidle");
+  tapped = 1;
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
+  await expect.poll(async () => (await made(page)).length).toBe(1);
+  expect(asked.filter((a) => a.at === 1)).toEqual([]);
+  const wait = await page.evaluate(() => {
+    const w = window as unknown as { clickAt: number; startAt: number };
+    return w.startAt - w.clickAt;
+  });
+  expect(wait).toBeLessThan(250);
+});
+
+test("a second visit to the same cake opens out of the card again, with one copy at a time", async ({
+  page,
+}) => {
+  await watchCopy(page);
+  await openFromCard(page);
+  await expect(page.locator("[data-card-morph]")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cakes$/);
+  await page.evaluate(() => {
+    const w = window as unknown as { copies: number };
+    w.copies = 0;
+    new MutationObserver(() => {
+      w.copies = Math.max(
+        w.copies,
+        document.querySelectorAll("[data-card-morph]").length,
+      );
+    }).observe(document.body, { childList: true });
+  });
+  await page.locator("[data-cake-card]").first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
+  await expect.poll(async () => (await made(page)).length).toBe(2);
+  await expect(page.locator("[data-card-morph]")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { copies: number }).copies),
+  ).toBe(1);
+  expect(
+    await page.locator("main").evaluate((el) => getComputedStyle(el).opacity),
+  ).toBe("1");
+});
+
 test("reduced motion: the cake page simply appears", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await watchCopy(page);

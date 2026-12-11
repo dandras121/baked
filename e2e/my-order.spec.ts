@@ -183,8 +183,10 @@ test("each cake sits in its own white box with the soft shadow, no rule between 
     expect(s.fill).toBe("rgb(255, 255, 255)");
     expect(s.radius).toBe("10px");
   }
-  const [a, b] = await Promise.all(
-    (await lines.all()).map((l) => l.boundingBox()),
-  );
-  expect(Math.round(b!.y - (a!.y + a!.height))).toBe(12);
+  // Measured in one go from the layout, not the screen: the panel may still be rising.
+  const gap = await panel.evaluate((el) => {
+    const [a, b] = el.querySelectorAll<HTMLElement>("li");
+    return b.offsetTop - (a.offsetTop + a.offsetHeight);
+  });
+  expect(Math.round(gap)).toBe(12);
 });

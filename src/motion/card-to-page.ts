@@ -2,13 +2,14 @@
 // cake page's main picture. On release on a card the picture's place on screen is noted; when the cake page mounts,
 // a copy of its main picture starts exactly over the card's picture (the same size, cropped to the card's shape and
 // corners) and grows into its own place, while the rest of the page fades in. transform, clip-path and opacity
-// only (ANIMATIONS §1.3), 480 ms (under 1 s), the curve of the old card opening (cakeCard.easing); reduced motion:
-// the page simply appears (§1.4).
-import data from "./keyframes.json";
+// only (ANIMATIONS §1.3), 450 ms (under 1 s); reduced motion: the page simply appears (§1.4).
+// Fluid (Bohoka 2026-12-11): the curve of the bottom sheet (ANIM-13, --ease-sheet) leaves at once and settles
+// softly, so the picture answers the tap straight away; the copy is its own compositor layer; the page under it
+// arrives with the copy, never after it.
 import { isMotionReduced } from "./reduced-motion";
 
-export const CARD_TO_PAGE_MS = 480;
-const EASE = data.cakeCard.easing;
+export const CARD_TO_PAGE_MS = 450;
+const EASE = "cubic-bezier(0.32, 0.72, 0, 1)"; // --ease-sheet
 /** A page that takes longer than this to arrive opens without the motion (the card is long out of mind). */
 const STALE_MS = 4000;
 
@@ -16,8 +17,7 @@ type Box = { left: number; top: number; width: number; height: number };
 /** Corner radii: top left, top right, bottom right, bottom left. */
 type Radii = [number, number, number, number];
 
-let memory: { path: string; box: Box; radii: Radii; at: number } | null =
-  null;
+let memory: { path: string; box: Box; radii: Radii; at: number } | null = null;
 
 const px = (v: string) => parseFloat(v) || 0;
 
@@ -34,6 +34,26 @@ export function cardStart(card: Box, w: number, h: number, radii: Radii) {
     transform: `translate(${(card.left - s * ix).toFixed(2)}px, ${(card.top - s * iy).toFixed(2)}px) scale(${s.toFixed(4)})`,
     clipPath: `inset(${iy.toFixed(2)}px ${ix.toFixed(2)}px round ${r})`,
   };
+}
+
+let warmed = false;
+/**
+ * Loads and sets up the cake page's code ahead of the tap (with a card on the page: once the page is idle, or when a
+ * cursor or finger reaches a card), so opening a card has nothing left to prepare and the motion starts at once.
+ */
+export function warmCakePage(e?: Event) {
+  if (warmed) return;
+  const t = e?.target as Element | null | undefined;
+  if (
+    e
+      ? !t?.closest?.("[data-cake-card]")
+      : !document.querySelector("[data-cake-card]")
+  )
+    return;
+  warmed = true;
+  import("@/components/cake-page/cake-page").catch(() => {
+    warmed = false;
+  });
 }
 
 /** Click (capture) anywhere: a plain click on a cake card's link notes where its picture is. */
@@ -103,6 +123,8 @@ export function playCardToPage(target: HTMLElement | null): () => void {
     zIndex: "1", // under the sticky header
     pointerEvents: "none",
     transformOrigin: "0 0",
+    willChange: "transform, clip-path",
+    backfaceVisibility: "hidden",
     transform: from.transform,
     clipPath: from.clipPath,
   });
@@ -112,18 +134,20 @@ export function playCardToPage(target: HTMLElement | null): () => void {
   document.body.append(copy);
 
   let done = false;
+  let fade: Animation | undefined;
   const finish = () => {
     if (done) return;
     done = true;
     cancelAnimationFrame(frame);
+    fade?.cancel(); // left mid-way: the next page is not faded
     copy.remove();
     target.style.opacity = "";
     if (main) main.style.opacity = "";
   };
-  // The motion starts once the new page has been drawn twice: by then the router has put it at its scroll
-  // position (the picture's place is final), and a slow first frame (WebKit) cannot swallow the motion.
+  // The motion starts once the new page has been drawn: the copy waits over the card (where the motion starts)
+  // through the new page's first, heavy frame, so no part of the motion is spent inside it (WebKit), and by then
+  // the router has put the page at its scroll position (the picture's place is final). Two frames, about 33 ms.
   let frame = 0;
-  let frames = 0;
   const start = () => {
     memory = null; // played once
     const t = target.getBoundingClientRect();
@@ -139,18 +163,23 @@ export function playCardToPage(target: HTMLElement | null): () => void {
     );
     if (main) {
       main.style.opacity = "";
-      main.animate(
-        [{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }],
+      // The page comes up while the picture travels (from a tenth to just past half way), so it is there when
+      // the picture lands.
+      fade = main.animate(
+        [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.1 },
+          { opacity: 1, offset: 0.6 },
+          { opacity: 1 },
+        ],
         { duration: CARD_TO_PAGE_MS, easing: "linear" },
       );
     }
     slide.onfinish = finish;
     slide.oncancel = finish;
   };
-  const wait = () => {
-    if (++frames < 2) frame = requestAnimationFrame(wait);
-    else start();
-  };
-  frame = requestAnimationFrame(wait);
+  frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(start);
+  });
   return finish;
 }

@@ -33,6 +33,8 @@ describe("cardStart: the copy of the cake page picture starts exactly over the c
       500,
       [24, 24, 0, 0],
     );
-    expect(start.clipPath).toMatch(/round 48\.00px 48\.00px 0\.00px 0\.00px\)$/);
+    expect(start.clipPath).toMatch(
+      /round 48\.00px 48\.00px 0\.00px 0\.00px\)$/,
+    );
   });
 });

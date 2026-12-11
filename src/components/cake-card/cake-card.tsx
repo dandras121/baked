@@ -45,7 +45,7 @@ export function CakeCard({
         </div>
       </div>
       <h3 className={styles.name} data-title>
-        <NextLink href={href} className={styles.nameLink}>
+        <NextLink href={href} className={styles.nameLink} prefetch>
           {cake.name}
         </NextLink>
       </h3>
