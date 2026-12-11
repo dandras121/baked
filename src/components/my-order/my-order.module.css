@@ -95,9 +95,13 @@
 }
 
 .lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   max-height: 46dvh;
-  margin: 0 -8px;
-  padding: 0 8px;
+  /* Room inside the scrolling list for each box's shadow (and a grown control, ANIM-07). */
+  margin: -12px -16px 0;
+  padding: 12px 16px 20px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -105,17 +109,16 @@
   list-style: none;
 }
 
+/* Each cake in its own white box with the soft shadow, no rule between them (Bohoka 2026-12-11). */
 .line {
   display: flex;
+  flex-shrink: 0;
   gap: 20px;
   justify-content: space-between;
-  padding: 16px 0;
-  border-top: 1px solid var(--colour-line-rule);
-}
-
-.line:first-child {
-  padding-top: 0;
-  border-top: 0;
+  padding: 16px;
+  border-radius: var(--radius-field);
+  background: var(--public-fill, var(--colour-white));
+  box-shadow: var(--public-lift, none);
 }
 
 .text {

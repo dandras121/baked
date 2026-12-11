@@ -157,3 +157,34 @@ test("touch screens: the order opens as a sheet across the whole width (iPad too
   expect(Math.round(panel!.width)).toBe(1024);
   await ctx.close();
 });
+
+test("each cake sits in its own white box with the soft shadow, no rule between them (Bohoka 2026-12-11)", async ({
+  page,
+}) => {
+  await addLothian(page, "First");
+  await addLothian(page, "Second");
+  await page.goto("/gallery");
+  await myOrder(page).click();
+  const panel = page.getByRole("dialog", { name: "Your order" });
+  const lines = panel.getByRole("listitem");
+  await expect(lines).toHaveCount(2);
+  for (const line of await lines.all()) {
+    const s = await line.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        edge: cs.borderTopWidth,
+        shadow: cs.boxShadow,
+        fill: cs.backgroundColor,
+        radius: cs.borderTopLeftRadius,
+      };
+    });
+    expect(s.edge).toBe("0px");
+    expect(s.shadow).toContain("16px");
+    expect(s.fill).toBe("rgb(255, 255, 255)");
+    expect(s.radius).toBe("10px");
+  }
+  const [a, b] = await Promise.all(
+    (await lines.all()).map((l) => l.boundingBox()),
+  );
+  expect(Math.round(b!.y - (a!.y + a!.height))).toBe(12);
+});
