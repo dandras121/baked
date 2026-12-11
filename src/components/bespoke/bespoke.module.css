@@ -169,6 +169,16 @@
   gap: 10px;
 }
 
+/* A long pill (“I would rather talk it through on the phone”) wraps on the narrowest phones instead of running off. */
+.pills > * {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.fields > * {
+  min-width: 0;
+}
+
 /* Hints written in the field itself, faint, as in the catalogue search (Bohoka 2026-12-11). */
 .block textarea::placeholder,
 .block input::placeholder {
@@ -372,9 +382,15 @@
   }
 
   /* Your details: name, phone and e-mail in one row. */
+  /* Your details: the name across, phone and e-mail side by side under it — three in a row did not fit the
+     answers' column on the tablet and smaller desktops (the e-mail field ran off the page). */
   .fields {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: calc(20 * var(--u));
+  }
+
+  .fields > :first-child {
+    grid-column: 1 / -1;
   }
 
   /* Send under the answers' column. */

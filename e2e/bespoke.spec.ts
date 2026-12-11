@@ -117,6 +117,38 @@ test("redesign (Bohoka 2026-12-11): the title on the left, the questions as open
   }
 });
 
+test("no field or pill runs off its row or the page, at every width in between (Bohoka 2026-12-11)", async ({
+  page,
+}, testInfo) => {
+  const widths =
+    testInfo.project.name === "desktop"
+      ? [768, 820, 900, 1024, 1112, 1120, 1180, 1280]
+      : testInfo.project.name === "phone"
+        ? [320, 360, 375, 402, 430]
+        : [1024];
+  await page.goto("/bespoke");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const off = await page.evaluate(() => {
+      const out: string[] = [];
+      const vw = document.documentElement.clientWidth;
+      for (const sec of document.querySelectorAll("form section")) {
+        const s = sec.getBoundingClientRect();
+        for (const el of sec.querySelectorAll<HTMLElement>(
+          "input:not([type=checkbox]), textarea, button, [data-writable]",
+        )) {
+          const r = el.getBoundingClientRect();
+          if (r.width && (r.right > s.right + 1 || r.left < s.left - 1))
+            out.push(`${el.id || el.textContent} ${r.left}-${r.right}`);
+        }
+      }
+      if (document.documentElement.scrollWidth > vw) out.push("page scrolls");
+      return out;
+    });
+    expect(off, `at ${width} px`).toEqual([]);
+  }
+});
+
 test("the page: intro from Settings, How this works, axe", async ({ page }) => {
   await page.goto("/bespoke");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
