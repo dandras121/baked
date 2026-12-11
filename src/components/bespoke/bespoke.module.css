@@ -1,18 +1,17 @@
 /*
- * Bespoke enquiry (§7.1). Redesigned 2026-12-11 (Bohoka: „ne legyen elfelezve az oldal … a komponensek középen
- * legyenek, kb. töltsék ki az oldalt széltől szélig … stílusosabb és átláthatóbb, egyértelműbb címek … számozás
- * nélkül”): one centred column, 24 from the sides on the phone and 80 design px on the tablet and desktop (× --u).
- * The title, the intro and How this works are centred; each question sits in its own white card with the public
- * soft shadow; short questions pair up two to a row from the tablet up. Contact's title and intro type are reused
- * (contact.module.css).
+ * Bespoke enquiry (§7.1). Redesigned 2026-12-11 (Bohoka: „ne legyen elfelezve az oldal … széltől szélig …
+ * átláthatóbb, egyértelműbb címek … számozás nélkül”, then „nem kell mindennek keret … a főcím ne legyen középen”):
+ * the title and intro on the left as on Contact; How this works and Ideally, ask this far ahead in one soft panel
+ * across the page; then the questions as open rows across the page, a hairline between them — from the tablet up
+ * the question's title on the left (300 design px), its answers on the right; on the phone the title above.
+ * 24 from the sides on the phone, 80 design px on the tablet and desktop (× --u). Contact's title and intro type
+ * are reused (contact.module.css).
  */
 .page {
   padding-bottom: 8px;
 }
 
-.page .title {
-  margin-inline: auto;
-  text-align: center;
+.title {
   white-space: normal;
 }
 
@@ -23,9 +22,8 @@
 }
 
 .body .intro {
-  max-width: calc(520 * var(--u));
-  margin: 0 auto;
-  text-align: center;
+  max-width: calc(560 * var(--u));
+  margin: 0;
 }
 
 /* ---- How this works · Ideally, ask this far ahead: one soft panel ---- */
@@ -120,19 +118,20 @@
   font: var(--type-contact-note-phone);
 }
 
-/* ---- The form: a card per question ---- */
+/* ---- The form: open rows, a hairline between them ---- */
 .form {
   display: grid;
-  gap: 16px;
   margin-top: 8px;
 }
 
 .block {
   min-width: 0;
-  padding: 24px 20px;
-  border-radius: var(--radius-frame);
-  background: var(--colour-white);
-  box-shadow: var(--shadow-surface);
+  padding: 28px 0;
+  border-top: 1px solid var(--colour-line-rule);
+}
+
+.block:last-of-type {
+  border-bottom: 1px solid var(--colour-line-rule);
 }
 
 /* The question's title, clear and unnumbered, and its hint under it. */
@@ -304,8 +303,6 @@
 
 .closing {
   max-width: calc(620 * var(--u));
-  margin-inline: auto;
-  text-align: center;
 }
 
 /* Never seen or reached (§7.1): off the screen, out of the tab order, hidden from screen readers. */
@@ -355,23 +352,23 @@
     font: var(--type-contact-note);
   }
 
-  /* Two cards to a row; the long questions take the whole row. */
-  .form {
-    grid-template-columns: 1fr 1fr;
-    gap: calc(24 * var(--u));
-  }
-
+  /* A row per question: its title on the left, its answers on the right. */
   .block {
-    grid-column: 1 / -1;
-    padding: calc(32 * var(--u)) calc(36 * var(--u));
+    display: grid;
+    grid-template-columns: calc(300 * var(--u)) minmax(0, 1fr);
+    column-gap: calc(48 * var(--u));
+    align-items: start;
+    padding: calc(40 * var(--u)) 0;
   }
 
-  .block.half {
-    grid-column: auto;
+  .block > * {
+    grid-column: 2;
   }
 
-  .head {
-    margin-bottom: 20px;
+  .block > .head {
+    grid-row: 1 / span 20;
+    grid-column: 1;
+    margin: 0;
   }
 
   /* Your details: name, phone and e-mail in one row. */
@@ -380,22 +377,18 @@
     gap: calc(20 * var(--u));
   }
 
+  /* Send under the answers' column. */
   .send,
   .form > .closing {
-    grid-column: 1 / -1;
+    margin-left: calc(348 * var(--u));
   }
 
   .send {
-    justify-items: center;
-    margin-top: calc(16 * var(--u));
+    justify-items: start;
+    margin-top: calc(36 * var(--u));
   }
 
-  .summary {
-    justify-items: center;
-    text-align: center;
-  }
-
-  .summaryActions {
-    justify-content: center;
+  .form > .closing {
+    max-width: calc(620 * var(--u));
   }
 }

@@ -240,7 +240,7 @@ export function BespokeForm({
         />
       </section>
 
-      <section className={`${styles.block} ${styles.half}`} data-field="date">
+      <section className={styles.block} data-field="date">
         <Heading id="q-when">The date</Heading>
         <div className={styles.date}>
           <TextField
@@ -283,10 +283,7 @@ export function BespokeForm({
         </div>
       </section>
 
-      <section
-        className={`${styles.block} ${styles.half}`}
-        data-field="servings"
-      >
+      <section className={styles.block} data-field="servings">
         <Heading id="q-servings">How many servings</Heading>
         <Single
           labelledBy="q-servings"
@@ -322,7 +319,7 @@ export function BespokeForm({
         </div>
       </section>
 
-      <section className={`${styles.block} ${styles.half}`} data-field="budget">
+      <section className={styles.block} data-field="budget">
         <Heading
           id="q-budget"
           hint="a range is fine — it saves us both a round of emails"
@@ -337,7 +334,7 @@ export function BespokeForm({
         />
       </section>
 
-      <section className={`${styles.block} ${styles.half}`} data-field="finish">
+      <section className={styles.block} data-field="finish">
         <Heading id="q-finish">Finish and flavour</Heading>
         <h3 id="q-finish-kind" className={styles.sub}>
           Finish
@@ -359,10 +356,7 @@ export function BespokeForm({
         />
       </section>
 
-      <section
-        className={`${styles.block} ${styles.half}`}
-        data-field="dietary"
-      >
+      <section className={styles.block} data-field="dietary">
         <Heading id="q-dietary" hint="select all that apply">
           Dietary needs
         </Heading>
@@ -390,10 +384,7 @@ export function BespokeForm({
         )}
       </section>
 
-      <section
-        className={`${styles.block} ${styles.half}`}
-        data-field="anything"
-      >
+      <section className={styles.block} data-field="anything">
         <Heading id="q-anything">Anything else</Heading>
         {/* The hint lives in the field, faint, like the catalogue search (Bohoka 2026-12-11). */}
         <TextArea

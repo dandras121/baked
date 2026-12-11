@@ -49,7 +49,7 @@ async function fillAll(page: Page) {
     .fill(`bespoke-${Date.now()}@example.com`);
 }
 
-test("redesign (Bohoka 2026-12-11): one centred column, a card per question with a clear unnumbered title, short questions two to a row from the tablet up, the Anything else hint in the field", async ({
+test("redesign (Bohoka 2026-12-11): the title on the left, the questions as open rows (no cards) with clear unnumbered titles — beside their answers from the tablet up — and the Anything else hint in the field", async ({
   page,
 }, testInfo) => {
   await page.goto("/bespoke");
@@ -80,25 +80,40 @@ test("redesign (Bohoka 2026-12-11): one centred column, a card per question with
   expect(
     await area.evaluate((el) => getComputedStyle(el, "::placeholder").color),
   ).toBe("rgb(117, 108, 130)");
-  // Centred: the cards' column has the same margin on both sides.
+  // “Dreams come true.” starts at the left, not centred.
   const vw = page.viewportSize()!.width;
-  const card = (name: string) =>
-    page
-      .getByRole("heading", { level: 2, name, exact: true })
-      .locator("xpath=ancestor::section[1]");
-  const occasion = (await card("The occasion").boundingBox())!;
-  expect(
-    Math.abs(occasion.x - (vw - occasion.x - occasion.width)),
-  ).toBeLessThan(2);
-  expect(occasion.width).toBeGreaterThan(vw * 0.85);
-  // Pairs from the tablet up, one under the other on the phone.
-  const date = (await card("The date").boundingBox())!;
-  const servings = (await card("How many servings").boundingBox())!;
+  const title = (await page
+    .getByRole("heading", { level: 1 })
+    .evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const b = r.getBoundingClientRect();
+      return { left: b.left, right: b.right };
+    }))!;
+  expect(title.left).toBeLessThan(vw - title.right - 40);
+  // No card: a row has no fill, shadow or corners, only a hairline above it, and spans the page.
+  const row = page
+    .getByRole("heading", { level: 2, name: "The occasion", exact: true })
+    .locator("xpath=ancestor::section[1]");
+  const look = await row.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      shadow: cs.boxShadow,
+      radius: cs.borderTopLeftRadius,
+      line: cs.borderTopWidth,
+    };
+  });
+  expect(look).toEqual({ shadow: "none", radius: "0px", line: "1px" });
+  const box = (await row.boundingBox())!;
+  expect(box.width).toBeGreaterThan(vw * 0.85);
+  // The title beside its answers from the tablet up, above them on the phone.
+  const heading = (await row.getByRole("heading").boundingBox())!;
+  const pills = (await row.getByRole("group").boundingBox())!;
   if (testInfo.project.name === "phone")
-    expect(servings.y).toBeGreaterThan(date.y + date.height);
+    expect(pills.y).toBeGreaterThan(heading.y + heading.height);
   else {
-    expect(Math.round(servings.y)).toBe(Math.round(date.y));
-    expect(servings.x).toBeGreaterThan(date.x + date.width);
+    expect(pills.x).toBeGreaterThan(heading.x + heading.width);
+    expect(Math.abs(pills.y - heading.y)).toBeLessThan(16);
   }
 });
 
