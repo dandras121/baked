@@ -377,11 +377,23 @@ test("cake row: the first ten visible designs in Linda's order (Bohoka 2026-10-3
     const pic = (await first.locator("[data-media]").boundingBox())!;
     expect(Math.abs(pic.width - pic.height)).toBeLessThan(1);
     await page.mouse.move(desc.x + desc.width / 2, desc.y + desc.height / 2);
+    // Up to 5 %: less where the scrolling row would cut the grown card off (Bohoka 2026-12-11).
     await expect
       .poll(() =>
         first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
       )
-      .toBeCloseTo(1.05, 2);
+      .toBeGreaterThan(1.03);
+    await page.waitForTimeout(400);
+    const grown = await first.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const t = el.closest("ul")!.getBoundingClientRect();
+      return {
+        scale: new DOMMatrix(getComputedStyle(el).transform).a,
+        inside: r.top >= t.top - 0.5 && r.bottom <= t.bottom + 0.5,
+      };
+    });
+    expect(grown.scale).toBeLessThanOrEqual(1.0501);
+    expect(grown.inside).toBe(true);
     await page.mouse.down();
     await page.mouse.up();
   }

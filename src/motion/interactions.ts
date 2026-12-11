@@ -20,6 +20,12 @@ const MOVE_CANCEL_PX = 10;
 type Press = { el: HTMLElement; input: Input; x: number; y: number };
 
 const running = new WeakMap<HTMLElement, Animation>();
+/** Targets resting or heading above 1.00: checked on every mouse move, so none can stay grown (Bohoka 2026-12-11). */
+const grown = new Set<HTMLElement>();
+/** How much of its growth a target may show, and from which point, so it stays on screen (Bohoka 2026-12-11). */
+type Fit = { share: number; origin: string };
+const fits = new WeakMap<HTMLElement, Fit>();
+const FIT_MARGIN = 2;
 
 function kindOf(el: HTMLElement): Kind {
   if (el.hasAttribute("data-writable")) return "field";
@@ -49,6 +55,10 @@ function isDisabled(el: HTMLElement): boolean {
 function settle(target: HTMLElement, scale: number) {
   const resting = Math.abs(scale - 1) < 1e-3;
   target.style.transform = resting ? "" : `scale(${scale})`;
+  if (resting) {
+    fits.delete(target);
+    target.style.transformOrigin = "";
+  }
   // While grown, the element stays on its own layer; on mouse screens it always does (interaction.css), as moving
   // it between its layer and the page left trails on some desktop GPUs (Bohoka 2026-11-04).
   target.style.willChange = resting ? "" : "transform";
@@ -63,6 +73,8 @@ function play(
   end: number,
 ) {
   running.get(target)?.cancel();
+  if (end > 1) grown.add(target);
+  else grown.delete(target);
   if (isMotionReduced()) {
     settle(target, 1);
     return;
@@ -78,9 +90,81 @@ function play(
   };
 }
 
+/** Room on one axis: grow `need` px in total with `low` / `high` px free on the two sides. */
+export function fitAxis(need: number, low: number, high: number) {
+  if (need <= 0 || low + high >= need) {
+    // All of it: from the middle when both sides have room, else shifted towards the roomier side.
+    const lo = need > 0 ? Math.max(0, 1 - high / need) : 0.5;
+    const hi = need > 0 ? Math.min(1, low / need) : 0.5;
+    return { share: 1, at: Math.min(hi, Math.max(lo, 0.5)) };
+  }
+  const room = Math.max(0, low + high);
+  return { share: room / need, at: room ? low / room : 0.5 };
+}
+
+/**
+ * Grown, an element stays inside the screen and inside every box that clips it (Bohoka 2026-12-11: a wide
+ * button or an edge-to-edge card ran off the screen). Measured from rest; kept until it is back at rest.
+ */
+function fitOf(target: HTMLElement, peak: number): Fit {
+  const known = fits.get(target);
+  if (known) return known;
+  const fit: Fit = { share: 1, origin: "" };
+  if (peak <= 1 || Math.abs(currentScale(target) - 1) > 1e-3) return fit;
+  const r = target.getBoundingClientRect();
+  if (!r.width || !r.height) return fit;
+  const vw = target.ownerDocument.documentElement.clientWidth;
+  // Free room per side; a side already beyond its edge (a card half scrolled out of a row) does not count.
+  const side = { l: r.left, r: vw - r.right, t: Infinity, b: Infinity };
+  for (
+    let a = target.parentElement;
+    a && a !== target.ownerDocument.body;
+    a = a.parentElement
+  ) {
+    const cs = getComputedStyle(a);
+    const clipX = cs.overflowX !== "visible";
+    const clipY = cs.overflowY !== "visible";
+    if (!clipX && !clipY) continue;
+    const c = a.getBoundingClientRect();
+    if (clipX) {
+      side.l = Math.min(side.l, r.left - c.left);
+      side.r = Math.min(side.r, c.right - r.right);
+    }
+    if (clipY) {
+      side.t = Math.min(side.t, r.top - c.top);
+      side.b = Math.min(side.b, c.bottom - r.bottom);
+    }
+  }
+  const room = (v: number) =>
+    v < -0.5 ? Infinity : Math.max(0, v - FIT_MARGIN);
+  const x = fitAxis(r.width * (peak - 1), room(side.l), room(side.r));
+  const y = fitAxis(r.height * (peak - 1), room(side.t), room(side.b));
+  fit.share = Math.min(x.share, y.share);
+  if (x.at !== 0.5 || y.at !== 0.5)
+    fit.origin = `${x.at * 100}% ${y.at * 100}%`;
+  fits.set(target, fit);
+  target.style.transformOrigin = fit.origin;
+  return fit;
+}
+
+/** The largest scale a kind reaches with this input (hover or the release overshoot). */
+function peakOf(kind: Kind, input: Input): number {
+  let peak = 1;
+  for (const part of ["hoverIn", "release"] as const)
+    for (const [, v] of rowsFor(kind, part, input) ?? [])
+      peak = Math.max(peak, v);
+  return peak;
+}
+
 function runPart(el: HTMLElement, part: Part, input: Input) {
   const target = targetOf(el);
-  const rows = rowsFor(kindOf(el), part, input);
+  const kind = kindOf(el);
+  const full = rowsFor(kind, part, input);
+  const { share } = fitOf(target, peakOf(kind, input));
+  const rows =
+    full && share < 1
+      ? full.map(([t, v]) => [t, v > 1 ? 1 + (v - 1) * share : v] as const)
+      : full;
   const from = currentScale(target);
   if (!rows) {
     play(
@@ -109,7 +193,9 @@ function cancel(el: HTMLElement, input: Input, pointerOn: boolean) {
     input === "mouse" &&
     pointerOn &&
     !(kind === "field" && el.matches(":focus-within"))
-      ? rowsFor(kind, "hoverIn", "mouse")!.at(-1)![1]
+      ? 1 +
+        (rowsFor(kind, "hoverIn", "mouse")!.at(-1)![1] - 1) *
+          fitOf(target, peakOf(kind, "mouse")).share
       : 1;
   play(
     target,
@@ -137,6 +223,64 @@ const closest = (node: EventTarget | null) =>
 export function installInteractions(doc: Document = document): () => void {
   let press: Press | null = null;
   let keyboardFocus = false;
+  const win = doc.defaultView ?? window;
+
+  /** Held grown by the keyboard: Tab focus is hover (A§1.9); fields never stay grown while focused (§7C). */
+  const keyboardHeld = (el: HTMLElement) =>
+    keyboardFocus &&
+    kindOf(el) !== "field" &&
+    (el.matches(":focus-visible") || !!el.querySelector(":focus-visible"));
+
+  // Self-healing hover (Bohoka 2026-12-11): a grown element whose cursor has gone — covered by a dialog, moved
+  // or scrolled away under a still cursor, the cursor out of the window — shrinks back on the next check,
+  // whichever events the browser did or did not send.
+  const shrink = (all: boolean) => {
+    for (const target of [...grown]) {
+      const el = target.isConnected
+        ? (target.closest(SELECTOR) as HTMLElement | null)
+        : null;
+      if (!el) {
+        grown.delete(target);
+        continue;
+      }
+      if (press?.el === el || keyboardHeld(el)) continue;
+      if (!all && el.matches(":hover")) continue;
+      runPart(el, "hoverOut", "mouse");
+    }
+  };
+  let frame = 0;
+  const check = () => {
+    if (frame || !grown.size) return;
+    frame = win.requestAnimationFrame(() => {
+      frame = 0;
+      shrink(false);
+    });
+  };
+  let later = 0;
+  const checkSoon = () => {
+    check();
+    win.clearTimeout(later);
+    // After a click a dialog may open or close under a cursor that does not move.
+    later = win.setTimeout(check, 400);
+  };
+  const shrinkAll = () => shrink(true);
+  const onLeave = (e: PointerEvent) => {
+    if (!e.relatedTarget && isHoverInput(e)) shrinkAll();
+  };
+  const onHidden = () => {
+    if (doc.visibilityState === "hidden") shrinkAll();
+  };
+  // A page restored from the back-forward cache starts with nothing pressed and nothing grown.
+  const onShow = (e: PageTransitionEvent) => {
+    if (!e.persisted) return;
+    press = null;
+    for (const target of [...grown]) {
+      running.get(target)?.cancel();
+      running.delete(target);
+      grown.delete(target);
+      settle(target, 1);
+    }
+  };
 
   const onPointerOver = (e: PointerEvent) => {
     const el = closest(e.target);
@@ -157,7 +301,7 @@ export function installInteractions(doc: Document = document): () => void {
       return;
     if (press?.el === el) return; // decided on release
     if (kindOf(el) === "field" && el.matches(":focus-within")) return;
-    if (el.matches(":focus-visible") && kindOf(el) !== "field") return; // still keyboard-hovered
+    if (keyboardHeld(el)) return; // still keyboard-hovered
     runPart(el, "hoverOut", "mouse");
   };
 
@@ -221,7 +365,13 @@ export function installInteractions(doc: Document = document): () => void {
   };
   const onFocusIn = (e: FocusEvent) => {
     const el = closest(e.target);
-    if (!el || kindOf(el) === "field" || isDisabled(el)) return;
+    if (!el || isDisabled(el)) return;
+    if (kindOf(el) === "field") {
+      // ANIM-05: no 110 % while typing (a field hovered, then reached with Tab).
+      if (currentScale(targetOf(el)) > 1.001 && !press)
+        runPart(el, "hoverOut", "mouse");
+      return;
+    }
     if (keyboardFocus && (e.target as Element).matches(":focus-visible"))
       runPart(el, "hoverIn", "mouse");
   };
@@ -240,7 +390,17 @@ export function installInteractions(doc: Document = document): () => void {
     keyboardFocus = false;
   };
 
+  const onMove = (e: PointerEvent) => {
+    if (isHoverInput(e)) check();
+  };
+
   const listeners: [string, EventListener, boolean][] = [
+    ["pointermove", onMove as EventListener, true],
+    ["pointerover", onMove as EventListener, true],
+    ["pointerout", onLeave as EventListener, true],
+    ["click", checkSoon, true],
+    ["keyup", checkSoon, true],
+    ["visibilitychange", onHidden, false],
     ["pointerover", onPointerOver as EventListener, false],
     ["pointerout", onPointerOut as EventListener, false],
     ["pointerdown", onPointerAny, true],
@@ -256,8 +416,14 @@ export function installInteractions(doc: Document = document): () => void {
   ];
   for (const [type, fn, capture] of listeners)
     doc.addEventListener(type, fn, capture);
+  win.addEventListener("blur", shrinkAll);
+  win.addEventListener("pageshow", onShow);
   return () => {
     for (const [type, fn, capture] of listeners)
       doc.removeEventListener(type, fn, capture);
+    win.removeEventListener("blur", shrinkAll);
+    win.removeEventListener("pageshow", onShow);
+    win.cancelAnimationFrame(frame);
+    win.clearTimeout(later);
   };
 }

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type FocusEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -52,6 +51,82 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
   );
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  // Hover and keyboard focus pause the slides; both are worked out again on every move, scroll, tap and tab
+  // change, so a missed "pointer left" (the page scrolled away under a still cursor, a dialog on top, the cursor
+  // out of the window) can never stop the slides for good (Bohoka 2026-12-11).
+  useEffect(() => {
+    if (count < 2) return;
+    const last = { x: -1, y: -1 };
+    const within = () => {
+      const r = root.current?.getBoundingClientRect();
+      return (
+        !!r &&
+        last.x >= r.left &&
+        last.x <= r.right &&
+        last.y >= r.top &&
+        last.y <= r.bottom
+      );
+    };
+    const onMove = (e: globalThis.PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      last.x = e.clientX;
+      last.y = e.clientY;
+      setHovered(!!root.current?.contains(e.target as Node) && within());
+    };
+    const onOut = (e: globalThis.PointerEvent) => {
+      if (!e.relatedTarget) {
+        last.x = last.y = -1;
+        setHovered(false);
+      }
+    };
+    const onScroll = () => setHovered(within());
+    const away = () => {
+      last.x = last.y = -1;
+      setHovered(false);
+    };
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") away();
+    };
+    const onFocusChange = () => {
+      const a = document.activeElement;
+      setFocused(
+        !!a && !!root.current?.contains(a) && a.matches(":focus-visible"),
+      );
+    };
+    // A tap or click is not keyboard focus: it never keeps the slides paused.
+    const onDown = () => setFocused(false);
+    let focusTimer = 0;
+    const onFocusOut = () => {
+      window.clearTimeout(focusTimer);
+      focusTimer = window.setTimeout(onFocusChange);
+    };
+    const opts = { capture: true, passive: true } as const;
+    document.addEventListener("pointermove", onMove, opts);
+    document.addEventListener("pointerover", onMove, opts);
+    document.addEventListener("pointerout", onOut, opts);
+    document.addEventListener("pointerdown", onDown, opts);
+    document.addEventListener("focusin", onFocusChange);
+    document.addEventListener("focusout", onFocusOut);
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("scroll", onScroll, opts);
+    window.addEventListener("blur", away);
+    window.addEventListener("pageshow", away);
+    return () => {
+      document.removeEventListener("pointermove", onMove, opts);
+      document.removeEventListener("pointerover", onMove, opts);
+      document.removeEventListener("pointerout", onOut, opts);
+      document.removeEventListener("pointerdown", onDown, opts);
+      document.removeEventListener("focusin", onFocusChange);
+      document.removeEventListener("focusout", onFocusOut);
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("scroll", onScroll, opts);
+      window.removeEventListener("blur", away);
+      window.removeEventListener("pageshow", away);
+    };
+  }, [count]);
 
   const show = useCallback(
     (next: number) => {
@@ -109,14 +184,6 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
     show(nextSlide(active, count, dx < 0 ? 1 : -1));
   };
 
-  // Keyboard focus only: a tap or click on a dash must not stop the slides for good.
-  const onFocus = (e: FocusEvent) =>
-    setFocused((e.target as HTMLElement).matches(":focus-visible"));
-  const onBlur = (e: FocusEvent) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-      setFocused(false);
-  };
-
   return (
     <div
       className={styles.slider}
@@ -125,10 +192,7 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
       aria-label="Highlights"
       data-hero-slider
       data-autoplay={autoplay ? "" : undefined}
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
-      onFocus={onFocus}
-      onBlur={onBlur}
+      ref={root}
     >
       <div
         className={styles.stage}
