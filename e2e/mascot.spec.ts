@@ -109,13 +109,74 @@ test("A§7A during the 150 ms delay the mascot is hidden behind the bar (never o
   expect(hidden).toBe(true);
 });
 
+test("A§7A it waits until the page has loaded, then plays once (Bohoka 2026-12-11)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __m: Record<string, number> };
+    w.__m = {};
+    addEventListener("load", () => (w.__m.load = performance.now()));
+    document.addEventListener("animationstart", (e) => {
+      if (e.animationName.startsWith("bbl-mascot-in"))
+        w.__m.start = performance.now();
+    });
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  // Before the page has loaded: the slide waits, held at its hidden start.
+  await expect(page.locator("html")).toHaveClass(/mascot-intro/);
+  const held = await mark(page).evaluate((el) =>
+    el.getAnimations().map((a) => [a.playState, a.currentTime]),
+  );
+  if (
+    !(await page.evaluate(() =>
+      document.documentElement.classList.contains("mascot-go"),
+    ))
+  )
+    expect(held).toEqual([["paused", 0]]);
+  await expect(page.locator("html")).not.toHaveClass(/mascot-intro/, {
+    timeout: 6000,
+  });
+  const m = await page.evaluate(
+    () => (window as unknown as { __m: Record<string, number> }).__m,
+  );
+  // animationstart fires when the 150 ms delay ends; the slide was let go only after the load event.
+  expect(m.start - 150).toBeGreaterThanOrEqual(m.load);
+});
+
+test("A§7A a tab opened in the background waits until it is looked at (Bohoka 2026-12-11)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let state = "hidden";
+    Object.defineProperty(document, "visibilityState", { get: () => state });
+    (window as unknown as { show: () => void }).show = () => {
+      state = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+  await page.goto("/");
+  // Past the 4 s limit: still held, as nobody has seen the page yet.
+  await page.waitForTimeout(4500);
+  await expect(page.locator("html")).not.toHaveClass(/mascot-go/);
+  expect(
+    await mark(page).evaluate((el) =>
+      el.getAnimations().map((a) => [a.playState, a.currentTime]),
+    ),
+  ).toEqual([["paused", 0]]);
+  await page.evaluate(() => (window as unknown as { show: () => void }).show());
+  await expect(page.locator("html")).toHaveClass(/mascot-go/);
+  await expect(page.locator("html")).not.toHaveClass(/mascot-intro/, {
+    timeout: 3000,
+  });
+});
+
 test("A§7A it plays once per visit: not on the next page, not after a reload", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/mascot-intro/);
   await expect(page.locator("html")).not.toHaveClass(/mascot-intro/, {
-    timeout: 2000,
+    timeout: 6000,
   });
   await page.goto("/gallery");
   expect(await animations(page)).toBe(0);
@@ -145,7 +206,7 @@ test("A§7A after the slide the mascot sits exactly in its designed place", asyn
 }, testInfo) => {
   await page.goto("/");
   await expect(page.locator("html")).not.toHaveClass(/mascot-intro/, {
-    timeout: 2000,
+    timeout: 6000,
   });
   const after = await mark(page).evaluate((el) => {
     const r = el.getBoundingClientRect();

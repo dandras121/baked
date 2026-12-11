@@ -44,7 +44,11 @@ export const viewport: Viewport = {
 // Before the first paint: html.js marks that scripts run (ANIM-06 hides the footer mascot only then).
 // ANIM-04 first-load logic (A§7A): once per tab session the header mascot slides
 // in. The class is removed when the slide ends, so a header mounted later in the visit does not replay it.
-const MASCOT_INTRO = `document.documentElement.classList.add("js");try{if(!sessionStorage.getItem("bbl:mascot-seen")){sessionStorage.setItem("bbl:mascot-seen","1");var d=document.documentElement;d.classList.add("mascot-intro");document.addEventListener("animationend",function e(v){if(v.animationName.indexOf("bbl-mascot-in")===0){d.classList.remove("mascot-intro");document.removeEventListener("animationend",e)}})}}catch(e){}`;
+// The slide waits hidden (paused at its start) until the page has loaded, its fonts are in, the browser is idle
+// and the tab is in view, and then until the browser has drawn five smooth frames in a row; so it neither runs
+// unseen during the load nor stutters while the page is still being built (Bohoka 2026-12-11). Whatever
+// happens, it plays at the latest 4 s after the page starts (or when the tab comes into view).
+const MASCOT_INTRO = `document.documentElement.classList.add("js");try{if(!sessionStorage.getItem("bbl:mascot-seen")){sessionStorage.setItem("bbl:mascot-seen","1");var d=document.documentElement,w=window,D=document,on=0,loop=0,late=0,n=0,t0=0,go=function(){if(!on){on=1;d.classList.add("mascot-go")}},smooth=function(t){if(on)return;n=t0&&t-t0<34?n+1:0;t0=t;n>=5||late?go():requestAnimationFrame(smooth)},start=function(){if(on||loop)return;if(D.visibilityState==="hidden"){D.addEventListener("visibilitychange",start,{once:true});return}loop=1;requestAnimationFrame(smooth)},idle=function(){w.requestIdleCallback?w.requestIdleCallback(start,{timeout:800}):setTimeout(start,100)},ready=function(){(D.fonts&&D.fonts.ready||Promise.resolve()).then(idle,idle)};d.classList.add("mascot-intro");D.addEventListener("animationend",function e(v){if(v.animationName.indexOf("bbl-mascot-in")===0){d.classList.remove("mascot-intro","mascot-go");D.removeEventListener("animationend",e)}});setTimeout(function(){late=1;start()},4e3);D.readyState==="complete"?ready():w.addEventListener("load",ready,{once:true})}}catch(e){}`;
 
 // iOS zooms the page in when a field under 16 px gets focus and leaves it zoomed, so the page looks cut off.
 // On iOS only, maximum-scale=1 stops that focus zoom; iOS still lets the visitor pinch-zoom (it ignores the limit

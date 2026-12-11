@@ -17,14 +17,30 @@ export function MotionRoot() {
     document.addEventListener("pointerover", warmCakePage, early);
     document.addEventListener("pointerdown", warmCakePage, early);
     const canIdle = "requestIdleCallback" in window; // not in every Safari
-    const idle = canIdle
-      ? requestIdleCallback(() => warmCakePage(), { timeout: 3000 })
-      : window.setTimeout(() => warmCakePage(), 1500);
+    let idle = 0;
+    const schedule = () => {
+      idle = canIdle
+        ? requestIdleCallback(() => warmCakePage(), { timeout: 3000 })
+        : window.setTimeout(() => warmCakePage(), 1500);
+    };
+    // Not while the header mascot is still to slide in (ANIM-04): its code would load in the middle of it.
+    const html = document.documentElement;
+    const afterMascot = (e: AnimationEvent) => {
+      if (!e.animationName.startsWith("bbl-mascot-in")) return;
+      document.removeEventListener("animationend", afterMascot);
+      schedule();
+    };
+    const sliding =
+      html.classList.contains("mascot-intro") &&
+      !!document.querySelector(".logo-mark")?.getAnimations().length; // none with reduced motion
+    if (sliding) document.addEventListener("animationend", afterMascot);
+    else schedule();
     return () => {
       uninstall();
       document.removeEventListener("click", rememberCardOpen, true);
       document.removeEventListener("pointerover", warmCakePage, early);
       document.removeEventListener("pointerdown", warmCakePage, early);
+      document.removeEventListener("animationend", afterMascot);
       if (canIdle) cancelIdleCallback(idle);
       else clearTimeout(idle);
     };
