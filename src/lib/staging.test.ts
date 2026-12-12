@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStaging, mailOnlyTo, mayWriteTo } from "./staging";
+import { isStaging, mailOnlyTo, mayWriteTo, tickTurn } from "./staging";
 
 const env = (vars: Record<string, string>) =>
   ({ ...vars }) as unknown as NodeJS.ProcessEnv;
@@ -41,5 +41,19 @@ describe("staging (11.1)", () => {
         env({ BBL_MAIL_ONLY_TO: "me@example.com" }),
       ),
     ).toBe(false);
+  });
+
+  it("BBL_TICK_EVERY=15: the tick works on minutes :00, :15, :30, :45 only; unset or 1: every minute", () => {
+    const at = (hhmm: string) => new Date(`2026-12-12T${hhmm}:20Z`);
+    const every15 = env({ BBL_TICK_EVERY: "15" });
+    expect(
+      ["10:00", "10:15", "10:30", "10:45"].map((t) => tickTurn(at(t), every15)),
+    ).toEqual([true, true, true, true]);
+    expect(
+      ["10:01", "10:14", "10:16", "10:59"].map((t) => tickTurn(at(t), every15)),
+    ).toEqual([false, false, false, false]);
+    expect(tickTurn(at("10:07"), env({}))).toBe(true);
+    expect(tickTurn(at("10:07"), env({ BBL_TICK_EVERY: "1" }))).toBe(true);
+    expect(tickTurn(at("10:07"), env({ BBL_TICK_EVERY: "x" }))).toBe(true);
   });
 });

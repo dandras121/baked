@@ -31,3 +31,17 @@ export function mayWriteTo(
   }
   return !isStaging(env);
 }
+
+/**
+ * Whether this minute's tick does its work (11.1, Bohoka 2B: staging on Neon Free). With BBL_TICK_EVERY=N only every
+ * Nth minute touches the database, so a free database can still rest between calls (it sleeps after 5 idle minutes;
+ * awake all month it would run out of its 100 compute hours in about 17 days). Unset: every minute.
+ */
+export function tickTurn(
+  now = new Date(),
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const every = Number(env.BBL_TICK_EVERY);
+  if (!Number.isInteger(every) || every <= 1) return true;
+  return Math.floor(now.getTime() / 60_000) % every === 0;
+}

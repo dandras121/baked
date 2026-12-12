@@ -58,17 +58,19 @@ What `BBL_STAGING=1` changes (`src/lib/staging.ts`):
 
 Setting it up (done by the account owner; secrets never go into git, chat or reports):
 
-1. **Neon** (Linda's account, Launch plan for a 7-day restore window; Free keeps only 6 hours): a new project
-   `baked-staging` in **AWS London (eu-west-2)**. Set the history (restore) window to 7 days. Copy the pooled
-   connection string.
-2. **Vercel** (Linda's team, Pro plan): Add New → Project → import `dandras121/baked`, name `baked-staging`.
+1. **Neon** (Linda's account, Free plan: Bohoka 2026-12-12, 2B): a new project `baked-staging` in
+   **AWS London (eu-west-2)**. Free means a 6-hour restore window, 1 GB and 100 compute hours a month; the database
+   sleeps after 5 idle minutes, so staging sets `BBL_TICK_EVERY=15` (awake all month it would stop after about 17
+   days). Copy the pooled connection string.
+2. **Vercel** (Linda's team `baked-by-linda`, moved from Hobby to Pro: Bohoka 2026-12-12, 1A; the existing project
+   stays for the previews and becomes the live site at launch): Add New → Project → import `dandras121/baked`, name `baked-staging`.
    Settings → Git → Production Branch: the branch Bohoka names (now `phase-11-launch`; `main` after launch).
 3. **Environment variables** (Production, this project only):
    `DATABASE_URL` (the Neon string), `BBL_STAGING=1`, `SITE_URL=https://staging.<domain>`, `CRON_SECRET` and
    `RATE_LIMIT_SALT` (two long random strings), `ADMIN_OWNER_EMAIL`, `ADMIN_OWNER_NAME`, the Stripe **test** keys
    and a webhook secret for a test-mode endpoint `https://staging.<domain>/api/stripe/webhook`
    (`payment_intent.succeeded`, `payment_intent.payment_failed`), `BBL_MAIL_ONLY_TO` (Bohoka's and Linda's
-   addresses). Storage → connect a new Blob store. Postmark (`POSTMARK_SERVER_TOKEN`, `BBL_MAIL_LIVE=1`) is optional
+   addresses), `BBL_TICK_EVERY=15`. Storage → connect a new Blob store. Postmark (`POSTMARK_SERVER_TOKEN`, `BBL_MAIL_LIVE=1`) is optional
    here; without it every e-mail stays in `/dev/mail`.
 4. **Domain**: Settings → Domains → `staging.<domain>` (a CNAME record at the domain's DNS). Without the domain yet,
    the project's own `*.vercel.app` address works the same.
@@ -78,7 +80,7 @@ Setting it up (done by the account owner; secrets never go into git, chat or rep
    is not in the file before then. Check Settings → Cron Jobs, and `/dev/jobs` when signed in.
 6. **Alerts to Bohoka**: invite him to the Vercel team and the Neon organization. Vercel: Notifications → e-mail on
    failed deployments; Observability → Alerts → error anomaly with e-mail (the tick answers 500 when a job fails).
-   Neon: spending notifications.
+   (Neon Free sends no alerts; a stopped database shows as failing ticks in Vercel.)
 7. **Check**: `https://staging.<domain>/robots.txt` says `Disallow: /`; sign in to `/admin`; `/dev/jobs` shows the
    jobs running. Locally the same checks run against a staging build:
    `VERCEL_ENV=production BBL_STAGING=1 pnpm build && VERCEL_ENV=production BBL_STAGING=1 pnpm start -p 3123`, then

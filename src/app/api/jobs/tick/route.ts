@@ -5,6 +5,7 @@ import { runDueJobs, runRepeatingJobs } from "@/db/jobs-repo";
 import { processMail } from "@/db/mail-repo";
 import { mailTransport } from "@/lib/mail/transport";
 import { gateway } from "@/lib/payments";
+import { tickTurn } from "@/lib/staging";
 
 /**
  * GET /api/jobs/tick (§12, Bohoka 2026-12-08 „A”): the one address a scheduler calls, every minute. Each call runs
@@ -17,6 +18,8 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`)
     return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   if (!databaseUrl()) return NextResponse.json({ skipped: "no database" });
+  // Staging on a free database: only every BBL_TICK_EVERY-th minute (src/lib/staging.ts).
+  if (!tickTurn()) return NextResponse.json({ skipped: "not this minute" });
   const { db, close } = connect();
   try {
     const jobs = await runDueJobs(db);
