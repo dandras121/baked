@@ -32,8 +32,10 @@
   transition: opacity 160ms linear 40ms;
 }
 
+/* No stroke on the calm (violet) box: the wash alone (Bohoka 2026-12-13); the border stays transparent so the
+   box keeps its size. */
 .calm {
-  border-color: var(--colour-calm-border);
+  border-color: transparent;
   background: var(--colour-calm-wash);
 }
 
