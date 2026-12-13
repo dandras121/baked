@@ -4,6 +4,11 @@
   flex-direction: column;
 }
 
+/* While a new page rises in (page-entrance.ts), the content pushed below the screen adds no scroll length. */
+.page[data-entering] {
+  overflow: clip;
+}
+
 .shell {
   container-type: inline-size;
   flex: 1;

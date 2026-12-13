@@ -95,6 +95,11 @@ export const GROUPS: CheckGroup[] = [
         source: "A§9",
       },
       {
+        id: "m-entrance",
+        text: "Új oldal nyitásakor (nem a telefonos/tabletes menüből) a tartalom alulról jön be, a fejlécnél kettőt-hármat egyre kisebbet pattan, és 1 mp alatt beáll; a fejléc nem mozdul. Vissza/Előre gombra, a rendelés lépései között, tortakártyáról és csökkentett mozgásnál nem fut.",
+        source: "Bohoka 2026-12-13",
+      },
+      {
         id: "m-newtab",
         text: "Ctrl/Cmd-kattintás vagy középső gombos kattintás egy menüponton rendesen új lapot nyit (számítógépen, keskeny ablakban).",
         source: "A§9",

@@ -2,6 +2,7 @@
 
 import { Ombre } from "@/components/ui/ombre";
 import { usePathname, useRouter } from "next/navigation";
+import { skipNextEntrance } from "@/motion/page-entrance";
 import {
   useCallback,
   useEffect,
@@ -215,7 +216,10 @@ export function MobileMenu({
       startTransition(() => {
         if (same && !window.location.search && !window.location.hash)
           router.refresh();
-        else router.replace(href);
+        else {
+          if (!same) skipNextEntrance(); // ANIM-03 reveals the new page itself
+          router.replace(href);
+        }
       });
     };
     setReveal({ navStarted: false, holdDone: false });

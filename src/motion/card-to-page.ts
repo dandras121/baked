@@ -88,6 +88,16 @@ export function rememberCardOpen(e: MouseEvent) {
  * On the cake page's first layout: plays the way out of the card onto `target` (the main picture) when the visitor
  * came from a card just now. Returns a cleanup for leaving the page mid-way.
  */
+/** Whether the page at `path` is about to open out of a card (so nothing else opens it). */
+export function cardOpens(path: string) {
+  return (
+    !!memory &&
+    memory.path === path &&
+    performance.now() - memory.at <= STALE_MS &&
+    !isMotionReduced()
+  );
+}
+
 export function playCardToPage(target: HTMLElement | null): () => void {
   const m = memory;
   if (

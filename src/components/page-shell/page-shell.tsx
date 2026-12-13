@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageEntrance } from "./page-entrance";
 import styles from "./page-shell.module.css";
 
 type PageShellProps = {
@@ -30,6 +31,7 @@ export function PageShell({ header, footer, children }: PageShellProps) {
         </main>
         <footer className={styles.footer}>{footer}</footer>
       </div>
+      <PageEntrance />
     </div>
   );
 }
