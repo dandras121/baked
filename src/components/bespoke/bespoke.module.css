@@ -31,8 +31,11 @@
   display: grid;
   gap: 24px;
   padding: 26px 22px 24px;
-  border-radius: var(--radius-frame);
-  background: var(--colour-selected-wash);
+  border-radius: var(--radius-float);
+  background: var(--colour-white);
+  box-shadow: var(
+    --shadow-surface
+  ); /* white with a soft shadow, not a grey box (Bohoka 2026-12-13) */
 }
 
 .panelTitle {

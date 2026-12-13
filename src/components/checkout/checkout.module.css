@@ -735,29 +735,58 @@
   margin-top: 12px;
 }
 
+/* Choice cards (Bohoka 2026-12-13: no dark edge, no grey fill): white with the soft lift; the chosen one has a
+   violet ring, a faint lilac wash and a round tick in its corner; keyboard focus shows an ink ring. */
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 14px 16px;
+  padding: 16px 52px 16px 18px;
   border: 1px solid var(--public-edge, var(--colour-line-field));
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-frame);
   background: var(--colour-white);
   box-shadow: var(--public-lift, none);
   cursor: pointer;
 }
 
 .card[data-checked] {
-  border-color: var(--colour-ink);
-  background: var(--colour-selected-wash);
+  border-color: transparent;
+  background: var(--colour-calm-wash);
   box-shadow:
-    inset 0 0 0 0.5px var(--colour-ink),
+    inset 0 0 0 2px var(--colour-accent),
     var(--public-lift, 0 0 transparent);
 }
 
-/* Keyboard focus: the card's own edge darkens (no extra ring). */
+.card[data-checked]::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--colour-accent);
+}
+
+.card[data-checked]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 21px;
+  right: 24px;
+  width: 6px;
+  height: 10px;
+  border: solid var(--colour-white);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
 .card:has(:focus-visible) {
-  border-color: var(--colour-ink);
+  border-color: transparent;
+  box-shadow:
+    inset 0 0 0 2px var(--colour-ink),
+    var(--public-lift, 0 0 transparent);
 }
 
 .cardTitle {
@@ -1193,8 +1222,9 @@
 
 .beforeYouPay {
   padding: 4px 20px 20px;
-  border-radius: var(--radius-field);
-  background: var(--colour-selected-wash);
+  border-radius: var(--radius-frame);
+  background: var(--colour-white);
+  box-shadow: var(--shadow-surface);
 }
 
 .beforeYouPay .reviewSubheading {

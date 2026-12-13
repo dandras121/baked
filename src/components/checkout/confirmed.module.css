@@ -89,8 +89,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 20px 18px;
-  border-radius: 10px;
-  background: var(--colour-selected-wash);
+  border-radius: var(--radius-frame);
+  background: var(--colour-white);
+  box-shadow: var(--shadow-surface);
 }
 
 .cardLabel {
