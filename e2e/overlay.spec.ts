@@ -138,7 +138,9 @@ test.describe("with touch (phone)", () => {
     await settled(page);
   };
 
-  test("opens as a full-width bottom sheet", async ({ page }) => {
+  test("opens as a bottom sheet floating 12 px off the screen's edges (Bohoka 2026-12-13)", async ({
+    page,
+  }) => {
     await openByTouch(page);
     expect(await kindOf(page)).toBe("sheet");
     const panel = (await dialog(page)
@@ -146,8 +148,9 @@ test.describe("with touch (phone)", () => {
       .locator("..")
       .boundingBox())!;
     const viewport = page.viewportSize()!;
-    expect(panel.width).toBe(viewport.width);
-    expect(Math.round(panel.y + panel.height)).toBe(viewport.height);
+    expect(panel.width).toBe(viewport.width - 24);
+    expect(Math.round(panel.x)).toBe(12);
+    expect(Math.round(panel.y + panel.height)).toBe(viewport.height - 12);
   });
 
   test("ANIM-13: the way in starts on the sheet layout, at the bottom, from the first frame (no jump at the end)", async ({
@@ -177,7 +180,7 @@ test.describe("with touch (phone)", () => {
       () => (window as unknown as { seen: unknown[] }).seen,
     );
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen[0]).toEqual({ kind: "sheet", gap: 0 });
+    expect(seen[0]).toEqual({ kind: "sheet", gap: 12 });
   });
 
   test("ANIM-13: every frame of the way in rises from below the screen to the bottom edge; never higher, no jump at the end", async ({
@@ -266,7 +269,7 @@ test.describe("with touch (phone)", () => {
     ).toBe("clip");
     expect(frames.every((f) => f.scroll === 0)).toBe(true);
     const rest = frames[frames.length - 1];
-    expect(Math.round(rest.bottom)).toBe(height);
+    expect(Math.round(rest.bottom)).toBe(height - 12); // it floats 12 px above the edge
     expect(frames.length).toBeGreaterThan(10);
     // Starts below the screen.
     expect(frames[0].top).toBeGreaterThanOrEqual(height - 1);

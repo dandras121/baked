@@ -29,7 +29,15 @@ const FLICK_PX_PER_MS = 0.5; // a fast flick closes too (Proposal)
  * The jump on iPhones (Bohoka's videos, 2026-12-10/11) came from the modal scrolling itself to the focused button
  * while the panel waited below the screen; the modal now clips instead (overlay.module.css) and never scrolls.
  */
-const below = (panel: HTMLElement) => `translateY(${panel.offsetHeight}px)`;
+/** How far the floating shadow reaches above the panel's top edge (--shadow-float), so it is below the screen too. */
+const SHADOW_PX = 32;
+const below = (panel: HTMLElement) => {
+  // The sheet floats a little above the screen's bottom edge (Bohoka 2026-12-13): the drop covers that gap and the
+  // shadow too, so nothing of it shows while it waits below.
+  const box = panel.offsetParent as HTMLElement | null;
+  const gap = box ? box.clientHeight - panel.offsetTop - panel.offsetHeight : 0;
+  return `translateY(${panel.offsetHeight + Math.max(0, gap) + SHADOW_PX}px)`;
+};
 /**
  * The sheet's slide starts only once the open modal has been drawn twice. Its first frame (the blurred veil over
  * the whole screen) can take long to draw; a slide started with it ran on unseen and the sheet appeared in place.

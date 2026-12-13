@@ -229,7 +229,8 @@ test("§3.3 page padding: while the bar shows the end of the page stays reachabl
   const padding = await page.evaluate(() =>
     parseFloat(getComputedStyle(document.body).paddingBottom),
   );
-  const gap = page.viewportSize()!.width >= 768 ? 24 : 0;
+  // The card floats 24 px (tablet, desktop) or 12 px (phone) above the bottom edge (Bohoka 2026-12-13).
+  const gap = page.viewportSize()!.width >= 768 ? 24 : 12;
   expect(padding).toBeCloseTo(card.height + gap, 0);
   await press(page, "Essential only", isTouch(testInfo.project.name));
   await expect(bar(page)).toHaveCount(0);

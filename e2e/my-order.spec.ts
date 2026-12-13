@@ -139,7 +139,7 @@ test("each new cake replays the violet pop", async ({ page }) => {
   await expect(myOrder(page)).not.toHaveAttribute("data-first", "");
 });
 
-test("touch screens: the order opens as a sheet across the whole width (iPad too)", async ({
+test("touch screens: the order opens as a sheet across the width, floating 12 px off the edges (iPad too)", async ({
   browser,
 }) => {
   const ctx = await browser.newContext({
@@ -154,7 +154,7 @@ test("touch screens: the order opens as a sheet across the whole width (iPad too
   const sheet = page.getByRole("dialog", { name: "Your order" });
   await expect(sheet).toHaveAttribute("data-kind", "sheet");
   const panel = await sheet.locator("> div").nth(1).boundingBox();
-  expect(Math.round(panel!.width)).toBe(1024);
+  expect(Math.round(panel!.width)).toBe(1024 - 24); // floating sheet (Bohoka 2026-12-13)
   await ctx.close();
 });
 

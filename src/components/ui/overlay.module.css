@@ -32,13 +32,13 @@
   backdrop-filter: blur(12px);
 }
 
-/* The panel: white, no edge, a soft shadow (Bohoka 2026-11-01). */
+/* The panel: white, no edge, a soft deep shadow, large corners (Bohoka 2026-11-01; floating style 2026-12-13). */
 .panel {
   position: absolute;
   display: grid;
   gap: var(--space-8);
   background: var(--colour-white);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-float);
   border: 0;
   /* Never a sideways scrollbar for a control growing on hover (ANIM-07). */
   overflow-x: hidden;
@@ -51,21 +51,21 @@
   left: 50%;
   width: min(calc(508px * var(--type-scale)), calc(100% - 2 * var(--space-24)));
   max-height: calc(100% - 2 * var(--space-24));
-  padding: calc(15px * var(--type-scale)) calc(19px * var(--type-scale))
-    calc(19px * var(--type-scale));
-  border-radius: var(--radius-field);
+  padding: calc(23px * var(--type-scale)) calc(27px * var(--type-scale))
+    calc(25px * var(--type-scale));
+  border-radius: var(--radius-float);
   translate: -50% -50%;
 }
 
-/* Sheet: full width at the bottom (§0.6), the drawn 10 px radius on top, safe area below. */
+/* Sheet: a floating card at the bottom, a little off the screen's edges, rounded all round (Bohoka 2026-12-13;
+   drawn full width, §0.6), above the safe area. */
 .sheet .panel {
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: var(--space-float);
+  right: var(--space-float);
+  bottom: calc(var(--space-float) + env(safe-area-inset-bottom));
   max-height: 90%;
-  padding: var(--space-24) var(--space-16)
-    calc(var(--space-16) + env(safe-area-inset-bottom));
-  border-radius: var(--radius-field) var(--radius-field) 0 0;
+  padding: var(--space-24) var(--space-18) var(--space-16);
+  border-radius: var(--radius-float);
   touch-action: pan-x;
 }
 

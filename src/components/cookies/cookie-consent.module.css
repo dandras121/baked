@@ -1,4 +1,4 @@
-/* Cookie bar (1003:9112, phone sheet 1004:9096) and settings panel (1003:9135, phone 1004:9117).
+/* Cookie bar (1003:9112, phone sheet 1004:9096; restyled Bohoka 2026-12-13) and settings panel (1003:9135, phone 1004:9117).
    Desktop sizes; the tablet is × 0.8 through --type-scale (RESPONSIVE §3.2); the phone has its own sizes. */
 
 /* ---------- The bar: not modal, the page stays usable behind it (§3.3). ---------- */
@@ -11,21 +11,28 @@
   pointer-events: none;
 }
 
+/* Desktop and tablet: one low bar — the words on the left, the three choices in a row on the right; Settings
+   reads as a link (Bohoka 2026-12-13, variant B). White, no edge, the floating shadow and corners. */
 .card {
   position: relative;
-  width: min(640px, calc(100% - 2 * var(--space-24)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: calc(32px * var(--type-scale));
+  align-items: center;
+  width: min(1040px, calc(100% - 2 * var(--space-24)));
   margin-inline: auto;
-  padding: calc(17px * var(--type-scale)) calc(23px * var(--type-scale))
-    calc(23px * var(--type-scale));
-  border: 1px solid var(--public-edge, var(--colour-line-cookie));
-  border-radius: 14px;
-  background: var(--colour-card-translucent);
-  box-shadow: var(--shadow-card);
+  padding: calc(20px * var(--type-scale)) calc(24px * var(--type-scale))
+    calc(20px * var(--type-scale)) calc(28px * var(--type-scale));
+  border-radius: var(--radius-float);
+  background: var(--colour-white);
+  box-shadow: var(--shadow-float);
   pointer-events: auto;
 }
 
-.hint,
-.grabber,
+.card > :not(.barButtons) {
+  grid-column: 1;
+}
+
 .phoneOnly {
   display: none;
 }
@@ -38,27 +45,32 @@
 }
 
 .text {
-  margin: calc(1px * var(--type-scale)) 0 0;
+  margin: calc(2px * var(--type-scale)) 0 0;
   font: var(--type-caption);
   color: var(--colour-body);
 }
 
 .policy.policy {
-  margin-top: calc(10px * var(--type-scale));
+  justify-self: start;
+  margin-top: calc(8px * var(--type-scale));
   color: var(--colour-accent);
   font: var(--type-meta);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
 
+/* Accept all and Essential only: the same size (§3.3), the width of the longer one; then Settings. */
 .barButtons {
-  display: flex;
-  gap: calc(16px * var(--type-scale));
-  margin-top: calc(16px * var(--type-scale));
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: calc(14px * var(--type-scale));
 }
 
 .barButtons > * {
-  flex: 1;
+  padding-inline: calc(22px * var(--type-scale));
 }
 
 /* Buttons here: Quicksand Medium 15 (1003:9117), 50 high (Button md). */
@@ -67,39 +79,27 @@
   letter-spacing: var(--type-button-ls);
 }
 
-/* Phone: the bottom sheet, full width; the dimming behind it is visual only (§3.3). */
+/* Settings: a quiet choice that reads as a link, still a 50 px high button to press. */
+.settings.settings {
+  background: transparent;
+  box-shadow: none;
+  color: var(--colour-display);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* Phone: a floating card a little off the screen's edges, the page fully visible behind it; the choices one
+   under the other (Bohoka 2026-12-13, variant A). */
 @media (max-width: 767.98px) {
   .bar {
-    bottom: 0;
-  }
-
-  .hint {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: var(--colour-scrim-hint);
+    bottom: calc(var(--space-float) + env(safe-area-inset-bottom));
   }
 
   .card {
-    width: 100%;
-    padding: 25px 19px calc(23px + env(safe-area-inset-bottom));
-    border-width: 1px 0 0;
-    border-color: var(--public-edge, var(--colour-line-icon-button));
-    border-radius: 18px 18px 0 0;
-    background: var(--colour-white);
-    box-shadow: var(--public-lift, none);
-  }
-
-  .grabber {
     display: block;
-    position: absolute;
-    top: 11px;
-    left: 50%;
-    width: 44px;
-    height: 4px;
-    margin-left: -22px;
-    border-radius: 2px;
-    background: var(--colour-grabber);
+    width: calc(100% - 2 * var(--space-float));
+    padding: 22px 20px 14px;
   }
 
   .title {
@@ -121,14 +121,21 @@
   }
 
   .policy.policy {
+    display: inline-block;
     margin-top: 8px;
     font: var(--type-caption);
   }
 
   .barButtons {
+    display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 17px;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .barButtons > * {
+    padding-inline: 0;
   }
 
   .button.button {
@@ -181,8 +188,8 @@
   padding: calc(11px * var(--type-scale)) calc(19px * var(--type-scale))
     calc(13px * var(--type-scale)) calc(17px * var(--type-scale));
   border: 1px solid var(--public-edge, var(--colour-line-category));
-  border-radius: var(--radius-field);
-  box-shadow: var(--public-lift, none);
+  border-radius: var(--radius-frame);
+  background: var(--colour-paper);
 }
 
 .rowName {
@@ -303,16 +310,14 @@
   }
 }
 
-/* As a dialog: 460 wide (× 0.8 on the tablet), the drawn paddings and 14 px corners. As a sheet the
-   Overlay's full-width sheet stays. */
+/* As a dialog: 460 wide (× 0.8 on the tablet), the drawn paddings; the corners and the floating sheet come from
+   the Overlay (Bohoka 2026-12-13). */
 :global([data-kind="dialog"]) .panel.panel {
   width: min(calc(460px * var(--type-scale)), calc(100% - 2 * var(--space-24)));
   padding: calc(23px * var(--type-scale)) calc(27px * var(--type-scale))
     calc(27px * var(--type-scale));
-  border-radius: 14px;
 }
 
 :global([data-kind="sheet"]) .panel.panel {
-  padding: 25px 19px calc(19px + env(safe-area-inset-bottom));
-  border-radius: 18px 18px 0 0;
+  padding: 25px 19px 19px;
 }

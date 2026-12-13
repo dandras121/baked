@@ -71,7 +71,7 @@ export function CookieConsent() {
     }
     const card = el.querySelector<HTMLElement>("[data-cookie-card]") ?? el;
     const measure = () => {
-      const gap = window.innerWidth >= 768 ? 24 : 0;
+      const gap = window.innerWidth >= 768 ? 24 : 12; // the card floats above the bottom edge
       root.style.setProperty("--cookie-space", `${card.offsetHeight + gap}px`);
     };
     measure();
@@ -143,9 +143,7 @@ export function CookieConsent() {
           aria-label="Cookies"
           data-testid="cookie-bar"
         >
-          <span className={styles.hint} aria-hidden />
           <div className={styles.card} data-cookie-card>
-            <span className={styles.grabber} aria-hidden />
             <h2 className={styles.title}>Cookies</h2>
             <p className={`${styles.text} ${styles.wideOnly}`}>
               A couple are essential to make the checkout work. One more — only
@@ -168,7 +166,7 @@ export function CookieConsent() {
               </Button>
               <Button
                 variant="secondary"
-                className={styles.button}
+                className={`${styles.button} ${styles.settings}`}
                 onClick={() => openPanel("bar")}
               >
                 Settings
