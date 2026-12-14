@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { EnquiryState } from "@/app/(site)/bespoke/actions";
 import type { BlobMode } from "@/lib/storage";
 import contact from "@/components/contact/contact.module.css";
@@ -27,7 +28,8 @@ export function BespokePage({
 }: {
   settings: Settings | null;
   today: string;
-  inspired: { id: number; caption: string; src: string | null } | null;
+  /** The “Inspired by” card, when the page came from the gallery (streams in on its own). */
+  inspired?: ReactNode;
   direct: BlobMode;
   action: (s: EnquiryState, f: FormData) => Promise<EnquiryState>;
 }) {

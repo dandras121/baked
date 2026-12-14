@@ -1,7 +1,11 @@
 // The page entrance (Bohoka 2026-12-13, DEVIATIONS): when a new page opens, it rises in from the bottom of the
 // screen, bounces off the header two or three times, each bounce smaller, and settles, filling the page.
-// transform only (ANIMATIONS §1.3), 820 ms (under 1 s, §1.1), reduced motion: the page simply appears (§1.4).
+// transform only (ANIMATIONS §1.3), 800 ms (under 1 s, §1.1), reduced motion: the page simply appears (§1.4).
 // The header stays put (it lives in the layout, path A); only the content under it moves.
+// Fluid (Bohoka 2026-12-14: „ne legyen szünet a gombnyomás és az animáció között … ne legyen töltés közte”):
+// where the browser has view transitions, the old page stays on screen, exactly as it was, and the new one slides
+// up over it (entrance-frame.tsx, page-entrance.css); the rise starts moving on the first frame. Elsewhere the
+// content itself rises (playEntrance below) over the page's own background.
 //
 // It does not run where a motion of its own already opens the page:
 // - the phone / tablet menu (ANIM-03), which reveals the new page under its circles;
@@ -9,20 +13,21 @@
 // - one checkout step to the next (ANIM-18);
 // - a cake card opening its cake page (card-to-page.ts);
 // - the first load of a visit, a reload, or the same page with another query or #hash.
+import { cardOpens } from "./card-to-page";
 import { isMotionReduced } from "./reduced-motion";
 
-export const ENTRANCE_MS = 820;
+export const ENTRANCE_MS = 800;
 
 /** The rise ends here (ms); then the bounces: [peak, back at the header] for each, smaller each time. */
-const RISE_MS = 360;
+const RISE_MS = 340;
 const BOUNCES: readonly (readonly [number, number, number])[] = [
   // [height as a share of the first bounce, ms to the peak, ms back to the header]
   [1, 120, 120],
   [0.36, 70, 70],
   [0.12, 40, 40],
 ];
-/** Gravity-like: speeds up into the header, slows to each peak. */
-const INTO = "cubic-bezier(0.5, 0, 0.75, 0.3)";
+/** Moving from the first frame, a little faster into the header; slows to each peak (page-entrance.css too). */
+const INTO = "cubic-bezier(0.3, 0.15, 0.7, 0.55)";
 const UP = "cubic-bezier(0.33, 1, 0.68, 1)";
 const DOWN = "cubic-bezier(0.32, 0, 0.67, 0)";
 
@@ -94,6 +99,44 @@ export function skipNextEntrance() {
 /** Back or forward was pressed. */
 export function notePopState() {
   popAt = performance.now();
+}
+
+/**
+ * The address being rendered: noted by PageEntrance, which renders before the page's entrance frame (PageShell), so
+ * the frame knows where it is without reading the address itself (a hook there would block the 404's prerender).
+ */
+let renderingPath: string | null = null;
+export function noteRenderingPath(path: string) {
+  renderingPath = path;
+}
+export function readRenderingPath() {
+  return renderingPath;
+}
+
+/** The page shown before this change (set once a page change has committed). */
+let shownPath: string | null = null;
+export function notePath(path: string) {
+  shownPath = path;
+}
+
+/**
+ * Whether the page change to `to`, being rendered now, opens with the entrance. Reads the notes without forgetting
+ * them, so it may run during render (React renders a page reached by Back inside the popstate event itself).
+ */
+export function wouldEnter(to: string) {
+  if (typeof window === "undefined") return false;
+  return entranceRuns({
+    from: shownPath,
+    to,
+    reduced: isMotionReduced(),
+    handled: fresh(skipAt) || cardOpens(to),
+    history: fresh(popAt) || window.event?.type === "popstate",
+  });
+}
+
+/** Whether the browser keeps the old page on screen under the new one (view transitions). */
+export function hasViewTransitions() {
+  return typeof document !== "undefined" && "startViewTransition" in document;
 }
 
 /** Read and forget the notes (once per page change). */

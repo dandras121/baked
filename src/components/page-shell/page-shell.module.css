@@ -31,6 +31,15 @@
 
 .main {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* One page's content (entrance-frame.tsx): fills the main area and carries the page's background, so in the page
+   entrance the old page never shows through the new one. */
+.pageBody {
+  flex: 1;
+  background: var(--colour-paper);
 }
 
 .pageWidth {

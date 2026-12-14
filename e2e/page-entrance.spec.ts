@@ -1,25 +1,89 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The page entrance (Bohoka 2026-12-13, DEVIATIONS): a new page rises in from the bottom and bounces off the header
-// two or three times, each smaller, in under 1 s. Not after the menu (ANIM-03), Back / Forward, between checkout
+// The page entrance (Bohoka 2026-12-13 / 12-14, DEVIATIONS): a new page rises in from the bottom over the old one,
+// which stays on screen until it is covered, and bounces off the header two or three times, each smaller, in under
+// 1 s; it starts at once. With view transitions (Chromium here) the browser moves a picture of the new page; without
+// them (`noViewTransitions`) the content itself rises. Not after the menu (ANIM-03), Back / Forward, between checkout
 // steps (ANIM-18), or with reduced motion.
 
-/** Counts the entrances: every animation started on the content under the header. */
-async function watch(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __entrances: number };
+type Sample = {
+  at: number[];
+  rootOpacity: string;
+  startedAfter: number;
+  total: number;
+};
+type W = {
+  __entrances: number;
+  __down: number;
+  __sample?: Sample;
+};
+
+/** Counts the entrances (view transitions started, or the fallback's animation) and samples the first one. */
+async function watch(page: Page, noViewTransitions = false) {
+  await page.addInitScript((off) => {
+    const w = window as unknown as W;
     w.__entrances = 0;
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      if ((this as Element).matches?.("[data-page-content]")) w.__entrances++;
-      return animate.apply(this, args);
-    };
-  });
+    w.__down = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => (w.__down = performance.now()),
+      true,
+    );
+    if (off) {
+      delete (Document.prototype as Partial<Document>).startViewTransition;
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        if ((this as Element).matches?.("[data-page-content]")) w.__entrances++;
+        return animate.apply(this, args);
+      };
+      return;
+    }
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((arg: StartViewTransitionOptions) => {
+      const startedAfter = performance.now() - w.__down;
+      const vt = start(arg);
+      vt.ready.then(() => {
+        const html = document.documentElement;
+        // React starts one for every page change; only those with the entrance count.
+        if (html.dataset.entering === undefined) return;
+        w.__entrances++;
+        const runs = document
+          .getAnimations()
+          .filter(
+            (a) =>
+              (a as CSSAnimation).animationName === "bbl-page-entrance" &&
+              String((a.effect as KeyframeEffect).pseudoElement).includes(
+                "::view-transition-new(_",
+              ),
+          );
+        const a = runs[0];
+        if (!a || w.__sample) return;
+        const pe = (a.effect as KeyframeEffect).pseudoElement!;
+        a.pause();
+        const at = [0, 340, 460, 580, 650, 720, 760].map((ms) => {
+          a.currentTime = ms;
+          return parseFloat(
+            getComputedStyle(html, pe).translate.split(" ")[1] ?? "0",
+          );
+        });
+        w.__sample = {
+          at,
+          rootOpacity: getComputedStyle(html, "::view-transition-group(root)")
+            .opacity,
+          startedAfter,
+          total: a.effect!.getComputedTiming().endTime as number,
+        };
+        a.play();
+      });
+      return vt;
+    }) as typeof document.startViewTransition;
+  }, noViewTransitions);
 }
-const entrances = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as { __entrances: number }).__entrances,
-  );
+const read = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as W;
+    return { entrances: w.__entrances, sample: w.__sample };
+  });
 /** The content's offset from its place, in px (0 when settled). */
 const offset = (page: Page) =>
   page.evaluate(() => {
@@ -39,54 +103,51 @@ async function openAnotherPage(page: Page, isDesktop: boolean) {
   else await page.locator('footer a[href="/allergens"]').first().click();
   await expect(page).toHaveURL(isDesktop ? /\/about$/ : /\/allergens$/);
 }
+const settledPage = (page: Page) =>
+  page.waitForFunction(() => !document.documentElement.dataset.entering, {
+    timeout: 2000,
+  });
 
-test("a new page rises in from the bottom, bounces off the header and settles in under 1 s", async ({
+test("a new page rises over the old one at once, bounces off the header and settles in under 1 s", async ({
   page,
 }, testInfo) => {
   await watch(page);
   await page.goto("/cakes");
-  expect(await entrances(page)).toBe(0); // not on the first load
+  await page.waitForLoadState("networkidle"); // the links are prefetched, as for a visitor who reads for a moment
+  expect((await read(page)).entrances).toBe(0); // not on the first load
   await openAnotherPage(page, testInfo.project.name === "desktop");
-  expect(await entrances(page)).toBe(1);
-  const run = await page.evaluate(() => {
-    const a = document.querySelector("[data-page-content]")!.getAnimations()[0];
-    a.pause();
-    const at = (ms: number) => {
-      a.currentTime = ms;
-      return new DOMMatrix(
-        getComputedStyle(document.querySelector("[data-page-content]")!)
-          .transform,
-      ).m42;
-    };
-    const header = document
-      .querySelector("[data-page-content]")!
-      .previousElementSibling!.getBoundingClientRect().bottom;
-    const frames = [0, 360, 480, 600, 670, 740, 780].map(at);
-    const total = a.effect!.getComputedTiming().endTime as number;
-    a.finish();
-    return { frames, total, header, height: innerHeight };
-  });
-  expect(run.total).toBeLessThan(1000);
-  // Starts with the content's top at the bottom of the screen, touches the header at 360 ms, then 3 bounces.
-  expect(
-    Math.abs(run.frames[0] - (run.height - run.header)),
-  ).toBeLessThanOrEqual(1);
-  expect(run.frames[1]).toBeCloseTo(0, 0);
-  expect(run.frames[2]).toBeGreaterThan(run.frames[4]);
-  expect(run.frames[4]).toBeGreaterThan(run.frames[6]);
-  expect(run.frames[6]).toBeGreaterThan(0);
-  expect(run.frames[3]).toBeCloseTo(0, 0);
-  expect(run.frames[5]).toBeCloseTo(0, 0);
+  await expect.poll(async () => (await read(page)).sample).toBeTruthy();
+  const { entrances, sample } = await read(page);
+  expect(entrances).toBe(1);
+  const s = sample!;
+  expect(s.total).toBeLessThan(1000);
+  // It starts within a few frames of the press: no wait, no empty screen.
+  expect(s.startedAfter).toBeLessThan(250);
+  // The old page stays on screen under the new one.
+  expect(s.rootOpacity).toBe("1");
+  // From the bottom of the screen (its top at the screen's bottom edge), to the header at 340 ms, then 3 bounces.
+  const header = await page
+    .locator("[data-site-header]")
+    .evaluate((h) => h.getBoundingClientRect().bottom);
+  const height = page.viewportSize()!.height;
+  expect(Math.abs(s.at[0] - (height - header))).toBeLessThanOrEqual(1);
+  expect(s.at[1]).toBeCloseTo(0, 0);
+  expect(s.at[2]).toBeGreaterThan(s.at[4]);
+  expect(s.at[4]).toBeGreaterThan(s.at[6]);
+  expect(s.at[6]).toBeGreaterThan(0);
+  expect(s.at[3]).toBeCloseTo(0, 0);
+  expect(s.at[5]).toBeCloseTo(0, 0);
+  await settledPage(page);
   expect(await offset(page)).toBe(0);
-  // Nothing is clipped once it has settled.
-  await expect(page.locator("[data-entering]")).toHaveCount(0);
 });
 
-test("the page settles on its own, without layout shift", async ({
+test("without view transitions the content itself rises, and nothing is left clipped", async ({
   page,
 }, testInfo) => {
+  await watch(page, true);
   await page.goto("/cakes");
   await openAnotherPage(page, testInfo.project.name === "desktop");
+  expect((await read(page)).entrances).toBe(1);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await expect.poll(() => offset(page), { timeout: 1500 }).toBe(0);
@@ -99,13 +160,14 @@ test("Back and Forward open the page without the entrance", async ({
   await watch(page);
   await page.goto("/cakes");
   await openAnotherPage(page, testInfo.project.name === "desktop");
-  expect(await entrances(page)).toBe(1);
+  await expect.poll(async () => (await read(page)).entrances).toBe(1);
+  await settledPage(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/cakes$/);
   await page.goForward();
   await expect(page).not.toHaveURL(/\/cakes$/);
   await page.waitForTimeout(300);
-  expect(await entrances(page)).toBe(1);
+  expect((await read(page)).entrances).toBe(1);
 });
 
 test("reduced motion: the new page is simply there", async ({
@@ -115,7 +177,8 @@ test("reduced motion: the new page is simply there", async ({
   await watch(page);
   await page.goto("/cakes");
   await openAnotherPage(page, testInfo.project.name === "desktop");
-  expect(await entrances(page)).toBe(0);
+  await page.waitForTimeout(300);
+  expect((await read(page)).entrances).toBe(0);
   expect(await offset(page)).toBe(0);
 });
 
@@ -131,5 +194,5 @@ test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entran
   await menu.getByRole("link", { name: "Cakes", exact: true }).click();
   await expect(page).toHaveURL(/\/cakes$/);
   await expect(page.locator("#site-menu")).toBeHidden({ timeout: 3000 });
-  expect(await entrances(page)).toBe(0);
+  expect((await read(page)).entrances).toBe(0);
 });

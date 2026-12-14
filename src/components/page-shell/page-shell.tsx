@@ -20,18 +20,23 @@ type PageShellProps = {
 export function PageShell({ header, footer, children }: PageShellProps) {
   return (
     <div className={styles.page}>
+      {/* First: it notes the address the page's entrance frame below reads while rendering. */}
+      <PageEntrance />
       {/* First stop for the keyboard (§10.13): jumps past the header to the page content. */}
       <a href="#main" className={styles.skip} data-skip-link>
         Skip to content
       </a>
-      <header className={styles.header}>{header}</header>
+      <header className={styles.header} data-site-header>
+        {header}
+      </header>
       <div className={`shell ${styles.shell}`} data-page-content>
         <main id="main" tabIndex={-1} className={styles.main}>
           {children}
         </main>
-        <footer className={styles.footer}>{footer}</footer>
+        <footer className={styles.footer} data-site-footer>
+          {footer}
+        </footer>
       </div>
-      <PageEntrance />
     </div>
   );
 }

@@ -2,46 +2,54 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { cardOpens } from "@/motion/card-to-page";
 import {
-  entranceRuns,
+  hasViewTransitions,
+  notePath,
+  noteRenderingPath,
   notePopState,
   playEntrance,
   takeNotes,
+  wouldEnter,
 } from "@/motion/page-entrance";
-import { isMotionReduced } from "@/motion/reduced-motion";
 
 /**
- * The page entrance (page-entrance.ts; Bohoka 2026-12-13): on a page change the content under the header rises in
- * from the bottom and bounces off the header. Runs before the new page's first paint, so it never shows in place
- * first.
+ * The page entrance (page-entrance.ts; Bohoka 2026-12-13 / 12-14): keeps track of the page shown and the notes
+ * (menu, Back), which the entrance frame reads while the new page renders. Where the browser has no view
+ * transitions, it plays the rise itself on the content under the header, before the new page's first paint.
  */
 export function PageEntrance() {
   const pathname = usePathname();
-  const last = useRef<string | null>(null);
+  // Before the page's frame renders (PageShell puts this first): the frame reads it.
+  noteRenderingPath(pathname);
   const stop = useRef<() => void>(() => {});
 
   useEffect(() => {
+    // The old page stays on screen under the rising one: React hides the root's snapshot in a view transition unless
+    // the root is named inline (react-dom: rootViewTransitionNameCanceled).
+    const root = document.documentElement;
+    root.style.viewTransitionName = "root";
     window.addEventListener("popstate", notePopState, true);
-    return () => window.removeEventListener("popstate", notePopState, true);
+    return () => {
+      root.style.viewTransitionName = "";
+      window.removeEventListener("popstate", notePopState, true);
+    };
   }, []);
 
   useLayoutEffect(() => {
-    const from = last.current;
-    last.current = pathname;
-    const notes = takeNotes();
-    if (
-      !entranceRuns({
-        from,
-        to: pathname,
-        reduced: isMotionReduced(),
-        handled: notes.skipped || cardOpens(pathname),
-        // React renders a page reached by Back synchronously inside the popstate event, sometimes before any
-        // listener of ours has run: then the event itself tells.
-        history: notes.history || window.event?.type === "popstate",
-      })
-    )
-      return;
+    const run = wouldEnter(pathname);
+    takeNotes();
+    notePath(pathname);
+    if (!run) return;
+    if (hasViewTransitions()) {
+      // Runs inside the view transition's update, after the old page was captured (page-entrance.css).
+      const root = document.documentElement;
+      root.dataset.entering = "";
+      const off = window.setTimeout(() => delete root.dataset.entering, 1000);
+      return () => {
+        window.clearTimeout(off);
+        delete root.dataset.entering;
+      };
+    }
     const content = document.querySelector<HTMLElement>("[data-page-content]");
     if (!content) return;
     stop.current();

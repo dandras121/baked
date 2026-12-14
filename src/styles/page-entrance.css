@@ -1,0 +1,139 @@
+/* The page entrance with view transitions (src/motion/page-entrance.ts; Bohoka 2026-12-13 / 12-14).
+   A new page's frame (entrance-frame.tsx, class page-entrance) rises from the bottom of the screen over the old
+   page, which stays exactly as it was until it is covered; it reaches the header at 340 ms, bounces off it three
+   times (each smaller) and settles at 800 ms. The header, the "My order" button and the cookie bar stay put above
+   it; the footer rises with the page. React starts the transition only when the entrance runs. */
+
+:root {
+  /* From the content's top at the bottom of the screen to its place under the header. */
+  --entrance-from: calc(100dvh - var(--header-height-compact));
+  /* The first bounce: 7 % of the way in, at most 48 px; then about a third and an eighth of it. */
+  --entrance-bounce: min(48px, calc(var(--entrance-from) * 0.07));
+  --entrance-into: cubic-bezier(0.3, 0.15, 0.7, 0.55);
+  --entrance-up: cubic-bezier(0.33, 1, 0.68, 1);
+  --entrance-down: cubic-bezier(0.32, 0, 0.67, 0);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --entrance-from: calc(100dvh - var(--header-height));
+  }
+}
+
+[data-site-header] {
+  view-transition-name: site-header;
+}
+
+/* Named only in the new state (PageEntrance marks <html> inside the transition's update), so the old footer stays
+   where it was in the old page's picture and the new one rises with the new page. */
+html[data-entering] [data-site-footer] {
+  view-transition-name: site-footer;
+  view-transition-class: page-entrance;
+}
+
+[data-my-order-button] {
+  view-transition-name: my-order;
+}
+
+[data-testid="cookie-bar"] {
+  view-transition-name: cookie-bar;
+}
+
+/* Clicks go straight to the new page while it settles. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* React starts a view transition for every page change (each page has its frame); without the entrance it is an
+   instant swap, as before. */
+::view-transition-old(root) {
+  animation: none;
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* With the entrance the old page stays on screen, unchanged; the new page shows only through its rising frame. */
+html[data-entering]::view-transition-old(root) {
+  display: block;
+}
+
+html[data-entering]::view-transition-new(root) {
+  opacity: 0;
+}
+
+/* The fixed parts: on top, as they are now. */
+::view-transition-group(site-header),
+::view-transition-group(my-order),
+::view-transition-group(cookie-bar) {
+  animation: none;
+  z-index: 3;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(my-order),
+::view-transition-old(cookie-bar),
+::view-transition-old(.page-entrance) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(my-order),
+::view-transition-new(cookie-bar) {
+  animation: none;
+}
+
+/* The new page and the footer under it rise together. */
+::view-transition-group(.page-entrance) {
+  animation: none;
+  z-index: 1;
+}
+
+::view-transition-new(.page-entrance) {
+  animation: bbl-page-entrance 800ms both;
+  mix-blend-mode: normal;
+}
+
+@keyframes bbl-page-entrance {
+  0% {
+    translate: 0 var(--entrance-from);
+    animation-timing-function: var(--entrance-into);
+  }
+  42.5% {
+    translate: 0 0;
+    animation-timing-function: var(--entrance-up);
+  }
+  57.5% {
+    translate: 0 var(--entrance-bounce);
+    animation-timing-function: var(--entrance-down);
+  }
+  72.5% {
+    translate: 0 0;
+    animation-timing-function: var(--entrance-up);
+  }
+  81.25% {
+    translate: 0 calc(var(--entrance-bounce) * 0.36);
+    animation-timing-function: var(--entrance-down);
+  }
+  90% {
+    translate: 0 0;
+    animation-timing-function: var(--entrance-up);
+  }
+  95% {
+    translate: 0 calc(var(--entrance-bounce) * 0.12);
+    animation-timing-function: var(--entrance-down);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

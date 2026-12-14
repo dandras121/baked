@@ -96,7 +96,7 @@ export const GROUPS: CheckGroup[] = [
       },
       {
         id: "m-entrance",
-        text: "Új oldal nyitásakor (nem a telefonos/tabletes menüből) a tartalom alulról jön be, a fejlécnél kettőt-hármat egyre kisebbet pattan, és 1 mp alatt beáll; a fejléc nem mozdul. Vissza/Előre gombra, a rendelés lépései között, tortakártyáról és csökkentett mozgásnál nem fut.",
+        text: "Új oldal nyitásakor (nem a telefonos/tabletes menüből) a tartalom a gombnyomás után azonnal alulról jön be a régi oldal fölé (a régi a helyén marad, nincs üres vagy töltő pillanat), a fejlécnél kettőt-hármat egyre kisebbet pattan, és 1 mp alatt beáll; a fejléc nem mozdul. Vissza/Előre gombra, a rendelés lépései között, tortakártyáról és csökkentett mozgásnál nem fut.",
         source: "Bohoka 2026-12-13",
       },
       {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { cacheLife } from "next/cache";
+import { Suspense } from "react";
 import { pageMeta } from "@/lib/seo";
 import { BespokePage } from "@/components/bespoke/bespoke-page";
+import { InspiredPicture } from "@/components/bespoke/bespoke-form";
 import { connect, databaseUrl } from "@/db/client";
 import { inspiredPhoto } from "@/db/enquiry-repo";
 import { blobMode } from "@/lib/storage";
@@ -16,32 +18,51 @@ export const metadata: Metadata = pageMeta({
     "Tell Linda about the cake you have in mind — most of it is tap-and-go, and she replies within 24 hours.",
 });
 
-// The bespoke enquiry (§7.1): read on every visit, as today's date and the gallery photo it came from change it.
-export const instant = false;
+/** Today in London, kept for a few minutes (the form corrects it in the browser, bespoke-form.tsx). */
+async function londonToday() {
+  "use cache";
+  cacheLife("minutes");
+  return londonDate(new Date());
+}
 
+/** The gallery photo the enquiry came from (`?inspired=<id>`), read per visit. */
+async function Inspired({
+  searchParams,
+}: {
+  searchParams: Promise<{ inspired?: string }>;
+}) {
+  const id = Number((await searchParams).inspired);
+  if (!id || !databaseUrl()) return null;
+  const { db, close } = connect();
+  try {
+    const p = await inspiredPhoto(db, id);
+    return p ? (
+      <InspiredPicture
+        photo={{ id: p.id, caption: p.caption, src: p.imagePath }}
+      />
+    ) : null;
+  } finally {
+    await close();
+  }
+}
+
+// The bespoke enquiry (§7.1). Prerendered, so it opens at once like the other pages (Bohoka 2026-12-14: no wait
+// between the press and the page); only the “Inspired by” card is read per visit.
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ inspired?: string }>;
 }) {
-  await connection();
   const settings = await getSiteSettings();
-  const id = Number((await searchParams).inspired);
-  let inspired = null;
-  if (id && databaseUrl()) {
-    const { db, close } = connect();
-    try {
-      const p = await inspiredPhoto(db, id);
-      if (p) inspired = { id: p.id, caption: p.caption, src: p.imagePath };
-    } finally {
-      await close();
-    }
-  }
   return (
     <BespokePage
       settings={settings}
-      today={londonDate(new Date())}
-      inspired={inspired}
+      today={await londonToday()}
+      inspired={
+        <Suspense fallback={null}>
+          <Inspired searchParams={searchParams} />
+        </Suspense>
+      }
       direct={blobMode()}
       action={sendEnquiry}
     />

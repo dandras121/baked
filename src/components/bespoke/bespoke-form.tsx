@@ -1,7 +1,18 @@
 "use client";
 
 import type { BlobMode } from "@/lib/storage";
-import { useActionState, useRef, useState, startTransition } from "react";
+import { londonDate } from "@/lib/london-time";
+import {
+  createContext,
+  useActionState,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  startTransition,
+  type ReactNode,
+} from "react";
 import type { EnquiryState } from "@/app/(site)/bespoke/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,6 +109,54 @@ const FIELD_OF: Record<MissingKey, string> = {
   email: "email",
 };
 
+/** Tells the form which gallery photo the enquiry came from (null when its card was removed). */
+const Inspired = createContext<(id: number | null) => void>(() => {});
+
+/**
+ * The “Inspired by” card (M 1633:12328), when the form came from the gallery. It is rendered on its own (the page
+ * reads the address in it), so the rest of the page is prerendered and opens at once (Bohoka 2026-12-14).
+ */
+export function InspiredPicture({
+  photo,
+}: {
+  photo: { id: number; caption: string; src: string | null };
+}) {
+  const report = useContext(Inspired);
+  const [keep, setKeep] = useState(true);
+  useEffect(() => {
+    report(keep ? photo.id : null);
+    return () => report(null);
+  }, [keep, photo.id, report]);
+  if (!keep) return null;
+  return (
+    <>
+      <div className={styles.inspired}>
+        {photo.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo.src} alt="" className={styles.thumb} />
+        ) : (
+          <span className={styles.thumb} aria-hidden />
+        )}
+        <div className={styles.inspiredText}>
+          <span className={styles.inspiredLabel}>Inspired by</span>
+          <span>{photo.caption}</span>
+        </div>
+        <button
+          type="button"
+          className={styles.remove}
+          data-pressable
+          onClick={() => setKeep(false)}
+        >
+          Remove ×
+        </button>
+      </div>
+      <p className={styles.note}>
+        You came from my gallery — I will see this picture with your enquiry.
+      </p>
+    </>
+  );
+}
+
 /**
  * The bespoke enquiry form (§7.1; desktop 660:4068, tablet 1559:11694, phone 847:8028). Mostly tap-and-go pills; the
  * date warnings are calm and never block; with answers missing a summary sits beside the button (K 975:9128).
@@ -108,7 +167,7 @@ export function BespokeForm({
   minimumPence,
   leadWeeks,
   deliveryArea,
-  today,
+  today: prerenderedToday,
   inspired,
   direct,
   action,
@@ -117,14 +176,27 @@ export function BespokeForm({
   leadWeeks: number;
   deliveryArea: string;
   today: string;
-  inspired: { id: number; caption: string; src: string | null } | null;
+  /** The “Inspired by” card (InspiredPicture), when the form came from the gallery; it streams in on its own. */
+  inspired?: ReactNode;
   direct: BlobMode;
   action: (s: EnquiryState, f: FormData) => Promise<EnquiryState>;
 }) {
+  // The page is prerendered (it opens at once, Bohoka 2026-12-14), so its date can be a little old: the browser's
+  // London date wins.
+  const [today, setToday] = useState(prerenderedToday);
+  useEffect(() => {
+    const now = londonDate(new Date());
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the date is known only in the browser
+    if (now !== prerenderedToday) setToday(now);
+  }, [prerenderedToday]);
   const [v, setV] = useState<Enquiry>(EMPTY_ENQUIRY);
   const [errors, setErrors] = useState<EnquiryErrors>({});
   const [summary, setSummary] = useState<MissingKey[] | null>(null);
-  const [keepInspired, setKeepInspired] = useState(!!inspired);
+  /** The gallery photo the enquiry came from, while its card is kept (InspiredPicture reports it). */
+  const inspiredId = useRef<number | null>(null);
+  const reportInspired = useCallback((id: number | null) => {
+    inspiredId.current = id;
+  }, []);
   const [state, formAction, pending] = useActionState(action, {
     errors: {},
     missing: [],
@@ -203,7 +275,7 @@ export function BespokeForm({
     data.set("formKey", keyOf());
     data.set("pictures", JSON.stringify(picturesNow.current.ids));
     data.set(CONTACT.honeypot, honeypot.current?.value ?? "");
-    if (keepInspired && inspired) data.set("inspired", String(inspired.id));
+    if (inspiredId.current) data.set("inspired", String(inspiredId.current));
     if (anyway) data.set("sendAnyway", "1");
     startTransition(() => formAction(data));
   }
@@ -405,34 +477,7 @@ export function BespokeForm({
         <div className={styles.head}>
           <h2 className={styles.heading}>{PICTURE_COPY.heading}</h2>
         </div>
-        {inspired && keepInspired && (
-          <>
-            <div className={styles.inspired}>
-              {inspired.src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={inspired.src} alt="" className={styles.thumb} />
-              ) : (
-                <span className={styles.thumb} aria-hidden />
-              )}
-              <div className={styles.inspiredText}>
-                <span className={styles.inspiredLabel}>Inspired by</span>
-                <span>{inspired.caption}</span>
-              </div>
-              <button
-                type="button"
-                className={styles.remove}
-                data-pressable
-                onClick={() => setKeepInspired(false)}
-              >
-                Remove ×
-              </button>
-            </div>
-            <p className={styles.note}>
-              You came from my gallery — I will see this picture with your
-              enquiry.
-            </p>
-          </>
-        )}
+        <Inspired.Provider value={reportInspired}>{inspired}</Inspired.Provider>
         <div className={styles.tiles}>
           <PictureTiles
             purpose="enquiry"

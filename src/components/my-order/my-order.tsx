@@ -116,6 +116,7 @@ export function MyOrderButton() {
           type="button"
           className={styles.button}
           aria-haspopup="dialog"
+          data-my-order-button
           data-away={away || undefined}
           data-pressable
           onClick={() => {
