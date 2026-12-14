@@ -2,6 +2,10 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* The page entrance pushes the new page down under the screen: it never makes the page longer. Always set (it
+     was switched on for each entrance: Safari drew the sticky header anew each time, a flash, Bohoka 2026-12-14);
+     the header stays sticky (overflow clip is no scroll box). */
+  overflow-y: clip;
 }
 
 .shell {

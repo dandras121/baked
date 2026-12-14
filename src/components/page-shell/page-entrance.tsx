@@ -16,7 +16,11 @@ import { pinHeld } from "@/motion/page-change";
 import { holdTitle } from "./provisional-title";
 
 /** Puts the old page's copy on screen; `release`: the parts set in the page for the jump to the top (page-change.ts). */
-type Show = { show: (frame: HTMLElement) => void; release: (() => void) | null; scroll: number };
+type Show = {
+  show: (frame: HTMLElement) => void;
+  release: (() => void) | null;
+  scroll: number;
+};
 
 /**
  * Takes the old page's copy at its last moment on screen: React calls getSnapshotBeforeUpdate after the new page is
@@ -113,8 +117,7 @@ export function PageEntrance() {
       // Not held: when the page has just jumped to its top, the parts on screen sit in the page for this frame too
       // (page-change.ts).
       const release =
-        show.release ??
-        (scrollY !== show.scroll ? pinHeld(scrollY) : () => {});
+        show.release ?? (scrollY !== show.scroll ? pinHeld(scrollY) : () => {});
       delete box.dataset.holding; // the new page rises over the copy
       root.dataset.entering = "";
       stop.current = runEntrance(() => {

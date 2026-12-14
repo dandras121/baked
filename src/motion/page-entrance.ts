@@ -131,8 +131,9 @@ export function wouldEnter(to: string) {
  * Safari cut those at its bottom toolbar, dropped them when the toolbar changed size as the page went to its top (the
  * old page vanished: a white flash), and on the iPad moved them out of step with the page (the new page's top hidden
  * under the old one), Bohoka's videos 2026-12-14. The copy is plain page: inert, hidden from assistive technology,
- * placed exactly where the content is, its motions stopped where they stand, its scrolled parts, filled fields, stuck
- * parts and drawn frames as they are. `headerBottom`: where the header ends (the copy shows below it). `hide`: a part
+ * placed exactly where the content is, its scrolled parts, filled fields, stuck parts and drawn frames as they are,
+ * and its motions going on from where they stand (the tapped button's press, ANIM-07, a hover's growth: a copy of
+ * them at rest made them jump back at the tap, Bohoka 2026-12-14); what is pointed at, pressed or focused looks so. `headerBottom`: where the header ends (the copy shows below it). `hide`: a part
  * left out of the copy (a cake card's picture, which leaves the card: card-to-page.ts).
  */
 export function copyOldPage(
@@ -149,15 +150,34 @@ export function copyOldPage(
   const motions = document.getAnimations().flatMap((a) => {
     const effect = a.effect as KeyframeEffect | null;
     const i = effect?.target ? index.get(effect.target) : undefined;
-    if (i === undefined || !(a instanceof CSSAnimation)) return [];
+    if (i === undefined || !effect) return [];
+    const css = a instanceof CSSAnimation;
     return [
       {
         i,
-        name: a.animationName,
-        pseudo: effect!.pseudoElement,
+        // A CSS animation comes with the copy by itself; any other (a script's, a transition) is made again.
+        name: css ? a.animationName : null,
+        keyframes: css ? [] : effect.getKeyframes(),
+        timing: effect.getTiming(),
+        composite: effect.composite,
+        pseudo: effect.pseudoElement,
         time: Number(a.currentTime ?? 0),
+        rate: a.playbackRate,
+        paused: a.playState === "paused",
       },
     ];
+  });
+  // What is pointed at, pressed or focused: the copy is none of these, so it takes their look as it is.
+  const states = from.flatMap((el, i) => {
+    let on = false;
+    try {
+      on = el.matches(":hover, :active, :focus-visible");
+    } catch {
+      on = el.matches(":hover, :active");
+    }
+    if (!on) return [];
+    const s = getComputedStyle(el);
+    return [{ i, look: LOOK.map((p) => s.getPropertyValue(p)) }];
   });
   const stuck: { i: number; left: number; top: number }[] = [];
   const scrolled: { i: number; left: number; top: number }[] = [];
@@ -205,6 +225,11 @@ export function copyOldPage(
   });
   const hidden = hide ? index.get(hide) : undefined;
   if (hidden !== undefined) to[hidden].style.visibility = "hidden";
+  // (inline: under any motion, which the copy goes on with)
+  for (const { i, look } of states)
+    LOOK.forEach((p, k) => {
+      if (look[k]) to[i].style.setProperty(p, look[k]);
+    });
   copy.removeAttribute("data-page-content");
   copy.querySelectorAll("[data-skip-link]").forEach((el) => {
     el.removeAttribute("data-skip-link");
@@ -252,7 +277,8 @@ export function copyOldPage(
   return function show(frame: HTMLElement) {
     frame.style.clipPath = `inset(${Math.max(0, headerBottom)}px 0 0 0)`;
     frame.append(copy);
-    // Its motions where they stood (a slide, a fade), stopped.
+    // Its motions going on from where they stand. A CSS animation the page had finished starts anew in the copy:
+    // finished at once (it showed its first frame — a fade-in's nothing — a flash).
     const at = new Map<Element, number>(to.map((el, i) => [el, i]));
     for (const a of copy.getAnimations({ subtree: true })) {
       const effect = a.effect as KeyframeEffect | null;
@@ -264,8 +290,33 @@ export function copyOldPage(
           m.name === a.animationName &&
           m.pseudo === effect?.pseudoElement,
       );
-      a.pause();
-      a.currentTime = was ? was.time : 0;
+      if (!was) {
+        try {
+          a.finish();
+        } catch {
+          a.pause();
+          a.currentTime = 0; // (one that never ends was on the page: cannot happen)
+        }
+        continue;
+      }
+      a.currentTime = was.time;
+      a.playbackRate = was.rate;
+      if (was.paused) a.pause();
+    }
+    for (const m of motions) {
+      if (m.name !== null) continue;
+      try {
+        const a = to[m.i].animate(m.keyframes, {
+          ...m.timing,
+          composite: m.composite,
+          pseudoElement: m.pseudo ?? undefined,
+        } as KeyframeAnimationOptions);
+        a.currentTime = m.time;
+        a.playbackRate = m.rate;
+        if (m.paused) a.pause();
+      } catch {
+        // a motion the copy cannot take: it shows where the style puts it
+      }
     }
     for (const { i, left, top } of scrolled) {
       to[i].scrollLeft = left;
@@ -282,6 +333,69 @@ export function copyOldPage(
   };
 }
 
+/** The look of what is pointed at, pressed or focused, taken over by the copy (copyOldPage). */
+const LOOK = [
+  "color",
+  "background-color",
+  "border-top-color",
+  "border-right-color",
+  "border-bottom-color",
+  "border-left-color",
+  "outline-color",
+  "outline-style",
+  "outline-width",
+  "outline-offset",
+  "box-shadow",
+  "text-decoration-line",
+  "text-decoration-color",
+  "opacity",
+  "transform",
+  "translate",
+  "scale",
+  "rotate",
+  "filter",
+] as const;
+
+/** The longest the entrance waits for the new page's first screen of pictures to be drawable (ms). */
+const PICTURES_MS = 250;
+
+/**
+ * The pictures the new page shows on its first screen, once it is in place, ready to be drawn (each `decode`d, a lazy
+ * one asked for now): it rises whole, no picture coming in on the way. At most PICTURES_MS.
+ */
+function firstScreenPictures(): Promise<void> {
+  const content = document.querySelector<HTMLElement>("[data-page-content]");
+  if (!content) return Promise.resolve();
+  const dy =
+    parseFloat(getComputedStyle(content).translate.split(" ")[1] ?? "0") || 0;
+  const waits = [...content.querySelectorAll("img")].flatMap((img) => {
+    const r = img.getBoundingClientRect();
+    if (!r.width || r.bottom - dy <= 0 || r.top - dy >= innerHeight) return [];
+    if (img.loading === "lazy") img.loading = "eager";
+    return [img.decode().catch(() => {})];
+  });
+  if (!waits.length) return Promise.resolve();
+  return Promise.race([
+    Promise.all(waits).then(() => {}),
+    new Promise<void>((done) => setTimeout(done, PICTURES_MS)),
+  ]);
+}
+
+/**
+ * Over a held page change the header keeps its look (its ANIM-24 shadow: the page goes to its top under the old
+ * page's copy) till the new page sets off (header-shadow.tsx listens).
+ */
+function holdHeader() {
+  document.documentElement.dataset.pageHeld = "";
+}
+export const PAGE_SETTLED = "bbl:page-settled";
+function settleHeader() {
+  const root = document.documentElement;
+  if (!("pageHeld" in root.dataset)) return;
+  delete root.dataset.pageHeld;
+  window.dispatchEvent(new Event(PAGE_SETTLED));
+}
+
 /** A frame this much later than the one before was a slow one (the browser drew the new page's first frame). */
 const SLOW_FRAME_MS = 100;
 
@@ -290,7 +404,8 @@ const SLOW_FRAME_MS = 100;
  * together (the new page's rise and the old page's copy), on the second frame after the new page is in, or on the
  * third when the second came slow — the first frame of a new page can take long (Safari: about 170 ms on an iPhone),
  * and a rise started in it ran on unseen, then showed half-way (Bohoka 2026-12-14: „félúton … aztán hirtelen
- * ugrott”). Till then everything waits at its start (the old page on screen, as it was). It lets go two frames after
+ * ugrott”), and once its first screen's pictures are ready (firstScreenPictures). Till then everything waits at its
+ * start (the old page on screen, as it was). It lets go two frames after
  * the 940 ms motion (the run rests in place till then: Safari runs it apart from the page, and a run that ended
  * there while the page was busy showed for a few frames where the page was last drawn). `done` runs once, when it
  * is over or stopped. Returns a stop.
@@ -304,9 +419,13 @@ export function runEntrance(done: () => void): () => void {
     stopped = true;
     cancelAnimationFrame(frame);
     delete root.dataset.entranceRun;
+    settleHeader();
     done();
   };
+  let ready = false;
+  firstScreenPictures().then(() => (ready = true));
   const start = () => {
+    settleHeader();
     const live = document
       .getAnimations()
       .find(
@@ -333,8 +452,8 @@ export function runEntrance(done: () => void): () => void {
   const wait = (now: number) => {
     if (stopped) return;
     frames += 1;
-    if (frames === 3 || (frames === 2 && now - last < SLOW_FRAME_MS))
-      return start();
+    const onTime = now - last < SLOW_FRAME_MS;
+    if (ready && (frames >= 3 || (frames === 2 && onTime))) return start();
     last = now;
     frame = requestAnimationFrame(wait);
   };
@@ -393,6 +512,7 @@ export function holdEntrance(
     return false; // the router changes the page as usual
   }
   e.preventDefault();
+  holdHeader();
   frame.dataset.holding = "";
   show(frame);
   const h: Held = {
@@ -422,6 +542,7 @@ export function dropHeld(h: Held | null = held) {
   h.frame.style.clipPath = "";
   delete h.frame.dataset.holding;
   h.release();
+  settleHeader();
 }
 
 /**

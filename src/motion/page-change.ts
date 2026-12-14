@@ -37,7 +37,9 @@ export function afterFrames(n: number, fn: () => void): () => void {
 }
 
 /** A page link's address, when a plain click on it changes the page inside the app (else null). */
-export function pageLink(e: MouseEvent): { a: HTMLAnchorElement; url: URL } | null {
+export function pageLink(
+  e: MouseEvent,
+): { a: HTMLAnchorElement; url: URL } | null {
   if (e.defaultPrevented || e.button !== 0) return null;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
   const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>(

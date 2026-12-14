@@ -8,28 +8,32 @@
    out of step with the page (Bohoka's videos 2026-12-14). */
 
 :root {
-  /* From the content's top at the bottom of the screen to its place under the header. The small viewport (toolbars
-     shown, as when a page opens), not the dynamic one: Safari's toolbar changing size half-way moved the whole rising
-     page by as much (a jump). */
-  --entrance-from: calc(100svh - var(--header-height-compact));
+  /* From the content's top at the bottom of the screen to its place under the header. The large viewport (toolbars
+     hidden): from a page scrolled down Safari's toolbars are small, and the new page's top showed as a strip at the
+     bottom before it rose (Bohoka 2026-12-14); not the dynamic one: Safari's toolbar changing size half-way moved
+     the whole rising page by as much (a jump). */
+  --entrance-from: calc(100lvh - var(--header-height-compact));
   /* The first bounce: 7 % of the way in, at most 48 px; then about a third and an eighth of it. */
   --entrance-bounce: min(48px, calc(var(--entrance-from) * 0.07));
 }
 
 @media (min-width: 768px) {
   :root {
-    --entrance-from: calc(100svh - var(--header-height));
+    --entrance-from: calc(100lvh - var(--header-height));
   }
 }
 
 /* The old page's copy: fixed where the old page was on screen, under the header (page-entrance.ts sets its top
-   edge), never in the way. */
+   edge), never in the way. From its click to its end it stays one drawn layer with the page's own background: on
+   Safari a layer made or let go, or a background changed, while on screen showed blank for a frame (a flash). */
 [data-entrance-old] {
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  background: var(--colour-paper);
+  will-change: transform;
 }
 
 [data-entrance-old]:empty {
@@ -37,22 +41,29 @@
 }
 
 /* Held at the click (page-change.ts): the copy covers the old page, which goes to its top under it, and takes the
-   taps meant for it, till the new page is in and rises over it. Its own layer (screen-sized): the jump to the top
-   moves it as drawn, nothing in it is drawn again (Safari showed white for a few frames where a big jump needed the
-   page drawn anew). */
+   taps meant for it, till the new page is in and rises over it. Only its stacking changes then. */
 [data-entrance-old][data-holding] {
   z-index: 8;
-  background: var(--colour-white);
   pointer-events: auto;
-  will-change: transform;
+}
+
+/* On the iPhone and iPad (Safari's own feature) the parts that stay on screen over a page change are always their
+   own drawn layers: the jump to the top under the copy moves them as drawn (page-change.ts sets them in the page
+   for it), like the cake card's white, never drawn anew (the header flashed, Bohoka 2026-12-14). */
+@supports (-webkit-touch-callout: none) {
+  [data-site-header],
+  [data-cookie-bar],
+  [data-my-order-button] {
+    will-change: opacity;
+  }
 }
 
 html[data-entering] [data-entrance-old] {
   animation: bbl-page-entrance-old 1880ms both;
 }
 
-/* The new page's content rises over it; nothing below it grows while it is pushed down, and in the bounces the gap
-   under the header is white. */
+/* The new page's content rises over it (the page never grows while it is pushed down: page-shell.module.css), and in
+   the bounces the gap under the header is white. */
 html[data-entering] [data-page-content] {
   position: relative;
   z-index: 1;
@@ -62,7 +73,6 @@ html[data-entering] [data-page-content] {
 }
 
 html[data-entering] :has(> [data-page-content]) {
-  overflow: clip;
   background: var(--colour-white);
 }
 

@@ -222,7 +222,7 @@ test("while the entrance runs, the gap under the header in the bounces is white"
         .find((c) => c !== "rgba(0, 0, 0, 0)");
       const r = {
         gap: frame.backgroundColor,
-        overflow: frame.overflow,
+        overflow: frame.overflowY,
         under,
       };
       delete root.dataset.entering;

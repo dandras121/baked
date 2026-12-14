@@ -11,12 +11,7 @@
 // The page change itself waits under the white (page-change.ts; Bohoka's iPad video 2026-12-14 18:30: the cake page
 // showed for a moment before the old page came back over it): the click is held till the white has covered the old
 // page; then the page goes to its top under it and the cake page is put in, unseen, and comes up around the picture.
-import {
-  afterFrames,
-  goTo,
-  toTopHeld,
-  type pageLink,
-} from "./page-change";
+import { afterFrames, goTo, toTopHeld, type pageLink } from "./page-change";
 import { isMotionReduced } from "./reduced-motion";
 
 /** The way from the card to the cake page's picture, from the tap (ms). */
