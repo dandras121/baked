@@ -21,8 +21,7 @@ export async function POST(req: Request) {
   const { db, close } = connect();
   try {
     const result = await applyMailEvent(db, event);
-    if (result === "applied")
-      await processMail(db, mailTransport(), SITE_URL);
+    if (result === "applied") await processMail(db, mailTransport(), SITE_URL);
     return NextResponse.json({ received: true, result });
   } finally {
     await close();

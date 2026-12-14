@@ -147,9 +147,7 @@ export function PictureTiles({
     latest.current = next;
     setTiles(next);
     report.current({
-      ids: next
-        .filter((t) => t.status === "done" && !t.kept)
-        .map((t) => t.id!),
+      ids: next.filter((t) => t.status === "done" && !t.kept).map((t) => t.id!),
       pending: next.filter((t) => t.status === "uploading").length,
       kept: next.filter((t) => t.kept).map((t) => t.id!),
     });

@@ -10,6 +10,7 @@ index.html
 .github/workflows/static.yml
 # Generated
 pnpm-lock.yaml
+drizzle/meta/
 .next/
 playwright-report/
 test-results/

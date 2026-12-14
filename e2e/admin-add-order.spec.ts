@@ -62,7 +62,10 @@ test("Add an order: the count under the date, required fields, Save → the orde
     page.getByText("Outside your delivery area — you can still save."),
   ).toBeVisible();
   await page.getByLabel("Postcode", { exact: true }).fill("EH30 9SL");
-  await page.locator("label").filter({ hasText: /^Afternoon/ }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Afternoon/ })
+    .click();
   await page
     .getByLabel("What it is", { exact: true })
     .fill("Three tiers, ivory buttercream, sugar peonies in dusty pink");
@@ -74,7 +77,10 @@ test("Add an order: the count under the date, required fields, Save → the orde
   await page.getByLabel("Eggs", { exact: true }).check();
   await page.getByLabel("Total", { exact: true }).fill("380");
   await page.getByLabel("Paid so far", { exact: true }).fill("100");
-  await page.locator("label").filter({ hasText: /^Cash$/ }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Cash$/ })
+    .click();
   expect(
     (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
       .violations,

@@ -96,8 +96,7 @@ export function parseLegal(body: string): LegalSection[] {
       } else if (listKind) {
         const item = parseInline(line.replace(/^(- |\d+\.\s+)/, ""));
         const last = blocks.at(-1);
-        if (last && last.kind === listKind && !gap)
-          last.items.push(item);
+        if (last && last.kind === listKind && !gap) last.items.push(item);
         else blocks.push({ kind: listKind, items: [item] });
       } else text.push(line);
       gap = false;

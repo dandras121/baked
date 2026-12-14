@@ -70,10 +70,9 @@ test("the mail app's one-click POST records it with no page; an unknown token sa
   expect(await state(email)).toBe("out");
   await page.goto("/unsubscribe/not-a-real-token-at-all-0000");
   await expect(page.getByText("This link didn’t work.")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: /@/ })).toHaveAttribute(
-    "href",
-    /^mailto:/,
-  );
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /@/ }),
+  ).toHaveAttribute("href", /^mailto:/);
 });
 
 test("No more thank-you e-mails: its own list, the yearly one untouched", async ({

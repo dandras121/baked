@@ -23,14 +23,21 @@ export async function GET() {
   const today = londonDate(new Date());
   const out: (readonly [string, number])[] = [];
   out.push(await time("first select 1", () => db.execute(sql`select 1`)));
-  for (let i = 0; i < 3; i++) out.push(await time("select 1", () => db.execute(sql`select 1`)));
+  for (let i = 0; i < 3; i++)
+    out.push(await time("select 1", () => db.execute(sql`select 1`)));
   out.push(await time("todayBoard", () => todayBoard(db, today)));
   const rows = await todayBoard(db, today);
   out.push(await time("todayNumbers", () => todayNumbers(db, today, rows)));
-  out.push(await time("listOrders", () => listOrders(db, { filter: "all", shown: 20, today })));
+  out.push(
+    await time("listOrders", () =>
+      listOrders(db, { filter: "all", shown: 20, today }),
+    ),
+  );
   out.push(await time("ordersYear", () => ordersYear(db, today)));
-  const [first] = (await listOrders(db, { filter: "all", shown: 1, today })).rows;
-  if (first) out.push(await time("orderDetail", () => orderDetail(db, first.number)));
+  const [first] = (await listOrders(db, { filter: "all", shown: 1, today }))
+    .rows;
+  if (first)
+    out.push(await time("orderDetail", () => orderDetail(db, first.number)));
   return Response.json({
     serverRegion: process.env.VERCEL_REGION ?? "local",
     databaseRegion: region,

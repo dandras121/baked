@@ -351,7 +351,10 @@ test("date and window: pick another free day and Evening; saved; the order page 
     .first();
   const picked = await free.getAttribute("value");
   await free.locator("..").click();
-  await page.locator("label").filter({ hasText: /^Evening/ }).click();
+  await page
+    .locator("label")
+    .filter({ hasText: /^Evening/ })
+    .click();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText(/^Changed · was /)).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();

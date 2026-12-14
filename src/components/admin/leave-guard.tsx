@@ -18,10 +18,21 @@ export function LeaveGuard({ dirty }: { dirty: boolean }) {
       e.preventDefault();
     };
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || a.target === "_blank") return;
+      const a = (e.target as Element).closest?.(
+        "a[href]",
+      ) as HTMLAnchorElement | null;
+      if (
+        !a ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        a.target === "_blank"
+      )
+        return;
       const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      if (url.origin !== location.origin || url.pathname === location.pathname)
+        return;
       e.preventDefault();
       e.stopPropagation();
       setTo(url.pathname + url.search);

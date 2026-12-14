@@ -9,9 +9,14 @@ test.beforeEach(({}, info) => {
 });
 
 const scale = (page: Page, sel: string) =>
-  page.locator(sel).first().evaluate((el) => getComputedStyle(el).transform);
+  page
+    .locator(sel)
+    .first()
+    .evaluate((el) => getComputedStyle(el).transform);
 
-test("ANIM-07: no admin screen of phase 9 scales a button or a field", async ({ page }) => {
+test("ANIM-07: no admin screen of phase 9 scales a button or a field", async ({
+  page,
+}) => {
   await signIn(page, "Gatenine", "owner");
   for (const path of [
     "/admin/cakes",
@@ -28,23 +33,40 @@ test("ANIM-07: no admin screen of phase 9 scales a button or a field", async ({ 
   ]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
-    const button = page.locator("button:visible, a[data-pressable]:visible").last();
+    const button = page
+      .locator("button:visible, a[data-pressable]:visible")
+      .last();
     await button.hover();
     await page.waitForTimeout(300);
-    expect(await button.evaluate((el) => getComputedStyle(el).transform), path).toBe("none");
-    const field = page.locator("input[type=text]:visible, input:not([type]):visible, textarea:visible");
+    expect(
+      await button.evaluate((el) => getComputedStyle(el).transform),
+      path,
+    ).toBe("none");
+    const field = page.locator(
+      "input[type=text]:visible, input:not([type]):visible, textarea:visible",
+    );
     if (await field.count()) {
       await field.first().hover();
       await page.waitForTimeout(300);
-      expect(await scale(page, "input[type=text]:visible, input:not([type]):visible, textarea:visible"), path).toBe("none");
+      expect(
+        await scale(
+          page,
+          "input[type=text]:visible, input:not([type]):visible, textarea:visible",
+        ),
+        path,
+      ).toBe("none");
     }
   }
 });
 
-test("ANIM-07: a link inside a legal page Linda edits only changes colour", async ({ page }) => {
+test("ANIM-07: a link inside a legal page Linda edits only changes colour", async ({
+  page,
+}) => {
   await page.goto("/privacy");
   const link = page.locator("main p a[href]").first();
   await link.hover();
   await page.waitForTimeout(300);
-  expect(await link.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  expect(await link.evaluate((el) => getComputedStyle(el).transform)).toBe(
+    "none",
+  );
 });

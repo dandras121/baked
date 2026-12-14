@@ -33,7 +33,12 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   p: { marginBottom: 6, color: C.body },
-  subheading: { fontFamily: "Helvetica-Bold", color: C.ink, marginTop: 4, marginBottom: 4 },
+  subheading: {
+    fontFamily: "Helvetica-Bold",
+    color: C.ink,
+    marginTop: 4,
+    marginBottom: 4,
+  },
   li: { flexDirection: "row", marginBottom: 3, color: C.body },
   bullet: { width: 16 },
   bold: { fontFamily: "Helvetica-Bold", color: C.ink },
