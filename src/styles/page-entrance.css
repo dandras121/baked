@@ -10,8 +10,10 @@
    on the right (Bohoka's videos and screenshot 2026-12-14). The live page is drawn behind the toolbar as always. */
 
 :root {
-  /* From the content's top at the bottom of the screen to its place under the header. */
-  --entrance-from: calc(100dvh - var(--header-height-compact));
+  /* From the content's top at the bottom of the screen to its place under the header. The small viewport (toolbars
+     shown, as when a page opens), not the dynamic one: Safari's toolbar changing size half-way moved the whole rising
+     page by as much (a jump). */
+  --entrance-from: calc(100svh - var(--header-height-compact));
   /* The first bounce: 7 % of the way in, at most 48 px; then about a third and an eighth of it. */
   --entrance-bounce: min(48px, calc(var(--entrance-from) * 0.07));
   --entrance-header: var(--header-height-compact);
@@ -19,7 +21,7 @@
 
 @media (min-width: 768px) {
   :root {
-    --entrance-from: calc(100dvh - var(--header-height));
+    --entrance-from: calc(100svh - var(--header-height));
     --entrance-header: var(--header-height);
   }
 }
@@ -42,16 +44,41 @@
 
 /* The old screen's picture: shown, without its header (the live new header shows), and cut away from below exactly
    as the new page's top rises (the same curve); from 480 ms nothing of it is left, so the bounces never show it.
-   html's name is taken off once the old picture is taken (page-entrance.tsx), so the rest of the screen is live. */
+   The cut is two moves, not a clip-path animation (Safari runs that on the main thread, so it could lag behind the
+   rising page): the picture's frame (image pair, which clips) slides up as the new page does, and the picture inside
+   it slides down by as much, so the picture itself stays put and only its lower edge rises. Both run on the
+   compositor. html's name is taken off once the old picture is taken (page-entrance.tsx), so the rest is live. */
 html[data-entering]::view-transition-old(root) {
   display: block;
-  animation: bbl-page-entrance-uncover 940ms both;
+  clip-path: inset(var(--entrance-header) 0 0 0);
+  animation: bbl-page-entrance-hold 1880ms both;
+}
+
+html[data-entering]::view-transition-image-pair(root) {
+  overflow: clip;
+  animation: bbl-page-entrance-uncover 1880ms both;
 }
 
 /* The new page's content rises; nothing below it grows while it is pushed down, and in the bounces the gap under
    the header is white like the top of every public page. */
 html[data-entering] [data-page-content] {
-  animation: bbl-page-entrance 940ms both;
+  animation: bbl-page-entrance 1880ms both;
+  /* Drawn on its own layer while it waits at its start, not in the rise's first frame (Safari: that frame came late). */
+  will-change: translate;
+}
+
+/* Each run is 1880 ms: the motion in its first half (940 ms, under 1 s), then it rests where it ended (no motion)
+   till page-entrance.ts lets the page go, two frames after the motion. Safari runs the motion apart from the page: a
+   run that ended there on its own showed, till the busy page caught up, where it stood when the page was last drawn
+   (the new page half-way down, or the old page's picture whole), then jumped into place. Resting, it holds its end
+   till the page lets it go. The keyframes' offsets are the 940 ms motion's halved. */
+
+/* Every part waits at its start until the screen shows the transition and draws on time (page-entrance.ts runOnScreen
+   sets data-entrance-run): the pictures' run began as the browser made them, before the first frame was drawn. */
+html[data-entering]:not([data-entrance-run]) [data-page-content],
+html[data-entering]:not([data-entrance-run])::view-transition-old(root),
+html[data-entering]:not([data-entrance-run])::view-transition-image-pair(root) {
+  animation-play-state: paused;
 }
 
 html[data-entering] :has(> [data-page-content]) {
@@ -59,19 +86,27 @@ html[data-entering] :has(> [data-page-content]) {
   background: var(--colour-white);
 }
 
+/* The frame's lower edge at the new page's top: the screen's bottom (above the toolbar), then the header's. */
 @keyframes bbl-page-entrance-uncover {
   0% {
-    clip-path: inset(
-      var(--entrance-header) 0
-        calc(100% - var(--entrance-header) - var(--entrance-from)) 0
-    );
+    translate: 0 calc(var(--entrance-header) + var(--entrance-from) - 100%);
     animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
   }
-  51.06%,
+  25.53%,
   100% {
-    clip-path: inset(
-      var(--entrance-header) 0 calc(100% - var(--entrance-header)) 0
-    );
+    translate: 0 calc(var(--entrance-header) - 100%);
+  }
+}
+
+/* The picture held in place inside its moving frame. */
+@keyframes bbl-page-entrance-hold {
+  0% {
+    translate: 0 calc(100% - var(--entrance-header) - var(--entrance-from));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
+  }
+  25.53%,
+  100% {
+    translate: 0 calc(100% - var(--entrance-header));
   }
 }
 
@@ -83,30 +118,31 @@ html[data-entering] :has(> [data-page-content]) {
     translate: 0 var(--entrance-from);
     animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
   }
-  51.06% {
+  25.53% {
     translate: 0 0;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  63.83% {
+  31.915% {
     translate: 0 var(--entrance-bounce);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
-  76.6% {
+  38.3% {
     translate: 0 0;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  84.04% {
+  42.02% {
     translate: 0 calc(var(--entrance-bounce) * 0.36);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
-  91.49% {
+  45.745% {
     translate: 0 0;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  95.74% {
+  47.87% {
     translate: 0 calc(var(--entrance-bounce) * 0.12);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
+  50%,
   100% {
     translate: 0 0;
   }

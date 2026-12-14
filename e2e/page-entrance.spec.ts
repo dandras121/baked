@@ -12,8 +12,13 @@ type Sample = {
   at: number[];
   /** 100 ms in: the rise starts slowly, so most of the way is still ahead (not a jump). */
   early: number;
-  /** The old page's picture: shown, cut away from below as the new page rises; nothing left at 480 ms. */
-  old: { display: string; clip: string[] };
+  /** At 940 ms (the motion's end), 1400 and 1879 ms: resting in place. */
+  rest: number[];
+  /**
+   * The old page's picture: shown, cut away from below as the new page rises (its frame's lower edge, px from the
+   * screen's top), nothing left at 480 ms; the picture itself stays put (its frame's move and its own add up to 0).
+   */
+  old: { display: string; edge: number[]; still: number[] };
   startedAfter: number;
   total: number;
 };
@@ -67,9 +72,13 @@ async function watch(page: Page, noViewTransitions = false) {
         const a = named("bbl-page-entrance", null);
         const cover = named(
           "bbl-page-entrance-uncover",
+          "::view-transition-image-pair(root)",
+        );
+        const hold = named(
+          "bbl-page-entrance-hold",
           "::view-transition-old(root)",
         );
-        if (!a || !cover || w.__sample) return;
+        if (!a || !cover || !hold || w.__sample) return;
         const content = (a.effect as KeyframeEffect).target!;
         const y = (ms: number) => {
           a.currentTime = ms;
@@ -77,28 +86,50 @@ async function watch(page: Page, noViewTransitions = false) {
             getComputedStyle(content).translate.split(" ")[1] ?? "0",
           );
         };
-        const clip = (ms: number) => {
+        // A pseudo's translate may stay a calc() with a %: resolved on a stand-in of the same height.
+        const probe = document.createElement("div");
+        probe.style.cssText =
+          "position:fixed;top:0;left:0;width:1px;visibility:hidden";
+        document.body.append(probe);
+        const ty = (pe: string) => {
+          const style = getComputedStyle(html, pe);
+          probe.style.height = style.height;
+          probe.style.translate = style.translate;
+          return probe.getBoundingClientRect().top;
+        };
+        const pair = "::view-transition-image-pair(root)";
+        const at = (ms: number) => {
           cover.currentTime = ms;
-          return getComputedStyle(html, "::view-transition-old(root)").clipPath;
+          hold.currentTime = ms;
+          const frame = ty(pair);
+          return {
+            edge: frame + parseFloat(getComputedStyle(html, pair).height),
+            still: frame + ty("::view-transition-old(root)"),
+          };
         };
         a.pause();
         cover.pause();
+        hold.pause();
         w.__sample = {
           rootName: html.style.viewTransitionName,
           at: [0, 480, 600, 720, 790, 860, 900].map(y),
           early: y(100),
+          rest: [940, 1400, 1879].map(y),
           old: {
             display: getComputedStyle(html, "::view-transition-old(root)")
               .display,
-            clip: [0, 240, 480, 520, 900].map(clip),
+            edge: [0, 240, 480, 520, 900, 1879].map((ms) => at(ms).edge),
+            still: [0, 240, 480, 900].map((ms) => at(ms).still),
           },
           startedAfter,
           total: a.effect!.getComputedTiming().endTime as number,
         };
         a.currentTime = 0;
         cover.currentTime = 0;
+        hold.currentTime = 0;
         a.play();
         cover.play();
+        hold.play();
       });
       return vt;
     }) as typeof document.startViewTransition;
@@ -149,22 +180,29 @@ test("a new page rises over the old one at once, bounces off the header and sett
   const { entrances, sample } = await read(page);
   expect(entrances).toBe(1);
   const s = sample!;
-  expect(s.total).toBeLessThan(1000);
+  // The motion is over at 940 ms (under 1 s); the run then rests in place till the page lets it go (page-entrance.css).
+  expect(s.total).toBe(1880);
+  expect(s.rest.map((v) => Math.round(v))).toEqual([0, 0, 0]);
   // It starts within a few frames of the press: no wait, no empty screen.
   expect(s.startedAfter).toBeLessThan(250);
   // The new page is live; the old screen's picture is cut away from below as it rises, all gone at 480 ms.
   expect(s.rootName).toBe("none");
   expect(s.old.display).toBe("block");
-  const [c0, c240, c480, c520, c900] = s.old.clip;
-  expect(c0).not.toBe(c240);
-  expect(c240).not.toBe(c480);
-  expect([c520, c900]).toEqual([c480, c480]);
+  expect(s.old.still.map(Math.round)).toEqual([0, 0, 0, 0]);
   // From the bottom of the screen (its top at the screen's bottom edge), to the header at 480 ms, then 3 bounces.
   const header = await page
     .locator("[data-site-header]")
     .evaluate((h) => h.getBoundingClientRect().bottom);
   const height = page.viewportSize()!.height;
   expect(Math.abs(s.at[0] - (height - header))).toBeLessThanOrEqual(1);
+  // The old picture's lower edge is the new page's top: the screen's bottom, then up to the header, and stays there.
+  const [e0, e240, e480, e520, e900, eRest] = s.old.edge;
+  expect(Math.abs(e0 - height)).toBeLessThanOrEqual(1);
+  expect(e240).toBeLessThan(e0);
+  expect(e240).toBeGreaterThan(e480);
+  expect([e480, e520, e900, eRest].map(Math.round)).toEqual(
+    Array(4).fill(Math.round(header)),
+  );
   expect(s.early).toBeGreaterThan(s.at[0] * 0.95);
   expect(s.at[1]).toBeCloseTo(0, 0);
   expect(s.at[2]).toBeGreaterThan(s.at[4]);
@@ -212,6 +250,23 @@ test("while the entrance runs, the new page is live and the gap under the header
       overflow: "clip",
       under: "rgb(255, 255, 255)",
     });
+  }
+});
+
+test("going back to a page already seen (by a link) rises over the old page's picture too, every time", async ({
+  page,
+}) => {
+  // Next.js shows a page already seen again without rendering it anew; the transition's cue lives in the layout, so
+  // it starts every time (it used to on the first visit only: the old page vanished at once; Bohoka 2026-12-14).
+  await watch(page);
+  await page.goto("/allergens");
+  await page.waitForLoadState("networkidle");
+  const route = ["/privacy", "/allergens", "/privacy", "/allergens"];
+  for (const [i, path] of route.entries()) {
+    await page.locator(`footer a[href="${path}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect.poll(async () => (await read(page)).entrances).toBe(i + 1);
+    await settledPage(page);
   }
 });
 

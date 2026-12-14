@@ -104,18 +104,6 @@ export function notePopState() {
   popAt = performance.now();
 }
 
-/**
- * The address being rendered: noted by PageEntrance, which renders before the page's entrance frame (PageShell), so
- * the frame knows where it is without reading the address itself (a hook there would block the 404's prerender).
- */
-let renderingPath: string | null = null;
-export function noteRenderingPath(path: string) {
-  renderingPath = path;
-}
-export function readRenderingPath() {
-  return renderingPath;
-}
-
 /** The page shown before this change (set once a page change has committed). */
 let shownPath: string | null = null;
 export function notePath(path: string) {
@@ -143,56 +131,123 @@ export function hasViewTransitions() {
 }
 
 /**
- * How long the entrance waits for the browser to start it. Safari can take most of a second to take the old page's
- * picture when it is scrolled far down (Bohoka's video 2026-12-14); counting 30 frames gave up first on a 120 Hz
- * iPhone and the new page appeared without the entrance.
+ * The view transition React started for the page change being committed (React starts it; the entrance needs to
+ * know when the browser shows it, or skips it). Kept by wrapping `document.startViewTransition` once.
  */
+let transition: ViewTransition | null = null;
+let tracking = false;
+export function trackViewTransitions() {
+  if (tracking || !hasViewTransitions()) return;
+  tracking = true;
+  const start = document.startViewTransition;
+  document.startViewTransition = function (
+    this: Document,
+    ...args: Parameters<Document["startViewTransition"]>
+  ) {
+    const vt = start.apply(this, args);
+    transition = vt;
+    const forget = () => {
+      if (transition === vt) transition = null;
+    };
+    vt.finished.then(forget, forget);
+    return vt;
+  } as Document["startViewTransition"];
+}
+
+/** Whether a view transition is running (started and not yet finished). */
+export function inViewTransition() {
+  return transition !== null;
+}
+
+/** How long the entrance waits for the browser to show the transition before it lets the new page simply settle. */
 export const GIVE_UP_MS = 3000;
 
+const entranceAnimations = () =>
+  document
+    .getAnimations()
+    .filter(
+      (a): a is CSSAnimation =>
+        a instanceof CSSAnimation &&
+        a.animationName.startsWith("bbl-page-entrance"),
+    );
+const isPicture = (a: Animation) =>
+  Boolean((a.effect as KeyframeEffect | null)?.pseudoElement);
+
+/** A frame this much later than the one before was a slow one (the browser drew the transition's first frame). */
+const SLOW_FRAME_MS = 100;
+
 /**
- * The view-transition entrance counts from the first frame actually on screen. Showing a new page's first frames can
- * take the browser a while (Safari: about 170 ms on a phone-sized page), and the rise's clock would run on behind
- * them, so the page appeared already risen. When its first frame comes late (more than 50 ms after the one before)
- * the entrance goes on from where the screen last showed it (its start), once; then it runs freely. `done` runs when
- * it has finished (or never started, GIVE_UP_MS). Returns a stop.
+ * Runs the view-transition entrance from the first frame actually on screen (page-entrance.css has the motion).
+ * - It starts once the browser shows the transition and draws its frames on time, all its parts together at 0 (the
+ *   live page's rise and the old page's picture). Till then everything waits at its start (page-entrance.css holds it
+ *   till `data-entrance-run`, the pictures' too, from their first frame), the screen showing the old page still. The
+ *   first frames of a transition can take long (Safari: the pictures and the rising page are drawn, about 170 ms on
+ *   an iPhone); a rise started in them went on without the screen, which then showed it half-way and jumped
+ *   (Bohoka 2026-12-14: „félúton … aztán hirtelen ugrott”). So it starts in the second frame after the transition is
+ *   shown, or in the third when the second came slow: one frame later than at once, two at most.
+ * - It ends when the live page has settled, never sooner: the browser may drop the old page's picture half-way (Safari
+ *   skips a transition when its toolbar changes size), and the page then rises on to its place instead of jumping
+ *   there.
+ * - Should the browser skip the transition before showing it, the live page rises on its own, the same way.
+ * `done` runs once it has finished (or never started, GIVE_UP_MS). Returns a stop.
  */
-export function startOnFirstFrame(done: () => void): () => void {
+export function runOnScreen(done: () => void): () => void {
   let frame = 0;
-  let began = 0;
   let stopped = false;
-  let runs: Animation[] = [];
-  let last = 0;
+  const root = document.documentElement;
   const end = () => {
-    if (!stopped) done();
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(giveUp);
+    cancelAnimationFrame(frame);
+    delete root.dataset.entranceRun;
+    done();
   };
-  const restart = (at = 0) => runs.forEach((a) => (a.currentTime = at));
-  const watch = (now: number) => {
-    // Late, and the last frame shown was still the start: go on from there.
-    const shown = Number(runs[0].currentTime ?? 0) - (now - last);
-    if (now - last > 50 && shown <= 34) restart(Math.max(0, shown));
+  const start = () => {
+    clearTimeout(giveUp);
+    const live = entranceAnimations().find(
+      (a) => a.animationName === "bbl-page-entrance" && !isPicture(a),
+    );
+    if (!live) return end();
+    // page-entrance.css: all its parts set off together from their start.
+    root.dataset.entranceRun = "";
+    // Its motion over (ENTRANCE_MS; the run then rests, page-entrance.css), it lets go two frames later. Should no
+    // frame come (a hidden tab), the run's own end lets go.
+    const watch = () => {
+      frame = requestAnimationFrame(() => {
+        if (live.playState === "idle") return end();
+        if (Number(live.currentTime ?? 0) < ENTRANCE_MS) return watch();
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(end);
+        });
+      });
+    };
+    watch();
+    live.finished.then(end, end);
   };
-  const look = (now: number) => {
-    runs = document
-      .getAnimations()
-      .filter(
-        (a) =>
-          a instanceof CSSAnimation &&
-          a.animationName.startsWith("bbl-page-entrance"),
-      );
-    // The new page's own run starts at once; the old picture's only when the browser shows the transition.
-    if (runs.some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement)) {
-      restart();
+  // Frame by frame: everything held at its start until the slow first frame is behind it.
+  const onScreen = () => {
+    if (stopped) return;
+    let frames = 0;
+    let last = 0;
+    const wait = (now: number) => {
+      if (stopped) return;
+      frames += 1;
+      if (frames === 3 || (frames === 2 && now - last < SLOW_FRAME_MS))
+        return start();
       last = now;
-      frame = requestAnimationFrame(watch);
-      Promise.all(runs.map((a) => a.finished)).then(end, end);
-    } else if (now - (began ||= now) < GIVE_UP_MS)
-      frame = requestAnimationFrame(look);
-    else end();
+      frame = requestAnimationFrame(wait);
+    };
+    frame = requestAnimationFrame(wait);
   };
-  frame = requestAnimationFrame(look);
+  const giveUp = setTimeout(end, GIVE_UP_MS);
+  if (transition) transition.ready.then(onScreen, onScreen);
+  else onScreen();
   return () => {
     stopped = true;
+    clearTimeout(giveUp);
     cancelAnimationFrame(frame);
+    delete root.dataset.entranceRun;
   };
 }
 
