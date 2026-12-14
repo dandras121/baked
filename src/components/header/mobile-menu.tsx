@@ -3,7 +3,7 @@
 import { Ombre } from "@/components/ui/ombre";
 import { usePathname, useRouter } from "next/navigation";
 import { skipNextEntrance } from "@/motion/page-entrance";
-import { toTopHeld } from "@/motion/page-change";
+import { afterFrames, glideTo } from "@/motion/page-change";
 import {
   useCallback,
   useEffect,
@@ -32,6 +32,8 @@ type Phase = "closed" | "opening" | "open" | "closing" | "selecting";
 
 const DESKTOP_MIN = 1120;
 const MENU_ID = "site-menu";
+/** Frames after going back to the page's own history entry by which its place is surely put back (select). */
+const RESTORED_FRAMES = 3;
 
 const samePath = (a: string, b: string) =>
   a.replace(/\/$/, "") === b.replace(/\/$/, "");
@@ -94,8 +96,8 @@ export function MobileMenu({
   const timers = useRef<number[]>([]);
   const historyPushed = useRef(false);
   const ignorePop = useRef<(() => void) | null>(null);
-  /** The menu and header, held to the screen again once the new page is revealed (page-change.ts). */
-  const releaseTop = useRef<() => void>(() => {});
+  /** The page behind on its way to its top under the menu (page-change.ts glideTo): stops it. */
+  const stopGlide = useRef<() => void>(() => {});
   const phaseRef = useRef<Phase>("closed");
   /** Every phase change goes through here, so handlers always see the current phase. */
   const go = (p: Phase) => {
@@ -114,8 +116,8 @@ export function MobileMenu({
     stopAnimations();
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
-    releaseTop.current();
-    releaseTop.current = () => {};
+    stopGlide.current();
+    stopGlide.current = () => {};
   }, [stopAnimations]);
   /** Where focus goes once the next phase has rendered (the page is no longer inert by then). */
   const focusNext = useRef<"button" | "main" | null>(null);
@@ -231,10 +233,6 @@ export function MobileMenu({
 
     const navigate = () => {
       setReveal({ navStarted: true, holdDone: reduced });
-      // To the top under the white, the menu and header set in the page for the jump: Safari lets parts held to
-      // the screen fall behind a jump for a few frames (the page showing through, Bohoka 2026-12-14).
-      releaseTop.current();
-      releaseTop.current = toTopHeld();
       startTransition(() => {
         if (same && !window.location.search && !window.location.hash)
           router.refresh();
@@ -243,18 +241,44 @@ export function MobileMenu({
           router.replace(href);
         }
       });
-    };
-    setReveal({ navStarted: false, holdDone: false });
-    later(reduced ? 0 : SELECT.handoffMs, () => {
-      // The menu's history entry goes first, so the new page takes the old page's place after it.
-      if (same) dropEntry(navigate);
-      else {
-        historyPushed.current = false;
-        navigate();
-      }
       later(reduced ? 0 : SELECT.holdUntilMs - SELECT.handoffMs, () =>
         setReveal((r) => (r ? { ...r, holdDone: true } : r)),
       );
+    };
+    // The page behind goes to its top under the white before the new page is asked for: smoothly on an iPhone or
+    // iPad (a jump there blanked the menu and the header for a few frames: page-change.ts). From the tap; for the
+    // same page once the menu's history entry has gone.
+    let atTop = false;
+    let then: (() => void) | null = null;
+    const toTop = () => {
+      stopGlide.current = glideTo(() => {
+        atTop = true;
+        stopGlide.current = () => {};
+        then?.();
+      });
+    };
+    const whenAtTop = (fn: () => void) => {
+      if (atTop) fn();
+      else then = fn;
+    };
+    setReveal({ navStarted: false, holdDone: false });
+    if (!same) toTop();
+    later(reduced ? 0 : SELECT.handoffMs, () => {
+      // The menu's history entry goes first, so the new page takes the old page's place after it.
+      if (same)
+        // Going back to the page's entry puts the page where it was kept there (where it still is): the browser just
+        // after the popstate, Safari a frame later. The page goes to its top after that (it went back down: §7.2
+        // says the page reloads at its top).
+        dropEntry(() => {
+          stopGlide.current = afterFrames(RESTORED_FRAMES, () => {
+            toTop();
+            whenAtTop(navigate);
+          });
+        });
+      else {
+        historyPushed.current = false;
+        whenAtTop(navigate);
+      }
     });
   };
 
@@ -265,8 +289,6 @@ export function MobileMenu({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReveal(null);
     void playPart("selectReverse").then(() => {
-      releaseTop.current();
-      releaseTop.current = () => {};
       if (phaseRef.current !== "selecting") return;
       focusNext.current = "main";
       go("closed");

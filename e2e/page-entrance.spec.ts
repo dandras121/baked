@@ -538,3 +538,87 @@ test("A page change whose page has not come in 8 s is let go: the old page shows
   await settledPage(page);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
+
+/** Safari's engine, as on an iPhone or iPad (page-change.ts jumpsBlank: -webkit-touch-callout is theirs alone). */
+const likeAnIPhone = (page: Page) =>
+  page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = ((a: string, b?: string) =>
+      a === "-webkit-touch-callout"
+        ? true
+        : b === undefined
+          ? supports(a)
+          : supports(a, b)) as typeof CSS.supports;
+  });
+
+type Step = [
+  path: string,
+  y: number,
+  copy: number,
+  shadow: boolean,
+  held: boolean,
+];
+
+test("on an iPhone or iPad, from a page scrolled down: the page glides to its top under the old page's copy (a jump blanked what was on screen there for a few frames), and only then is the new page asked for; the header keeps its look; Back shows the old page where it was", async ({
+  page,
+}) => {
+  await likeAnIPhone(page);
+  const from = await termsScrolledDown(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { steps: Step[]; stepsDone: boolean };
+    w.steps = [];
+    w.stepsDone = false;
+    const t0 = performance.now();
+    const look = () => {
+      const root = document.documentElement;
+      w.steps.push([
+        location.pathname,
+        Math.round(scrollY),
+        document.querySelector("[data-entrance-old]")!.childElementCount,
+        document
+          .querySelector("[data-testid=site-header]")!
+          .hasAttribute("data-scrolled"),
+        "pageHeld" in root.dataset,
+      ]);
+      if (performance.now() - t0 < 3000) requestAnimationFrame(look);
+      else w.stepsDone = true;
+    };
+    document
+      .querySelector<HTMLAnchorElement>('footer a[href="/privacy"]')!
+      .click();
+    look(); // in the click itself, after the page's own handlers
+  });
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { stepsDone: boolean }).stepsDone,
+      ),
+    )
+    .toBe(true);
+  const steps = await page.evaluate(
+    () => (window as unknown as { steps: Step[] }).steps,
+  );
+  const y = Math.round(from);
+  // In the click itself: the copy on screen, the page where it was, the header as it was (scrolled: its shadow).
+  expect(steps[0]).toEqual(["/terms", y, 1, true, true]);
+  const top = steps.findIndex((s) => s[1] === 0);
+  const changed = steps.findIndex((s) => s[0] === "/privacy");
+  expect(top).toBeGreaterThan(0);
+  // The new page only once the page is at its top.
+  expect(changed).toBeGreaterThan(top);
+  // A glide, not a jump: on its way up the page passes many places, never going down again.
+  const way = steps.slice(0, top + 1).map((s) => s[1]);
+  expect(
+    new Set(way.filter((v) => v > 0 && v < y)).size,
+  ).toBeGreaterThanOrEqual(3);
+  way.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(way[i]));
+  // Till the new page is in: the copy on screen, the header's look kept (held).
+  for (const s of steps.slice(0, changed))
+    expect(s.slice(2)).toEqual([1, true, true]);
+  // After: the new page at its top, the copy gone, the header's look the new page's.
+  expect(steps.at(-1)).toEqual(["/privacy", 0, 0, false, false]);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
+});

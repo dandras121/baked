@@ -6,7 +6,8 @@
 // old page stays on screen, exactly as it was (a still copy, copyOldPage), and the new page rises over it
 // (page-entrance.tsx, page-entrance.css). entranceKeyframes below is the motion's reference (the CSS has its numbers).
 // A page change from a link is held at its click till that copy is surely drawn; then the page goes to its top under
-// it, and only then is the new page asked for (holdEntrance; page-change.ts says why).
+// it (smoothly on an iPhone or iPad), and only once it is there is the new page asked for (holdEntrance; page-change.ts
+// says why).
 //
 // It does not run where a motion of its own already opens the page:
 // - the phone / tablet menu (ANIM-03), which reveals the new page under its circles;
@@ -18,10 +19,12 @@ import { cardOpens } from "./card-to-page";
 import {
   afterHold,
   forgetPlace,
+  glideTo,
   goTo,
   goToTop,
   keepPlace,
   type pageLink,
+  whenDrawn,
 } from "./page-change";
 import { isMotionReduced } from "./reduced-motion";
 
@@ -502,7 +505,9 @@ type Held = {
   /** Where the page was scrolled at the click. */
   x: number;
   y: number;
-  /** The page has gone to its top under the copy and the new page has been asked for. */
+  /** The page has set off for its top under the copy. */
+  moved: boolean;
+  /** The page is at its top under the copy and the new page has been asked for. */
   asked: boolean;
   stop: () => void;
   timer: number;
@@ -545,9 +550,10 @@ function entersTo(path: string) {
 
 /**
  * Holds a page change: the old page's copy goes on screen, exactly over the old page (Safari may draw it a frame or
- * more later: the old page under it looks the same). Once it is surely drawn (page-change.ts afterHold) the page goes
- * to its top under it — plainly: the header, the copy and the bars held to the screen stay exactly as they are — and
- * `go` asks for the new page (at `to`). Returns whether it held it (else nothing has changed).
+ * more later: the old page under it looks the same). Once it is surely drawn (page-change.ts whenDrawn) the page goes
+ * to its top under it (glideTo: smoothly on an iPhone or iPad; the header, the copy and the bars held to the screen
+ * stay exactly as they are), and once it is there `go` asks for the new page (at `to`). Returns whether it held it
+ * (else nothing has changed).
  */
 function hold(to: string, go: () => void): boolean {
   const content = document.querySelector<HTMLElement>("[data-page-content]");
@@ -567,18 +573,22 @@ function hold(to: string, go: () => void): boolean {
     copy: show(frame),
     x: scrollX,
     y: scrollY,
+    moved: false,
     asked: false,
     stop: () => {},
     timer: 0,
   };
   held = h;
-  h.stop = afterHold(() => {
+  h.stop = whenDrawn(() => {
     if (held !== h) return;
-    h.asked = true;
     keepPlace(); // Back shows this page where it is now
-    goToTop();
-    go();
-    h.timer = window.setTimeout(() => dropHeld(h), GIVE_UP_MS);
+    h.moved = true;
+    h.stop = glideTo(() => {
+      if (held !== h) return;
+      h.asked = true;
+      go();
+      h.timer = window.setTimeout(() => dropHeld(h), GIVE_UP_MS);
+    });
   });
   return true;
 }
@@ -642,10 +652,10 @@ export function changePage(router: AppRouter, href: string, replace = false) {
 }
 
 /**
- * The held page change did not come: the old page shows again, where it was — once it is drawn there again under the
- * copy, the copy goes (should the new page come after all, it opens at its top: lateToTop). `back`: Back or Forward
- * was pressed instead (the router then never puts the new page in); the page it opens shows (its own scroll), then
- * the copy goes.
+ * The held page change did not come: the old page goes back to where it was under the copy (as it went to its top:
+ * glideTo), and once it is drawn there again the copy goes (should the new page come after all, it opens at its top:
+ * lateToTop). `back`: Back or Forward was pressed instead, or another page was put in (the router then never puts
+ * this one in); the page it opens shows (its own scroll), then the copy goes.
  */
 export function dropHeld(h: Held | null = held, back = false) {
   if (!h || held !== h) return;
@@ -658,13 +668,14 @@ export function dropHeld(h: Held | null = held, back = false) {
     settleHeader();
     pageChangeOver();
   };
-  if (!h.asked) return clear(); // the page has not moved: it looks just like the copy
-  if (!back) {
-    goToTop(h.x, h.y);
-    forgetPlace();
-    late = h.to;
+  if (!h.moved) return clear(); // the page has not moved: it looks just like the copy
+  if (back) {
+    afterHold(clear);
+    return;
   }
-  afterHold(clear);
+  forgetPlace();
+  if (h.asked) late = h.to;
+  glideTo(() => afterHold(clear), h.x, h.y);
 }
 
 /**
@@ -680,13 +691,13 @@ export function lateToTop(path: string, placed: boolean) {
 /**
  * A new page is being put in (page-entrance.tsx). Whether it is the one asked for after a hold (or where the server
  * sent that one on to): its copy is on screen and the page at its top already. A new page put in before the hold
- * asked for its own (Back, say) lets the hold go.
+ * asked for its own lets the hold go (that page shows as it comes).
  */
 export function takeHeld(): boolean {
   const h = held;
   if (!h) return false;
   if (!h.asked) {
-    dropHeld(h);
+    dropHeld(h, true);
     return false;
   }
   held = null;

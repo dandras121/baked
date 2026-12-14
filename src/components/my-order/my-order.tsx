@@ -8,6 +8,7 @@ import { removeFromMyOrder } from "@/app/(site)/order/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { formatPrice } from "@/lib/money";
+import { PAGE_SETTLED } from "@/motion/page-entrance";
 import {
   editHref,
   EMPTY_ORDER,
@@ -79,20 +80,26 @@ export function MyOrderButton() {
   }, [load]);
 
   // The last 140 px of the page: the button steps aside for the footer's last row (the footer itself never
-  // changes, Bohoka 2026-11-01).
+  // changes, Bohoka 2026-11-01). Over a page change held at its click (html[data-page-held], page-entrance.ts) it
+  // stays as it is till the new page sets off: the page goes to its top under the old page's copy, and the button
+  // came back for a moment as the old page still showed (Bohoka's video 2026-12-14).
   const [away, setAway] = useState(false);
   useEffect(() => {
-    const check = () =>
+    const check = () => {
+      if (document.documentElement.hasAttribute("data-page-held")) return;
       setAway(
         window.scrollY + window.innerHeight >
           document.documentElement.scrollHeight - 140,
       );
+    };
     check();
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
+    window.addEventListener(PAGE_SETTLED, check);
     return () => {
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
+      window.removeEventListener(PAGE_SETTLED, check);
     };
   }, [pathname]);
 

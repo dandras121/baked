@@ -1,16 +1,18 @@
-// Changing pages without a flash on Safari. Measured frame by frame in Bohoka's videos (2026-12-14; the iPad one at
-// 20:24 most clearly): whatever Safari has to draw anew — a part just put on screen, or a part whose hold on the
-// screen changed (sticky or fixed set into the page) — shows blank till a later frame: one to three frames on an idle
-// page, till the page's work is done on a busy one (100 ms while the new page was put in). Parts that stay as they
-// are keep their picture: they may move, fade or scroll. So a page change from a link (page-entrance.ts):
-// - is held at its click till the old page's copy has been on screen HOLD_MS and HOLD_FRAMES frames (surely drawn);
-// - then the page goes to its top under the copy, plainly (goToTop): the header, the copy and the bars held to the
-//   screen stay exactly as they are. Setting them into the page for the jump (pinHeld) is what made the header and
-//   the copy blank while the page's top showed: the jump Bohoka saw, the bigger the further down he was;
-// - only then is the new page asked for (goTo);
+// Changing pages without a flash on the iPhone and iPad. Measured frame by frame in Bohoka's videos (2026-12-14, the
+// iPad at 20:24 and 23:37) and found in Safari's own code (WebKit bug 310087, fixed there in April 2026, still on
+// devices): when the page jumps somewhere itself (scrollTo at once), Safari draws the next frames — about five — as
+// if the page were still where it was. Every part drawn on a layer of its own that is now on screen comes out blank:
+// the sticky header, the old page's still copy, a full-screen bar; the plain page under them shows through (the old
+// page's top, the jump Bohoka saw — the further down he was, the more of it). Whether those parts are held to the
+// screen or set into the page for the jump makes no difference (both were tried). A scroll Safari makes itself, as
+// for a finger (scrollTo smoothly), has no such frames. So a page change from a link (page-entrance.ts):
+// - puts the old page's copy on screen, still, over the page (it is drawn within a frame or two: whenDrawn);
+// - then the page goes to its top under the copy (glideTo): smoothly on an iPhone or iPad — the copy, the header and
+//   the bars stay exactly as they are, nothing on screen moves — and at once elsewhere (no such frames there);
+// - only once it is there is the new page asked for (goTo);
 // - where the page was is kept for Back (keepPlace, below).
-// pinHeld stays for the phone / tablet menu (ANIM-03) and the cake card (card-to-page.ts): what covers the page there
-// has been on screen long before and needs no drawing (the menu's moving circles, the card's plain white).
+// The phone / tablet menu (ANIM-03) goes to the top the same way under its white. The cake card (card-to-page.ts)
+// still jumps at once, its parts set in the page for it (pinHeld): Bohoka accepted it as it is (2026-12-14).
 
 type Router = {
   push: (href: string, options?: { scroll?: boolean }) => void;
@@ -72,6 +74,78 @@ export function afterHold(fn: () => void): () => void {
 export function goToTop(x = 0, y = 0) {
   if (scrollX !== x || scrollY !== y)
     scrollTo({ left: x, top: y, behavior: "instant" });
+}
+
+let blanks: boolean | undefined;
+/**
+ * Whether a jump the page makes itself blanks the parts drawn on their own layers for a few frames here (above): the
+ * iPhone and iPad, every browser on them (Safari's engine; -webkit-touch-callout is theirs alone, an iPad that calls
+ * itself a Mac included).
+ */
+export function jumpsBlank() {
+  if (blanks === undefined)
+    blanks =
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("-webkit-touch-callout", "none");
+  return blanks;
+}
+
+/** Frames a copy just put on screen gets before the page moves under it on an iPhone or iPad (whenDrawn). */
+const DRAWN_FRAMES = 3;
+
+/**
+ * Runs `fn` once a part put on screen now is surely drawn: on an iPhone or iPad three frames (its picture is sent on
+ * the second, before anything asked for after it); elsewhere as afterHold. Returns a cancel.
+ */
+export function whenDrawn(fn: () => void): () => void {
+  return jumpsBlank() ? afterFrames(DRAWN_FRAMES, fn) : afterHold(fn);
+}
+
+/** Longest the page takes to glide (ms); should it not be there by then (a finger stopped it), it jumps. */
+const GLIDE_MS = 2000;
+
+/**
+ * Takes the page to `x`, `y` (its top by default) and runs `done` once it is there: on an iPhone or iPad smoothly — a
+ * scroll Safari makes itself, which never blanks a part (above) — elsewhere at once (`done` then runs straight away).
+ * Returns a stop (`done` is not run then; the page stays where it has got to).
+ */
+export function glideTo(done: () => void, x = 0, y = 0): () => void {
+  const top = Math.max(
+    0,
+    Math.min(y, document.documentElement.scrollHeight - innerHeight),
+  );
+  const left = Math.max(0, x);
+  const there = () =>
+    Math.abs(scrollX - left) < 1 && Math.abs(scrollY - top) < 1;
+  if (there() || !jumpsBlank()) {
+    goToTop(left, top);
+    done();
+    return () => {};
+  }
+  let frame = 0;
+  let steady = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
+  const finish = () => {
+    stop();
+    done();
+  };
+  // There once it reads so two frames running (Safari's last step has come with it).
+  const check = () => {
+    steady = there() ? steady + 1 : 0;
+    if (steady >= 2) finish();
+    else frame = requestAnimationFrame(check);
+  };
+  const timer = window.setTimeout(() => {
+    goToTop(left, top);
+    finish();
+  }, GLIDE_MS);
+  scrollTo({ left, top, behavior: "smooth" });
+  frame = requestAnimationFrame(check);
+  return stop;
 }
 
 // Back to where the visitor was. A page change here takes the page to its top before the new page's history entry is

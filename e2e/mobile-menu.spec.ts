@@ -385,3 +385,122 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("link", { name: "About Linda" })).toBeVisible();
   });
 });
+
+/** Safari's engine, as on an iPhone or iPad (page-change.ts jumpsBlank: -webkit-touch-callout is theirs alone). */
+const likeAnIPhone = (page: Page) =>
+  page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = ((a: string, b?: string) =>
+      a === "-webkit-touch-callout"
+        ? true
+        : b === undefined
+          ? supports(a)
+          : supports(a, b)) as typeof CSS.supports;
+  });
+
+/**
+ * `path`, scrolled down, the menu opened and the item `label` tapped. Script clicks: a test's own click first scrolls
+ * the sticky header "into view", moving the page. Returns where the page was and its place, path and the menu's state
+ * on every frame from the tap.
+ */
+async function selectScrolledDown(page: Page, path: string, label: string) {
+  await page.goto(path);
+  // (settled: the menu's pages are fetched ahead a moment after load)
+  await page.waitForTimeout(1200);
+  await page.evaluate(() =>
+    scrollTo(0, Math.min(900, document.body.scrollHeight - innerHeight - 50)),
+  );
+  await page.waitForTimeout(300);
+  const from = await page.evaluate(() => scrollY);
+  expect(from).toBeGreaterThan(300);
+  await button(page).evaluate((b) => (b as HTMLElement).click());
+  await expect(overlay(page)).toHaveAttribute("data-state", "open", {
+    timeout: 2000,
+  });
+  expect(await page.evaluate(() => scrollY)).toBe(from);
+  await page.evaluate((label) => {
+    const w = window as unknown as {
+      steps: [string, number, string][];
+      stepsDone: boolean;
+    };
+    w.steps = [];
+    w.stepsDone = false;
+    const t0 = performance.now();
+    const look = () => {
+      w.steps.push([
+        location.pathname,
+        Math.round(scrollY),
+        document.querySelector<HTMLElement>("#site-menu")!.dataset.state ?? "",
+      ]);
+      if (performance.now() - t0 < 2500) requestAnimationFrame(look);
+      else w.stepsDone = true;
+    };
+    [...document.querySelectorAll<HTMLAnchorElement>("#site-menu a")]
+      .find((a) => a.textContent?.trim() === label)!
+      .click();
+    look();
+  }, label);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window as unknown as { stepsDone: boolean }).stepsDone,
+        ),
+      { timeout: 5000 },
+    )
+    .toBe(true);
+  const steps = await page.evaluate(
+    () => (window as unknown as { steps: [string, number, string][] }).steps,
+  );
+  return { from: Math.round(from), steps };
+}
+
+/** On the way to the top: many places, never down again (a glide, not a jump). */
+function glided(steps: [string, number, string][], from: number) {
+  const top = steps.findIndex((s) => s[1] === 0);
+  expect(top).toBeGreaterThan(0);
+  const way = steps.slice(0, top + 1).map((s) => s[1]);
+  expect(
+    new Set(way.filter((v) => v > 0 && v < from)).size,
+  ).toBeGreaterThanOrEqual(3);
+  way.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(way[i]));
+  return top;
+}
+
+test("on an iPhone or iPad, from a page scrolled down: the page behind glides to its top under the white (a jump blanked the menu and the header there for a few frames), and only then is the new page asked for; Back returns to where it was", async ({
+  page,
+}) => {
+  await likeAnIPhone(page);
+  const { from, steps } = await selectScrolledDown(page, "/terms", "Cakes");
+  const top = glided(steps, from);
+  const changed = steps.findIndex((s) => s[0] === "/cakes");
+  expect(changed).toBeGreaterThan(top);
+  // The menu covers it all the while (from the frame after the tap).
+  for (const s of steps.slice(1, changed + 1)) expect(s[2]).toBe("selecting");
+  await expect(overlay(page)).toBeHidden({ timeout: 3000 });
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
+});
+
+test("A§7.2 the current page's item, from a page scrolled down: the page reloads at its top (on an iPhone or iPad gliding there under the white once the menu's history entry has gone)", async ({
+  page,
+}) => {
+  for (const iPhone of [false, true]) {
+    if (iPhone) await likeAnIPhone(page);
+    await page.goto("/gallery");
+    const { from, steps } = await selectScrolledDown(page, "/faq", "FAQ");
+    // It stays where it was till the menu's history entry goes at 240 ms (going back to the page's own entry puts it
+    // back there): the first 10 frames.
+    for (const s of steps.slice(0, 10))
+      expect(s.slice(0, 2)).toEqual(["/faq", from]);
+    if (iPhone) glided(steps, from);
+    await expect(overlay(page)).toBeHidden({ timeout: 3000 });
+    await expect(page).toHaveURL(/\/faq$/);
+    expect(await page.evaluate(() => scrollY), `iPhone: ${iPhone}`).toBe(0);
+    // Back is not eaten: the page before.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/gallery$/);
+  }
+});
