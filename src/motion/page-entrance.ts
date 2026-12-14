@@ -179,7 +179,8 @@ export function startOnFirstFrame(done: () => void): () => void {
           a instanceof CSSAnimation &&
           a.animationName.startsWith("bbl-page-entrance"),
       );
-    if (runs.length) {
+    // The new page's own run starts at once; the old picture's only when the browser shows the transition.
+    if (runs.some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement)) {
       restart();
       last = now;
       frame = requestAnimationFrame(watch);

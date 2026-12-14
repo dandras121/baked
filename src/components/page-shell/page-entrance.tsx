@@ -17,8 +17,8 @@ import { holdTitle } from "./provisional-title";
 /**
  * The page entrance (page-entrance.ts; Bohoka 2026-12-13 / 12-14): keeps track of the page shown and the notes
  * (menu, Back), and decides as the new page commits whether it rises in. With view transitions it marks <html>
- * inside the transition's update (page-entrance.css plays it); without, it plays the rise itself on the content
- * under the header, before the new page's first paint.
+ * inside the transition's update (page-entrance.css plays it: the live page rises over the old screen's picture);
+ * without, it plays the rise itself on the content under the header, before the new page's first paint.
  */
 export function PageEntrance() {
   const pathname = usePathname();
@@ -47,13 +47,19 @@ export function PageEntrance() {
     notePath(pathname);
     if (!run) return;
     if (hasViewTransitions()) {
-      // Runs inside the view transition's update, after the old page was captured (page-entrance.css).
+      // Runs inside the view transition's update, after the old screen's picture was taken (page-entrance.css):
+      // the new page is not pictured but shown live, under the old picture, which is cut away as it rises.
       const root = document.documentElement;
       root.dataset.entering = "";
-      const stopWaiting = startOnFirstFrame(() => delete root.dataset.entering);
+      root.style.viewTransitionName = "none";
+      const settle = () => {
+        delete root.dataset.entering;
+        root.style.viewTransitionName = "root";
+      };
+      const stopWaiting = startOnFirstFrame(settle);
       return () => {
         stopWaiting();
-        delete root.dataset.entering;
+        settle();
       };
     }
     const content = document.querySelector<HTMLElement>("[data-page-content]");

@@ -2,22 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The page entrance (Bohoka 2026-12-13 / 12-14, DEVIATIONS): a new page rises in from the bottom over the old one,
 // which stays on screen until it is covered, and bounces off the header two or three times, each smaller, in under
-// 1 s; it starts at once. With view transitions (Chromium here) the browser moves a picture of the new screen; without
-// them (`noViewTransitions`) the content itself rises. Not after the menu (ANIM-03), Back / Forward, between checkout
+// 1 s; it starts at once. With view transitions (Chromium here) the live new page rises while a picture of the old
+// screen is cut away above it; without them (`noViewTransitions`) the content itself rises over nothing. Not after the menu (ANIM-03), Back / Forward, between checkout
 // steps (ANIM-18), or with reduced motion.
 
 type Sample = {
-  /** The new screen's picture is not shown (it has the header's place empty); the new page's content is. */
-  pictures: {
-    newScreen: string;
-    oldPage: string;
-    backdrop: string;
-  };
+  /** Only the old screen is pictured: the new page is live (html's name is off while it rises). */
+  rootName: string;
   at: number[];
   /** 100 ms in: the rise starts slowly, so most of the way is still ahead (not a jump). */
   early: number;
-  /** The old page's picture: shown, fully, until the new one covers it (480 ms), then gone. */
-  old: { display: string; atStart: string; covered: string };
+  /** The old page's picture: shown, cut away from below as the new page rises; nothing left at 480 ms. */
+  old: { display: string; clip: string[] };
   startedAfter: number;
   total: number;
 };
@@ -60,7 +56,7 @@ async function watch(page: Page, noViewTransitions = false) {
         // React starts one for every page change; only those with the entrance count.
         if (html.dataset.entering === undefined) return;
         w.__entrances++;
-        const named = (name: string, pe: string) =>
+        const named = (name: string, pe: string | null) =>
           document
             .getAnimations()
             .find(
@@ -68,42 +64,33 @@ async function watch(page: Page, noViewTransitions = false) {
                 (a as CSSAnimation).animationName === name &&
                 (a.effect as KeyframeEffect).pseudoElement === pe,
             );
-        // Only screen-sized pictures move: the new page's content (its own picture, cut at one screen) over the old
-        // screen.
-        const a = named("bbl-page-entrance", "::view-transition-new(page)");
+        const a = named("bbl-page-entrance", null);
         const cover = named(
-          "bbl-page-entrance-cover",
+          "bbl-page-entrance-uncover",
           "::view-transition-old(root)",
         );
         if (!a || !cover || w.__sample) return;
-        const pe = "::view-transition-new(page)";
+        const content = (a.effect as KeyframeEffect).target!;
         const y = (ms: number) => {
           a.currentTime = ms;
           return parseFloat(
-            getComputedStyle(html, pe).translate.split(" ")[1] ?? "0",
+            getComputedStyle(content).translate.split(" ")[1] ?? "0",
           );
         };
-        const oldOpacity = (ms: number) => {
+        const clip = (ms: number) => {
           cover.currentTime = ms;
-          return getComputedStyle(html, "::view-transition-old(root)").opacity;
+          return getComputedStyle(html, "::view-transition-old(root)").clipPath;
         };
         a.pause();
         cover.pause();
-        const shown = (p: string) => getComputedStyle(html, p).display;
         w.__sample = {
-          pictures: {
-            newScreen: shown("::view-transition-new(root)"),
-            oldPage: shown("::view-transition-old(page)"),
-            backdrop: getComputedStyle(html, "::view-transition")
-              .backgroundColor,
-          },
+          rootName: html.style.viewTransitionName,
           at: [0, 480, 600, 720, 790, 860, 900].map(y),
           early: y(100),
           old: {
             display: getComputedStyle(html, "::view-transition-old(root)")
               .display,
-            atStart: oldOpacity(0),
-            covered: oldOpacity(520),
+            clip: [0, 240, 480, 520, 900].map(clip),
           },
           startedAfter,
           total: a.effect!.getComputedTiming().endTime as number,
@@ -165,15 +152,13 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.total).toBeLessThan(1000);
   // It starts within a few frames of the press: no wait, no empty screen.
   expect(s.startedAfter).toBeLessThan(250);
-  // The old page stays on screen under the new one until it is covered.
-  expect(s.old).toEqual({ display: "block", atStart: "1", covered: "0" });
-  // The new page is its content's picture, at most one screen high, and reaching past the bottom of the screen; behind
-  // it, white (the gap under the header in the bounces).
-  expect(s.pictures).toMatchObject({
-    newScreen: "none",
-    oldPage: "none",
-    backdrop: "rgb(255, 255, 255)",
-  });
+  // The new page is live; the old screen's picture is cut away from below as it rises, all gone at 480 ms.
+  expect(s.rootName).toBe("none");
+  expect(s.old.display).toBe("block");
+  const [c0, c240, c480, c520, c900] = s.old.clip;
+  expect(c0).not.toBe(c240);
+  expect(c240).not.toBe(c480);
+  expect([c520, c900]).toEqual([c480, c480]);
   // From the bottom of the screen (its top at the screen's bottom edge), to the header at 480 ms, then 3 bounces.
   const header = await page
     .locator("[data-site-header]")
@@ -191,11 +176,11 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(await offset(page)).toBe(0);
 });
 
-test("while the entrance runs, the new page's content picture is one screen high and starts under the header", async ({
+test("while the entrance runs, the new page is live and the gap under the header in the bounces is white", async ({
   page,
 }) => {
-  // Safari takes the screen's picture only down to its toolbar; the content's own picture reaches behind it. Its top is
-  // the page's own top, white on every public page, like the backdrop of the bounces.
+  // Safari cuts view-transition pictures at its bottom toolbar; the live page is drawn behind it as always. The gap
+  // under the header in the bounces is white like the top of every public page.
   for (const path of ["/cakes", "/bespoke", "/about", "/allergens"]) {
     await page.goto(path);
     const r = await page.evaluate(() => {
@@ -204,8 +189,7 @@ test("while the entrance runs, the new page's content picture is one screen high
         "[data-page-content]",
       )!;
       root.dataset.entering = "";
-      const box = content.getBoundingClientRect();
-      const name = getComputedStyle(content).viewTransitionName;
+      const frame = getComputedStyle(content.parentElement!);
       const header = document
         .querySelector("[data-site-header]")!
         .getBoundingClientRect().bottom;
@@ -213,20 +197,19 @@ test("while the entrance runs, the new page's content picture is one screen high
         .elementsFromPoint(5, header + 2)
         .map((e) => getComputedStyle(e).backgroundColor)
         .find((c) => c !== "rgba(0, 0, 0, 0)");
-      delete root.dataset.entering;
-      return {
-        name,
-        top: box.top - header,
-        reachesBelow: box.bottom >= innerHeight,
-        oneScreen: box.height <= Math.max(innerHeight, screen.height) + 1,
+      const r = {
+        pictured: getComputedStyle(content).viewTransitionName,
+        gap: frame.backgroundColor,
+        overflow: frame.overflow,
         under,
       };
+      delete root.dataset.entering;
+      return r;
     });
     expect(r, path).toEqual({
-      name: "page",
-      top: 0,
-      reachesBelow: true,
-      oneScreen: true,
+      pictured: "none",
+      gap: "rgb(255, 255, 255)",
+      overflow: "clip",
       under: "rgb(255, 255, 255)",
     });
   }
