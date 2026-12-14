@@ -46,26 +46,41 @@ export function PageEntrance() {
     takeNotes();
     notePath(pathname);
     if (!run) return;
-    if (hasViewTransitions()) {
-      // Runs inside the view transition's update, after the old screen's picture was taken (page-entrance.css):
-      // the new page is not pictured but shown live, under the old picture, which is cut away as it rises.
-      const root = document.documentElement;
-      root.dataset.entering = "";
-      root.style.viewTransitionName = "none";
-      const settle = () => {
-        delete root.dataset.entering;
-        root.style.viewTransitionName = "root";
-      };
-      const stopWaiting = startOnFirstFrame(settle);
-      return () => {
-        stopWaiting();
-        settle();
-      };
-    }
-    const content = document.querySelector<HTMLElement>("[data-page-content]");
-    if (!content) return;
-    stop.current();
-    stop.current = playEntrance(content);
+    // Next.js scrolls the new page to its top in a layout effect that runs after this one: it must find the content
+    // in its place, or it scrolls to where the pushed-down content is (the iPhone opened the page half-way down and
+    // jumped back at the end, Bohoka's video 2026-12-14). So the rise starts just after this commit's effects.
+    let cancelled = false;
+    let stopRun = () => {};
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (hasViewTransitions()) {
+        // Still inside the view transition's update, after the old screen's picture was taken (page-entrance.css):
+        // the new page is not pictured but shown live, under the old picture, which is cut away as it rises.
+        const root = document.documentElement;
+        root.dataset.entering = "";
+        root.style.viewTransitionName = "none";
+        const settle = () => {
+          delete root.dataset.entering;
+          root.style.viewTransitionName = "root";
+        };
+        const stopWaiting = startOnFirstFrame(settle);
+        stopRun = () => {
+          stopWaiting();
+          settle();
+        };
+        return;
+      }
+      const content = document.querySelector<HTMLElement>(
+        "[data-page-content]",
+      );
+      if (!content) return;
+      stop.current();
+      stop.current = playEntrance(content);
+    });
+    return () => {
+      cancelled = true;
+      stopRun();
+    };
   }, [pathname]);
 
   useEffect(() => () => stop.current(), []);

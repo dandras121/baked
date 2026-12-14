@@ -215,6 +215,38 @@ test("while the entrance runs, the new page is live and the gap under the header
   }
 });
 
+test("from a page scrolled down, the new page opens at its top, even when its pushed-down content starts below the screen", async ({
+  page,
+}) => {
+  // The iPhone opened the new page half-way down and jumped back at the end (Bohoka's video 2026-12-14): Next.js
+  // scrolled to where the pushed-down content was. Here the content is pushed further than the screen, as there.
+  await page.goto("/faq");
+  await page.addStyleTag({
+    content: ":root { --entrance-from: calc(100dvh + 40px) !important; }",
+  });
+  const link = page.getByRole("link", { name: "Get in touch" }).first();
+  await link.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  await link.click();
+  await expect(page).toHaveURL(/\/contact$/);
+  const during = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const ys: number[] = [];
+        const look = () => {
+          if (document.documentElement.dataset.entering !== undefined)
+            ys.push(scrollY);
+          if (ys.length < 10) requestAnimationFrame(look);
+          else resolve(ys);
+        };
+        look();
+      }),
+  );
+  expect(during).toEqual(Array(10).fill(0));
+  await settledPage(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("without view transitions the content itself rises, and nothing is left clipped", async ({
   page,
 }, testInfo) => {
