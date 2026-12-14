@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { formatPrice } from "@/lib/money";
+import { changePage } from "@/motion/page-entrance";
 import {
   isAuthenticationFailure,
   PAY_COPY as OUTCOME_COPY,
@@ -220,7 +221,7 @@ function PayForm({
     status: string | undefined,
   ): Promise<boolean> {
     if (!error && status && ["succeeded", "processing"].includes(status)) {
-      router.push("/order/confirmed");
+      changePage(router, "/order/confirmed"); // opens like a link's page change (page-entrance.ts)
       return true;
     }
     await paymentDidNotGoThrough();

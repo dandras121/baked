@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { changePage } from "@/motion/page-entrance";
 import styles from "./checkout.module.css";
 
 export const CONFIRMING_COPY = {
@@ -35,7 +36,7 @@ export function Confirming() {
         .catch(() => null);
       if (stopped) return;
       if (r?.state === "confirmed") return router.refresh();
-      if (r?.state === "failed") return router.replace("/order/pay");
+      if (r?.state === "failed") return changePage(router, "/order/pay", true);
       const spent = Date.now() - start;
       if (spent >= STOP_MS) return setPhase("long");
       if (spent >= QUIET_MS) setPhase("still");

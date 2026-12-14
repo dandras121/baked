@@ -24,14 +24,18 @@
 }
 
 /* The old page's copy: fixed where the old page was on screen, under the header (page-entrance.ts sets its top
-   edge), never in the way. From its click to its end it stays one drawn layer with the page's own background: on
-   Safari a layer made or let go, or a background changed, while on screen showed blank for a frame (a flash). */
+   edge), over the old page (which goes to its top under it) and taking the taps meant for it. From the click to the
+   end it stays exactly as it was put on screen — one drawn layer, its place, size, stacking and background never
+   changed (only faded at the end): whatever Safari has to draw anew shows blank for a frame or more (page-change.ts).
+   Its height is the large screen's (toolbars hidden), so Safari's toolbar changing size never resizes it. */
 [data-entrance-old] {
   position: fixed;
-  inset: 0;
-  z-index: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100lvh;
+  z-index: 7;
   overflow: hidden;
-  pointer-events: none;
   background: var(--colour-paper);
   will-change: transform;
 }
@@ -40,16 +44,9 @@
   display: none;
 }
 
-/* Held at the click (page-change.ts): the copy covers the old page, which goes to its top under it, and takes the
-   taps meant for it, till the new page is in and rises over it. Only its stacking changes then. */
-[data-entrance-old][data-holding] {
-  z-index: 8;
-  pointer-events: auto;
-}
-
 /* On the iPhone and iPad (Safari's own feature) the parts that stay on screen over a page change are always their
-   own drawn layers: the jump to the top under the copy moves them as drawn (page-change.ts sets them in the page
-   for it), like the cake card's white, never drawn anew (the header flashed, Bohoka 2026-12-14). */
+   own drawn layers (the menu, ANIM-03, and the cake card set them in the page for the jump to the top:
+   page-change.ts). */
 @supports (-webkit-touch-callout: none) {
   [data-site-header],
   [data-cookie-bar],
@@ -62,11 +59,11 @@ html[data-entering] [data-entrance-old] {
   animation: bbl-page-entrance-old 1880ms both;
 }
 
-/* The new page's content rises over it (the page never grows while it is pushed down: page-shell.module.css), and in
-   the bounces the gap under the header is white. */
+/* The new page's content rises over it (the page never grows while it is pushed down: page-shell.module.css), under
+   the cookie bar (9) and the header (10); in the bounces the gap under the header is white. */
 html[data-entering] [data-page-content] {
   position: relative;
-  z-index: 1;
+  z-index: 8;
   background: var(--colour-white);
   animation: bbl-page-entrance 1880ms both;
   will-change: translate;

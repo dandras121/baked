@@ -258,6 +258,32 @@ test("Back while the picture travels: it clears away and the card is as it was",
   ).toBe("visible");
 });
 
+test("Back from a cake page opened by its card shows the cakes where they were", async ({
+  page,
+}) => {
+  // The page goes to its top under the white before the cake page's history entry is made: the browser would keep
+  // the top as the list's place (Back opened the list at its top). The place is kept for Back instead.
+  await page.goto("/cakes");
+  const card = page.locator("[data-cake-card]:visible").last();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(300);
+  const from = await page.evaluate(() => scrollY);
+  expect(from).toBeGreaterThan(200);
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(/\/cakes\/[a-z-]+$/);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
+  });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cakes$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
+  // From here on the browser keeps the list's place itself, as usual.
+  expect(await page.evaluate(() => history.scrollRestoration)).toBe("auto");
+  await page.goForward();
+  await expect(page).toHaveURL(/\/cakes\/[a-z-]+$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("reduced motion: the cake page simply appears", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await watchFlight(page);

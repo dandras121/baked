@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HOLD_FRAMES, HOLD_MS, heldLongEnough } from "./page-change";
 import {
   ENTRANCE_MS,
   entranceKeyframes,
@@ -75,5 +76,18 @@ describe("page entrance (Bohoka 2026-12-13)", () => {
     expect(
       entranceRuns({ ...base, from: "/cakes/the-lothian", to: "/order/when" }),
     ).toBe(true);
+  });
+
+  // Safari shows what it has to draw anew blank for a frame or more (Bohoka's iPad video 2026-12-14): the old page's
+  // copy is held on screen till it is surely drawn before the page goes to its top under it (page-change.ts).
+  it("a page change from a link is held 150 ms and 8 frames, both", () => {
+    expect(HOLD_MS).toBe(150);
+    expect(HOLD_FRAMES).toBe(8);
+    expect(heldLongEnough(150, 8)).toBe(true);
+    expect(heldLongEnough(400, 30)).toBe(true);
+    // Fast frames (a 120 Hz screen) are not enough by themselves; nor is the time with few frames (a busy page).
+    expect(heldLongEnough(70, 8)).toBe(false);
+    expect(heldLongEnough(149, 20)).toBe(false);
+    expect(heldLongEnough(300, 7)).toBe(false);
   });
 });

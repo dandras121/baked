@@ -11,7 +11,14 @@
 // The page change itself waits under the white (page-change.ts; Bohoka's iPad video 2026-12-14 18:30: the cake page
 // showed for a moment before the old page came back over it): the click is held till the white has covered the old
 // page; then the page goes to its top under it and the cake page is put in, unseen, and comes up around the picture.
-import { afterFrames, goTo, toTopHeld, type pageLink } from "./page-change";
+import {
+  afterFrames,
+  forgetPlace,
+  goTo,
+  keepPlace,
+  toTopHeld,
+  type pageLink,
+} from "./page-change";
 import { isMotionReduced } from "./reduced-motion";
 
 /** The way from the card to the cake page's picture, from the tap (ms). */
@@ -394,8 +401,10 @@ function watch(f: Flight) {
     const target = f.target?.isConnected ? f.target : null;
     if (!target) {
       // The page never came, or the visitor went elsewhere: the motion clears away.
-      if (t > STALE_MS || (f.ready && location.pathname !== f.path))
+      if (t > STALE_MS || (f.ready && location.pathname !== f.path)) {
+        if (f.asked) forgetPlace(); // (the page shown keeps its scroll as usual)
         return finish(f, true);
+      }
       return watch(f);
     }
     if (!f.seenAt) f.seenAt = now;
@@ -542,7 +551,7 @@ function takeOff(
     inset: "0",
     background: "var(--colour-paper)", // the page's own
     opacity: "0",
-    // Its own layer: the jump to the top under it moves it as drawn (page-entrance.css, data-holding).
+    // Its own layer: the jump to the top under it moves it as drawn (page-change.ts).
     willChange: "transform",
   });
   veil.append(white);
@@ -673,6 +682,7 @@ function begin(
       afterFrames(1, () => {
         if (f.over || f.asked) return;
         f.asked = true;
+        keepPlace(); // Back shows the cakes where they were (page-change.ts)
         f.release = toTopHeld();
         goTo(f.href);
       }),

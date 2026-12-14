@@ -5,6 +5,8 @@
 // Fluid (Bohoka 2026-12-14: „ne legyen szünet a gombnyomás és az animáció között … ne legyen töltés közte”): the
 // old page stays on screen, exactly as it was (a still copy, copyOldPage), and the new page rises over it
 // (page-entrance.tsx, page-entrance.css). entranceKeyframes below is the motion's reference (the CSS has its numbers).
+// A page change from a link is held at its click till that copy is surely drawn; then the page goes to its top under
+// it, and only then is the new page asked for (holdEntrance; page-change.ts says why).
 //
 // It does not run where a motion of its own already opens the page:
 // - the phone / tablet menu (ANIM-03), which reveals the new page under its circles;
@@ -13,7 +15,14 @@
 // - a cake card opening its cake page (card-to-page.ts);
 // - the first load of a visit, a reload, or the same page with another query or #hash.
 import { cardOpens } from "./card-to-page";
-import { afterFrames, goTo, toTopHeld, type pageLink } from "./page-change";
+import {
+  afterHold,
+  forgetPlace,
+  goTo,
+  goToTop,
+  keepPlace,
+  type pageLink,
+} from "./page-change";
 import { isMotionReduced } from "./reduced-motion";
 
 export const ENTRANCE_MS = 940;
@@ -273,8 +282,8 @@ export function copyOldPage(
   copy.inert = true;
   copy.setAttribute("aria-hidden", "true");
 
-  /** Puts the copy on screen (in `frame`, under the header) and finishes it there. */
-  return function show(frame: HTMLElement) {
+  /** Puts the copy on screen (in `frame`, under the header) and finishes it there. Returns the copy. */
+  return function show(frame: HTMLElement): HTMLElement {
     frame.style.clipPath = `inset(${Math.max(0, headerBottom)}px 0 0 0)`;
     frame.append(copy);
     // Its motions going on from where they stand. A CSS animation the page had finished starts anew in the copy:
@@ -330,6 +339,7 @@ export function copyOldPage(
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
         to[i].style.translate = `${dx}px ${dy}px`;
     }
+    return copy;
   };
 }
 
@@ -401,14 +411,14 @@ const SLOW_FRAME_MS = 100;
 
 /**
  * Runs the entrance (page-entrance.css has the motion; html[data-entering] is set): from its start, every part
- * together (the new page's rise and the old page's copy), on the second frame after the new page is in, or on the
- * third when the second came slow — the first frame of a new page can take long (Safari: about 170 ms on an iPhone),
- * and a rise started in it ran on unseen, then showed half-way (Bohoka 2026-12-14: „félúton … aztán hirtelen
- * ugrott”), and once its first screen's pictures are ready (firstScreenPictures). Till then everything waits at its
- * start (the old page on screen, as it was). It lets go two frames after
- * the 940 ms motion (the run rests in place till then: Safari runs it apart from the page, and a run that ended
- * there while the page was busy showed for a few frames where the page was last drawn). `done` runs once, when it
- * is over or stopped. Returns a stop.
+ * together (the new page's rise and the old page's copy), once the new page has had three frames (it is put on
+ * screen below it, out of sight, and drawn a frame or more later: page-change.ts) and the last of them came on time
+ * — the first frame of a new page can take long (Safari: about 170 ms on an iPhone), and a rise started in it ran on
+ * unseen, then showed half-way (Bohoka 2026-12-14: „félúton … aztán hirtelen ugrott”) — and once its first screen's
+ * pictures are ready (firstScreenPictures). Till then everything waits at its start (the old page on screen, as it
+ * was). It lets go two frames after the 940 ms motion (the run rests in place till then: Safari runs it apart from
+ * the page, and a run that ended there while the page was busy showed for a few frames where the page was last
+ * drawn). `done` runs once, when it is over or stopped. Returns a stop.
  */
 export function runEntrance(done: () => void): () => void {
   let frame = 0;
@@ -453,7 +463,7 @@ export function runEntrance(done: () => void): () => void {
     if (stopped) return;
     frames += 1;
     const onTime = now - last < SLOW_FRAME_MS;
-    if (ready && (frames >= 3 || (frames === 2 && onTime))) return start();
+    if (ready && frames >= 3 && (onTime || frames >= 6)) return start();
     last = now;
     frame = requestAnimationFrame(wait);
   };
@@ -461,46 +471,85 @@ export function runEntrance(done: () => void): () => void {
   return end;
 }
 
-/** Frames the old page's copy is on screen before the page goes to its top and the new page is asked for. */
-const HOLD_FRAMES = 3;
-/** A held page change that has not come by then is let go (the old page shows again). */
-const HOLD_MS = 8000;
+/**
+ * The new page is in place under the old page's copy, but does not rise (cannot happen: a page change is held only
+ * when it opens with the entrance): the copy goes once the new page is surely drawn. Returns a stop (it goes then).
+ */
+export function uncoverPage(frame: HTMLElement): () => void {
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    cancel();
+    frame.replaceChildren();
+    frame.style.clipPath = "";
+    settleHeader();
+    pageChangeOver();
+  };
+  const cancel = afterHold(finish);
+  return finish;
+}
 
-/** A page change held at its click (holdEntrance): the old page's copy on screen, the new page asked for. */
+/** A held page change whose new page has not come this long after it was asked for is let go (ms). */
+const GIVE_UP_MS = 8000;
+
+/** A page change held at its click (holdEntrance): the old page's copy on screen, then the new page asked for. */
 type Held = {
-  path: string;
+  /** The new page's path. */
+  to: string;
   frame: HTMLElement;
-  /** The parts on screen, held to the screen again (page-change.ts). */
-  release: () => void;
+  copy: HTMLElement;
+  /** Where the page was scrolled at the click. */
+  x: number;
+  y: number;
+  /** The page has gone to its top under the copy and the new page has been asked for. */
+  asked: boolean;
   stop: () => void;
   timer: number;
 };
 let held: Held | null = null;
 
+/** A page change clicked while another one is on its way or opening: it follows once that one is over. */
+let next: (() => void) | null = null;
+
+/** The path of a held page change let go before its page came (dropHeld): should that page come after all, it opens
+ * at its top (lateToTop). */
+let late: string | null = null;
+
+/** Whether a page change is on its way or opening (the old page's copy on screen). */
+function changing() {
+  return (
+    held !== null ||
+    document.documentElement.dataset.entering !== undefined ||
+    document.querySelector("[data-entrance-old] > *") !== null
+  );
+}
+
+/** The page change is over (its copy gone): the one clicked meanwhile, if any, goes now. */
+export function pageChangeOver() {
+  const go = next;
+  next = null;
+  if (go) setTimeout(go, 0); // after the work that ended this one
+}
+
+/** Whether a page change from here to `path` opens with the entrance. */
+function entersTo(path: string) {
+  return entranceRuns({
+    from: shownPath ?? location.pathname,
+    to: path,
+    reduced: isMotionReduced(),
+    handled: fresh(skipAt) || cardOpens(path),
+    history: false,
+  });
+}
+
 /**
- * A plain click on a link to another page that opens with the entrance (page-change.ts): the click is held till the
- * old page's copy is on screen, drawn (it never shows late, over a new page already drawn: Bohoka's iPad videos
- * 2026-12-14); then the page goes to its top under it and the new page is asked for. Returns whether it held it.
+ * Holds a page change: the old page's copy goes on screen, exactly over the old page (Safari may draw it a frame or
+ * more later: the old page under it looks the same). Once it is surely drawn (page-change.ts afterHold) the page goes
+ * to its top under it — plainly: the header, the copy and the bars held to the screen stay exactly as they are — and
+ * `go` asks for the new page (at `to`). Returns whether it held it (else nothing has changed).
  */
-export function holdEntrance(
-  e: MouseEvent,
-  link: NonNullable<ReturnType<typeof pageLink>>,
-): boolean {
-  const { url } = link;
-  if (
-    !entranceRuns({
-      from: shownPath ?? location.pathname,
-      to: url.pathname,
-      reduced: isMotionReduced(),
-      handled: fresh(skipAt) || cardOpens(url.pathname),
-      history: false,
-    })
-  )
-    return false;
-  if (held) {
-    e.preventDefault(); // one page change at a time
-    return true;
-  }
+function hold(to: string, go: () => void): boolean {
   const content = document.querySelector<HTMLElement>("[data-page-content]");
   const frame = document.querySelector<HTMLElement>("[data-entrance-old]");
   if (!content || !frame) return false;
@@ -509,53 +558,141 @@ export function holdEntrance(
   try {
     show = copyOldPage(content, header?.getBoundingClientRect().bottom ?? 0);
   } catch {
-    return false; // the router changes the page as usual
+    return false;
   }
-  e.preventDefault();
   holdHeader();
-  frame.dataset.holding = "";
-  show(frame);
   const h: Held = {
-    path: url.pathname,
+    to,
     frame,
-    release: () => {},
+    copy: show(frame),
+    x: scrollX,
+    y: scrollY,
+    asked: false,
     stop: () => {},
     timer: 0,
   };
   held = h;
-  h.stop = afterFrames(HOLD_FRAMES, () => {
+  h.stop = afterHold(() => {
     if (held !== h) return;
-    h.release = toTopHeld();
-    goTo(url.pathname + url.search + url.hash);
+    h.asked = true;
+    keepPlace(); // Back shows this page where it is now
+    goToTop();
+    go();
+    h.timer = window.setTimeout(() => dropHeld(h), GIVE_UP_MS);
   });
-  h.timer = window.setTimeout(() => dropHeld(h), HOLD_MS);
   return true;
 }
 
-/** The held page change did not come (or Back was pressed): the old page shows again. */
-export function dropHeld(h: Held | null = held) {
+/**
+ * A plain click on a link to another page that opens with the entrance (motion-root.tsx): held (above). A click while
+ * another page change is on its way or opening follows it, once it is over (a click is never lost). Returns whether
+ * it took the click (else the router changes the page as usual).
+ */
+export function holdEntrance(
+  e: MouseEvent,
+  link: NonNullable<ReturnType<typeof pageLink>>,
+): boolean {
+  const { url } = link;
+  if (!entersTo(url.pathname)) return false;
+  const href = url.pathname + url.search + url.hash;
+  if (changing()) {
+    e.preventDefault();
+    next = () => {
+      if (location.pathname === url.pathname) return; // there already
+      if (
+        entersTo(url.pathname) &&
+        !changing() &&
+        hold(url.pathname, () => goTo(href))
+      )
+        return;
+      goTo(href, false, true);
+    };
+    return true;
+  }
+  if (!hold(url.pathname, () => goTo(href))) return false;
+  e.preventDefault();
+  return true;
+}
+
+type AppRouter = {
+  push: (href: string, options?: { scroll?: boolean }) => void;
+  replace: (href: string, options?: { scroll?: boolean }) => void;
+};
+
+/**
+ * A page change a script makes (the payment's confirmation, say), with the router it would use: held like a link's
+ * when it opens with the entrance (holdEntrance), else straight away as usual.
+ */
+export function changePage(router: AppRouter, href: string, replace = false) {
+  const url = new URL(href, location.href);
+  const to = url.pathname + url.search + url.hash;
+  const taken =
+    document.visibilityState === "visible" &&
+    url.pathname !== location.pathname &&
+    entersTo(url.pathname) &&
+    !changing() &&
+    hold(url.pathname, () =>
+      replace
+        ? router.replace(to, { scroll: false })
+        : router.push(to, { scroll: false }),
+    );
+  if (taken) return;
+  if (replace) router.replace(href);
+  else router.push(href);
+}
+
+/**
+ * The held page change did not come: the old page shows again, where it was — once it is drawn there again under the
+ * copy, the copy goes (should the new page come after all, it opens at its top: lateToTop). `back`: Back or Forward
+ * was pressed instead (the router then never puts the new page in); the page it opens shows (its own scroll), then
+ * the copy goes.
+ */
+export function dropHeld(h: Held | null = held, back = false) {
   if (!h || held !== h) return;
   held = null;
   h.stop();
   clearTimeout(h.timer);
-  h.frame.replaceChildren();
-  h.frame.style.clipPath = "";
-  delete h.frame.dataset.holding;
-  h.release();
-  settleHeader();
+  const clear = () => {
+    h.copy.remove();
+    if (!h.frame.childElementCount) h.frame.style.clipPath = "";
+    settleHeader();
+    pageChangeOver();
+  };
+  if (!h.asked) return clear(); // the page has not moved: it looks just like the copy
+  if (!back) {
+    goToTop(h.x, h.y);
+    forgetPlace();
+    late = h.to;
+  }
+  afterHold(clear);
 }
 
 /**
- * The new page held for at its click is being put in: its copy is on screen already. Returns the release (the parts
- * set in the page for the jump to the top, held to the screen again when the entrance is over), or null.
+ * A new page is shown (page-entrance.tsx; `placed`: Back or Forward has put it where it was left). The page of a held
+ * change let go that comes after all opens at its top (the router was asked to leave the scroll as it is, and the old
+ * page has gone back to where it was since).
  */
-export function takeHeld(path: string): (() => void) | null {
+export function lateToTop(path: string, placed: boolean) {
+  if (late === path && !placed) goToTop();
+  late = null;
+}
+
+/**
+ * A new page is being put in (page-entrance.tsx). Whether it is the one asked for after a hold (or where the server
+ * sent that one on to): its copy is on screen and the page at its top already. A new page put in before the hold
+ * asked for its own (Back, say) lets the hold go.
+ */
+export function takeHeld(): boolean {
   const h = held;
-  if (!h || h.path !== path) return null;
+  if (!h) return false;
+  if (!h.asked) {
+    dropHeld(h);
+    return false;
+  }
   held = null;
   h.stop();
   clearTimeout(h.timer);
-  return h.release;
+  return true;
 }
 
 /** Read and forget the notes (once per page change). */

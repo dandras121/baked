@@ -5,7 +5,9 @@
   isolation: isolate;
 }
 
-/* ANIM-24: the shadow fades in past scroll 0 (opacity only, 200 ms ease-out); reduced motion: at once. */
+/* ANIM-24: the shadow fades in past scroll 0 (opacity only, 200 ms ease-out); reduced motion: at once. Always its
+   own drawn layer, so a fade never makes one (Safari showed a part it had to draw anew blank for a frame or more:
+   src/motion/page-change.ts). */
 .shadow {
   position: absolute;
   inset: 0;
@@ -14,6 +16,7 @@
   opacity: 0;
   transition: opacity var(--duration-200) var(--ease-out);
   pointer-events: none;
+  will-change: opacity;
 }
 
 .root[data-scrolled] .shadow {

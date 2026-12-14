@@ -5,21 +5,26 @@ import { Component, useEffect, useLayoutEffect, useRef } from "react";
 import {
   copyOldPage,
   dropHeld,
+  lateToTop,
   notePath,
   notePopState,
+  pageChangeOver,
   runEntrance,
   takeHeld,
   takeNotes,
+  uncoverPage,
   wouldEnter,
 } from "@/motion/page-entrance";
-import { pinHeld } from "@/motion/page-change";
+import { putInPlace } from "@/motion/page-change";
 import { holdTitle } from "./provisional-title";
 
-/** Puts the old page's copy on screen; `release`: the parts set in the page for the jump to the top (page-change.ts). */
+/**
+ * What the new page opens with: `show` puts the old page's copy on screen (null: held at its click, the copy is on
+ * screen already); `enters`: the new page rises over it.
+ */
 type Show = {
-  show: (frame: HTMLElement) => void;
-  release: (() => void) | null;
-  scroll: number;
+  show: ((frame: HTMLElement) => unknown) | null;
+  enters: boolean;
 };
 
 /**
@@ -34,17 +39,9 @@ class OldPageCopier extends Component<{
   getSnapshotBeforeUpdate(prev: { pathname: string }): Show | null {
     if (prev.pathname === this.props.pathname) return null;
     // Held at its click (page-entrance.ts holdEntrance): the copy is on screen, the page at its top already.
-    const release = takeHeld(this.props.pathname);
-    if (release) {
-      if (this.props.enters)
-        return { show: () => {}, release, scroll: scrollY };
-      dropHeld(); // (cannot happen: it was held for an entrance)
-      release();
-      return null;
-    }
-    dropHeld(); // another page came: the held one is let go
+    if (takeHeld()) return { show: null, enters: this.props.enters };
     if (!this.props.enters) return null;
-    // Not held (a button or a form changed the page): the copy now.
+    // Not held (the router changed the page by itself): the copy now.
     const content = document.querySelector<HTMLElement>("[data-page-content]");
     if (!content) return null;
     const header = document.querySelector("[data-site-header]");
@@ -53,7 +50,7 @@ class OldPageCopier extends Component<{
         content,
         header?.getBoundingClientRect().bottom ?? 0,
       );
-      return { show, release: null, scroll: scrollY };
+      return { show, enters: true };
     } catch {
       return null; // the new page then simply appears
     }
@@ -72,7 +69,7 @@ class OldPageCopier extends Component<{
 
 /**
  * The page entrance (page-entrance.ts; Bohoka 2026-12-13 / 12-14): keeps track of the page shown and the notes
- * (menu, Back), and decides as the new page renders whether it rises in. If so, the old page's still copy goes on
+ * (menu, Back), and decides as the new page renders whether it rises in. If so, the old page's still copy is on
  * screen exactly where the old page was (the frame below), and the new page rises over it (page-entrance.css).
  */
 export function PageEntrance() {
@@ -85,7 +82,7 @@ export function PageEntrance() {
   useEffect(() => {
     const onPop = () => {
       notePopState();
-      dropHeld(); // Back or Forward while a page change was held: that one is let go
+      dropHeld(undefined, true); // Back or Forward while a page change was held: that one is let go
     };
     window.addEventListener("popstate", onPop, true);
     return () => window.removeEventListener("popstate", onPop, true);
@@ -95,36 +92,42 @@ export function PageEntrance() {
   useLayoutEffect(() => holdTitle(), [pathname]);
 
   useLayoutEffect(() => {
+    // A page reached by Back goes where it was left (page-change.ts); the page of a held change let go that comes
+    // after all, to its top (page-entrance.ts).
+    lateToTop(pathname, putInPlace());
     takeNotes();
     notePath(pathname);
     const show = copied.current;
     copied.current = null;
-    // A copy is taken only for a page change that enters (OldPageCopier).
+    // A copy is on screen only for a page change that enters (OldPageCopier).
     if (!show) return;
-    // Next.js scrolls the new page to its top in a layout effect that runs after this one: it must find the content
-    // in its place, or it scrolls to where the pushed-down content is (the iPhone opened the page half-way down and
-    // jumped back at the end, Bohoka's video 2026-12-14). So the rise is set just after this commit's effects, still
-    // before the new page is first drawn.
+    // Next.js scrolls a new page to its top in a layout effect that runs after this one (a page change the router
+    // made by itself): it must find the content in its place, or it scrolls to where the pushed-down content is (the
+    // iPhone opened the page half-way down and jumped back at the end, Bohoka's video 2026-12-14). So the rise is set
+    // just after this commit's effects, still before the new page is first drawn.
     let cancelled = false;
     queueMicrotask(() => {
       const box = frame.current;
-      if (cancelled || !box) {
-        show.release?.();
+      if (!box) return;
+      if (cancelled) {
+        box.replaceChildren(); // (cannot happen: another page came within this moment)
+        box.style.clipPath = "";
+        return;
+      }
+      if (!show.enters) {
+        stop.current = uncoverPage(box);
         return;
       }
       const root = document.documentElement;
-      show.show(box);
-      // Not held: when the page has just jumped to its top, the parts on screen sit in the page for this frame too
-      // (page-change.ts).
-      const release =
-        show.release ?? (scrollY !== show.scroll ? pinHeld(scrollY) : () => {});
-      delete box.dataset.holding; // the new page rises over the copy
+      show.show?.(box);
+      // The new page goes below the screen at once, out of sight, and rises from there over the copy; nothing else
+      // on screen changes (page-change.ts).
       root.dataset.entering = "";
       stop.current = runEntrance(() => {
         delete root.dataset.entering;
         box.replaceChildren();
         box.style.clipPath = "";
-        release();
+        pageChangeOver();
       });
     });
     return () => {
@@ -142,7 +145,7 @@ export function PageEntrance() {
         enters={enters}
         onCopy={(show) => (copied.current = show)}
       />
-      {/* The old page's still copy, while the new page rises over it (empty otherwise). */}
+      {/* The old page's still copy, while a page change is held and the new page rises over it (empty otherwise). */}
       <div ref={frame} data-entrance-old="" aria-hidden="true" />
     </>
   );

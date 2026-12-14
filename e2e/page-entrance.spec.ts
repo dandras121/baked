@@ -172,8 +172,9 @@ test("a new page rises over the old one at once, bounces off the header and sett
   // The motion is over at 940 ms (under 1 s); the run then rests in place till the page lets it go (page-entrance.css).
   expect(s.total).toBe(1880);
   expect(s.rest.map((v) => Math.round(v))).toEqual([0, 0, 0]);
-  // It starts within a few frames of the press: no wait, no empty screen.
-  expect(s.startedAfter).toBeLessThan(300);
+  // It starts soon after the press: the old page's copy is first held on screen 150 ms (and 8 frames), so Safari has
+  // surely drawn it before the page goes to its top under it (page-change.ts); the screen never empties meanwhile.
+  expect(s.startedAfter).toBeLessThan(500);
   // The old page stays exactly where it was (a still copy, out of the way, under the header) until the new page has
   // covered it at 480 ms; then it goes. No view transition at all.
   expect(s.old.shift.map(Math.round)).toEqual([0, 0, 0]);
@@ -354,9 +355,12 @@ test("the tab title is never empty while the new page comes in; then it is the n
   expect(titles.filter((t) => !t.trim())).toEqual([]);
 });
 
-test("a link from a page scrolled down: held till the old page's copy is on screen; then the page goes to its top under it, the header set in the page; then the new page; all as before after", async ({
+test("a link from a page scrolled down: held till the old page's copy is surely drawn; then the page goes to its top under it, nothing else on screen changed; then the new page; all as before after", async ({
   page,
 }, testInfo) => {
+  // Safari showed whatever it had to draw anew blank for a frame or more: the header and the copy, set into the page
+  // for the jump, vanished and the page's top showed (Bohoka's iPad video 2026-12-14). So nothing on screen but the
+  // page under the copy changes, and the jump waits till the copy has been on screen 150 ms and 8 frames.
   await page.addInitScript(() => {
     const w = window as unknown as { log: (string | number)[][] };
     w.log = [];
@@ -370,12 +374,15 @@ test("a link from a page scrolled down: held till the old page's copy is on scre
           )!;
           const header =
             document.querySelector<HTMLElement>("[data-site-header]")!;
+          const f = getComputedStyle(frame);
           w.log.push([
             location.pathname,
             scrollY,
             frame.childElementCount,
-            frame.dataset.holding === undefined ? 0 : 1,
-            header.style.position,
+            `${f.position} ${f.zIndex} ${f.willChange} ${f.top} ${f.left}`,
+            header.getAttribute("style") ?? "",
+            `${getComputedStyle(header).position} ${header.getBoundingClientRect().top}`,
+            performance.now() - t0,
           ]);
           if (performance.now() - t0 < 3500) requestAnimationFrame(look);
         };
@@ -400,24 +407,134 @@ test("a link from a page scrolled down: held till the old page's copy is on scre
   const from = log[0][1] as number;
   expect(from).toBeGreaterThan(300);
   const to = desktop ? "/about" : "/allergens";
-  // In the click itself: the copy on screen, holding, nothing else changed yet.
-  expect(log[0]).toEqual(["/cakes", from, 1, 1, ""]);
+  const frame = "fixed 7 transform 0px 0px";
+  const header = ["", "sticky 0"];
+  // In the click itself: the copy on screen, nothing else changed yet.
+  expect(log[0].slice(0, 6)).toEqual(["/cakes", from, 1, frame, ...header]);
   const top = log.findIndex((l) => l[1] === 0);
   const changed = log.findIndex((l) => l[0] === to);
-  // At least two frames with the copy before the jump to the top; the new page only after it.
-  expect(top).toBeGreaterThanOrEqual(3);
-  expect(changed).toBeGreaterThanOrEqual(top);
+  // The copy on screen at least 150 ms and 8 frames before the jump to the top; the new page only after it.
+  expect(top).toBeGreaterThanOrEqual(8);
+  expect(log[top][6]).toBeGreaterThanOrEqual(150);
+  expect(changed).toBeGreaterThan(top);
   for (const l of log.slice(0, top))
-    expect(l).toEqual(["/cakes", from, 1, 1, ""]);
+    expect(l.slice(0, 2)).toEqual(["/cakes", from]);
   for (const l of log.slice(top, changed))
-    expect(l).toEqual(["/cakes", 0, 1, 1, "relative"]);
-  // The new page rises over the copy (no longer holding), the header still set in the page.
-  expect(log[changed]).toEqual([to, 0, 1, 0, "relative"]);
+    expect(l.slice(0, 2)).toEqual(["/cakes", 0]);
+  // From the click till the new page is in, the copy, its frame and the header stay exactly as they were.
+  for (const l of log.slice(0, changed + 1))
+    expect(l.slice(2, 6)).toEqual([1, frame, ...header]);
   // All as before after.
-  expect(log.at(-1)).toEqual([to, 0, 0, 0, ""]);
+  expect(log.at(-1)!.slice(0, 6)).toEqual([to, 0, 0, frame, ...header]);
+});
+
+/** A plain click on the footer's link to `path`, where it is (the page not scrolled to it first). */
+const clickFooterLink = (page: Page, path: string) =>
+  page
+    .locator(`footer a[href="${path}"]`)
+    .first()
+    .evaluate((a) => (a as HTMLAnchorElement).click());
+
+/** The terms page (the longest of the footer's) opened inside the app (from the home page), scrolled down. Returns
+ * where it is. */
+async function termsScrolledDown(page: Page) {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await clickFooterLink(page, "/terms");
+  await expect(page).toHaveURL(/\/terms$/);
+  await settledPage(page);
+  await expect(page.locator("[data-entrance-old] > *")).toHaveCount(0);
+  await page.evaluate(() =>
+    scrollTo(0, Math.min(900, document.body.scrollHeight - innerHeight - 50)),
+  );
+  await page.waitForTimeout(300);
+  const from = await page.evaluate(() => scrollY);
+  expect(from).toBeGreaterThan(300);
+  return from;
+}
+
+test("Back after a page change from a page scrolled down shows that page where it was", async ({
+  page,
+}) => {
+  // The page goes to its top under the old page's copy before the new page's history entry is made: the browser
+  // would keep the top as its place (Back opened it at its top). The place is kept for Back instead.
+  const from = await termsScrolledDown(page);
+  await clickFooterLink(page, "/privacy");
+  await expect(page).toHaveURL(/\/privacy$/);
+  await settledPage(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
+  // From here on the browser keeps the places itself, as usual.
+  expect(await page.evaluate(() => history.scrollRestoration)).toBe("auto");
+  await page.goForward();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
+});
+
+test("Back while a page change is held: its copy goes and Back's page shows; the page asked for never comes", async ({
+  page,
+}) => {
+  // The privacy page is slow to come (and not fetched ahead).
+  await page.route(/\/privacy\?_rsc=/, async (route) => {
+    const sent = route.request().headers();
+    if (sent["next-router-prefetch"] || sent["next-router-segment-prefetch"])
+      return route.abort();
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue().catch(() => {});
+  });
+  const from = await termsScrolledDown(page);
+  await clickFooterLink(page, "/privacy");
+  // Held: the page at its top under the copy, the privacy page asked for.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator("[data-entrance-old] > *")).toHaveCount(1);
+  // Its address comes with the page: Back leads to the page before (the home page).
+  await page.goBack();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.locator("[data-entrance-old] > *")).toHaveCount(0);
   expect(
-    await page
-      .locator("[data-site-header]")
-      .evaluate((el) => getComputedStyle(el).position),
-  ).toBe("sticky");
+    await page.evaluate(() => "pageHeld" in document.documentElement.dataset),
+  ).toBe(false);
+  await page.waitForTimeout(3500);
+  await expect(page).toHaveURL(/:\d+\/$/);
+  // Forward: the terms page, where it was left.
+  await page.goForward();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
+});
+
+test("A page change whose page has not come in 8 s is let go: the old page shows where it was; should the page come after all, it opens at its top", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "the same at every width; one is enough for a 12-second wait",
+  );
+  test.setTimeout(60_000);
+  // The privacy page comes after 11 s (and is not fetched ahead).
+  await page.route(/\/privacy\?_rsc=/, async (route) => {
+    const sent = route.request().headers();
+    if (sent["next-router-prefetch"] || sent["next-router-segment-prefetch"])
+      return route.abort();
+    await new Promise((done) => setTimeout(done, 11_000));
+    await route.continue().catch(() => {});
+  });
+  const from = await termsScrolledDown(page);
+  await clickFooterLink(page, "/privacy");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator("[data-entrance-old] > *")).toHaveCount(1);
+  // Let go: the copy goes, the terms page is where it was.
+  await expect(page.locator("[data-entrance-old] > *")).toHaveCount(0, {
+    timeout: 15_000,
+  });
+  expect(await page.evaluate(() => scrollY)).toBe(from);
+  await expect(page).toHaveURL(/\/terms$/);
+  // The privacy page comes after all: at its top.
+  await expect(page).toHaveURL(/\/privacy$/, { timeout: 15_000 });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await settledPage(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
