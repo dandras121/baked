@@ -3,9 +3,9 @@
 // transform only (ANIMATIONS §1.3), 800 ms (under 1 s, §1.1), reduced motion: the page simply appears (§1.4).
 // The header stays put (it lives in the layout, path A); only the content under it moves.
 // Fluid (Bohoka 2026-12-14: „ne legyen szünet a gombnyomás és az animáció között … ne legyen töltés közte”):
-// where the browser has view transitions, the old page stays on screen, exactly as it was, and the new one slides
-// up over it (entrance-frame.tsx, page-entrance.css); the rise starts moving on the first frame. Elsewhere the
-// content itself rises (playEntrance below) over the page's own background.
+// where the browser has view transitions, the old page stays on screen, exactly as it was, and the new page's screen
+// slides up over it (entrance-frame.tsx, page-entrance.css); the rise starts moving on the first frame. Elsewhere
+// the content itself rises (playEntrance below) over the page's own background.
 //
 // It does not run where a motion of its own already opens the page:
 // - the phone / tablet menu (ANIM-03), which reveals the new page under its circles;
@@ -101,18 +101,6 @@ export function notePopState() {
   popAt = performance.now();
 }
 
-/**
- * The address being rendered: noted by PageEntrance, which renders before the page's entrance frame (PageShell), so
- * the frame knows where it is without reading the address itself (a hook there would block the 404's prerender).
- */
-let renderingPath: string | null = null;
-export function noteRenderingPath(path: string) {
-  renderingPath = path;
-}
-export function readRenderingPath() {
-  return renderingPath;
-}
-
 /** The page shown before this change (set once a page change has committed). */
 let shownPath: string | null = null;
 export function notePath(path: string) {
@@ -137,6 +125,51 @@ export function wouldEnter(to: string) {
 /** Whether the browser keeps the old page on screen under the new one (view transitions). */
 export function hasViewTransitions() {
   return typeof document !== "undefined" && "startViewTransition" in document;
+}
+
+/**
+ * The view-transition entrance counts from the first frame actually on screen. Showing a new page's first frames can
+ * take the browser a while (Safari: about 170 ms on a phone-sized page), and the rise's clock would run on behind
+ * them, so the page appeared already risen. When its first frame comes late (more than 50 ms after the one before)
+ * the entrance goes on from where the screen last showed it (its start), once; then it runs freely. `done` runs when it has finished (or
+ * never started). Returns a stop.
+ */
+export function startOnFirstFrame(done: () => void): () => void {
+  let frame = 0;
+  let tries = 0;
+  let stopped = false;
+  let runs: Animation[] = [];
+  let last = 0;
+  const end = () => {
+    if (!stopped) done();
+  };
+  const restart = (at = 0) => runs.forEach((a) => (a.currentTime = at));
+  const watch = (now: number) => {
+    // Late, and the last frame shown was still the start: go on from there.
+    const shown = Number(runs[0].currentTime ?? 0) - (now - last);
+    if (now - last > 50 && shown <= 34) restart(Math.max(0, shown));
+  };
+  const look = (now: number) => {
+    runs = document
+      .getAnimations()
+      .filter(
+        (a) =>
+          a instanceof CSSAnimation &&
+          a.animationName.startsWith("bbl-page-entrance"),
+      );
+    if (runs.length) {
+      restart();
+      last = now;
+      frame = requestAnimationFrame(watch);
+      Promise.all(runs.map((a) => a.finished)).then(end, end);
+    } else if (++tries < 30) frame = requestAnimationFrame(look);
+    else end();
+  };
+  frame = requestAnimationFrame(look);
+  return () => {
+    stopped = true;
+    cancelAnimationFrame(frame);
+  };
 }
 
 /** Read and forget the notes (once per page change). */

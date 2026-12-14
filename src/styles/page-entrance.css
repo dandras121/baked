@@ -1,17 +1,16 @@
 /* The page entrance with view transitions (src/motion/page-entrance.ts; Bohoka 2026-12-13 / 12-14).
-   A new page's frame (entrance-frame.tsx, class page-entrance) rises from the bottom of the screen over the old
-   page, which stays exactly as it was until it is covered; it reaches the header at 340 ms, bounces off it three
-   times (each smaller) and settles at 800 ms. The header, the "My order" button and the cookie bar stay put above
-   it; the footer rises with the page. React starts the transition only when the entrance runs. */
+   The new page's screen (the root's new picture) rises from the bottom of the screen over the old one, which stays
+   exactly as it was until it is covered; it reaches the header at 340 ms, bounces off it three times (each smaller)
+   and settles at 800 ms. The header, the "My order" button and the cookie bar stay put above it. Only screen-sized
+   pictures are taken (a picture of a whole long page made Safari stall for most of a second, Bohoka 2026-12-14).
+   React runs every public page change in a view transition (entrance-frame.tsx); without the entrance it is an
+   instant swap. */
 
 :root {
   /* From the content's top at the bottom of the screen to its place under the header. */
   --entrance-from: calc(100dvh - var(--header-height-compact));
   /* The first bounce: 7 % of the way in, at most 48 px; then about a third and an eighth of it. */
   --entrance-bounce: min(48px, calc(var(--entrance-from) * 0.07));
-  --entrance-into: cubic-bezier(0.3, 0.15, 0.7, 0.55);
-  --entrance-up: cubic-bezier(0.33, 1, 0.68, 1);
-  --entrance-down: cubic-bezier(0.32, 0, 0.67, 0);
 }
 
 @media (min-width: 768px) {
@@ -22,13 +21,6 @@
 
 [data-site-header] {
   view-transition-name: site-header;
-}
-
-/* Named only in the new state (PageEntrance marks <html> inside the transition's update), so the old footer stays
-   where it was in the old page's picture and the new one rises with the new page. */
-html[data-entering] [data-site-footer] {
-  view-transition-name: site-footer;
-  view-transition-class: page-entrance;
 }
 
 [data-my-order-button] {
@@ -55,13 +47,20 @@ html[data-entering] [data-site-footer] {
   animation: none;
 }
 
-/* With the entrance the old page stays on screen, unchanged; the new page shows only through its rising frame. */
+/* With the entrance the old page stays on screen, unchanged, until the new one covers it (then it goes, so the
+   bounces never show it under the new page's bottom edge); the new page's screen rises over it. */
+::view-transition-group(root) {
+  animation: none;
+}
+
 html[data-entering]::view-transition-old(root) {
   display: block;
+  animation: bbl-page-entrance-cover 800ms step-end both;
 }
 
 html[data-entering]::view-transition-new(root) {
-  opacity: 0;
+  animation: bbl-page-entrance 800ms both;
+  mix-blend-mode: normal;
 }
 
 /* The fixed parts: on top, as they are now. */
@@ -74,8 +73,7 @@ html[data-entering]::view-transition-new(root) {
 
 ::view-transition-old(site-header),
 ::view-transition-old(my-order),
-::view-transition-old(cookie-bar),
-::view-transition-old(.page-entrance) {
+::view-transition-old(cookie-bar) {
   display: none;
 }
 
@@ -85,45 +83,47 @@ html[data-entering]::view-transition-new(root) {
   animation: none;
 }
 
-/* The new page and the footer under it rise together. */
-::view-transition-group(.page-entrance) {
-  animation: none;
-  z-index: 1;
+@keyframes bbl-page-entrance-cover {
+  0% {
+    opacity: 1;
+  }
+  42.5%,
+  100% {
+    opacity: 0;
+  }
 }
 
-::view-transition-new(.page-entrance) {
-  animation: bbl-page-entrance 800ms both;
-  mix-blend-mode: normal;
-}
-
+/* The curves are written out: a var() in a keyframe's timing function is dropped for the default ease, which ran
+   half the rise in its first 100 ms. Into the header: moving from the first frame, faster as it arrives (INTO,
+   page-entrance.ts); up to each peak: slowing; down again: speeding up. */
 @keyframes bbl-page-entrance {
   0% {
     translate: 0 var(--entrance-from);
-    animation-timing-function: var(--entrance-into);
+    animation-timing-function: cubic-bezier(0.3, 0.15, 0.7, 0.55);
   }
   42.5% {
     translate: 0 0;
-    animation-timing-function: var(--entrance-up);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
   57.5% {
     translate: 0 var(--entrance-bounce);
-    animation-timing-function: var(--entrance-down);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
   72.5% {
     translate: 0 0;
-    animation-timing-function: var(--entrance-up);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
   81.25% {
     translate: 0 calc(var(--entrance-bounce) * 0.36);
-    animation-timing-function: var(--entrance-down);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
   90% {
     translate: 0 0;
-    animation-timing-function: var(--entrance-up);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
   95% {
     translate: 0 calc(var(--entrance-bounce) * 0.12);
-    animation-timing-function: var(--entrance-down);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
   100% {
     translate: 0 0;

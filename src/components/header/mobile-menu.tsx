@@ -54,6 +54,20 @@ export function MobileMenu({
   const router = useRouter();
   const active = activeIndexFor(pathname);
 
+  // The menu's pages are ready before they are asked for (Bohoka 2026-12-14: no wait after a press). On a phone the
+  // links sit in the closed menu, never on screen, so nothing would fetch them ahead; the page buttons that lead
+  // there (Start enquiry, …) then open at once too.
+  useEffect(() => {
+    const ahead = () => NAV_ITEMS.forEach((item) => router.prefetch(item.href));
+    // Safari has no requestIdleCallback: a second after load instead.
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(ahead, { timeout: 2000 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(ahead, 1000);
+    return () => clearTimeout(id);
+  }, [router]);
+
   const [phase, setPhase] = useState<Phase>("closed");
   // The current page's item is SemiBold (Bohoka 2026-10-30). A tap moves it at once (the weight
   // change is a 200 ms transition, inside the 0–240 ms before the hand-over); route changes follow.

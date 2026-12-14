@@ -2,13 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The page entrance (Bohoka 2026-12-13 / 12-14, DEVIATIONS): a new page rises in from the bottom over the old one,
 // which stays on screen until it is covered, and bounces off the header two or three times, each smaller, in under
-// 1 s; it starts at once. With view transitions (Chromium here) the browser moves a picture of the new page; without
+// 1 s; it starts at once. With view transitions (Chromium here) the browser moves a picture of the new screen; without
 // them (`noViewTransitions`) the content itself rises. Not after the menu (ANIM-03), Back / Forward, between checkout
 // steps (ANIM-18), or with reduced motion.
 
 type Sample = {
   at: number[];
-  rootOpacity: string;
+  /** 100 ms in: the rise eases in, so most of the way is still ahead (not a jump). */
+  early: number;
+  /** The old page's picture: shown, fully, until the new one covers it (340 ms), then gone. */
+  old: { display: string; atStart: string; covered: string };
   startedAfter: number;
   total: number;
 };
@@ -47,33 +50,50 @@ async function watch(page: Page, noViewTransitions = false) {
         // React starts one for every page change; only those with the entrance count.
         if (html.dataset.entering === undefined) return;
         w.__entrances++;
-        const runs = document
-          .getAnimations()
-          .filter(
-            (a) =>
-              (a as CSSAnimation).animationName === "bbl-page-entrance" &&
-              String((a.effect as KeyframeEffect).pseudoElement).includes(
-                "::view-transition-new(_",
-              ),
-          );
-        const a = runs[0];
-        if (!a || w.__sample) return;
-        const pe = (a.effect as KeyframeEffect).pseudoElement!;
-        a.pause();
-        const at = [0, 340, 460, 580, 650, 720, 760].map((ms) => {
+        const named = (name: string, pe: string) =>
+          document
+            .getAnimations()
+            .find(
+              (a) =>
+                (a as CSSAnimation).animationName === name &&
+                (a.effect as KeyframeEffect).pseudoElement === pe,
+            );
+        // Only screen-sized pictures move: the new page's screen (the root's new picture) over the old one.
+        const a = named("bbl-page-entrance", "::view-transition-new(root)");
+        const cover = named(
+          "bbl-page-entrance-cover",
+          "::view-transition-old(root)",
+        );
+        if (!a || !cover || w.__sample) return;
+        const pe = "::view-transition-new(root)";
+        const y = (ms: number) => {
           a.currentTime = ms;
           return parseFloat(
             getComputedStyle(html, pe).translate.split(" ")[1] ?? "0",
           );
-        });
+        };
+        const oldOpacity = (ms: number) => {
+          cover.currentTime = ms;
+          return getComputedStyle(html, "::view-transition-old(root)").opacity;
+        };
+        a.pause();
+        cover.pause();
         w.__sample = {
-          at,
-          rootOpacity: getComputedStyle(html, "::view-transition-group(root)")
-            .opacity,
+          at: [0, 340, 460, 580, 650, 720, 760].map(y),
+          early: y(100),
+          old: {
+            display: getComputedStyle(html, "::view-transition-old(root)")
+              .display,
+            atStart: oldOpacity(0),
+            covered: oldOpacity(400),
+          },
           startedAfter,
           total: a.effect!.getComputedTiming().endTime as number,
         };
+        a.currentTime = 0;
+        cover.currentTime = 0;
         a.play();
+        cover.play();
       });
       return vt;
     }) as typeof document.startViewTransition;
@@ -123,14 +143,15 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.total).toBeLessThan(1000);
   // It starts within a few frames of the press: no wait, no empty screen.
   expect(s.startedAfter).toBeLessThan(250);
-  // The old page stays on screen under the new one.
-  expect(s.rootOpacity).toBe("1");
+  // The old page stays on screen under the new one until it is covered.
+  expect(s.old).toEqual({ display: "block", atStart: "1", covered: "0" });
   // From the bottom of the screen (its top at the screen's bottom edge), to the header at 340 ms, then 3 bounces.
   const header = await page
     .locator("[data-site-header]")
     .evaluate((h) => h.getBoundingClientRect().bottom);
   const height = page.viewportSize()!.height;
   expect(Math.abs(s.at[0] - (height - header))).toBeLessThanOrEqual(1);
+  expect(s.early).toBeGreaterThan(s.at[0] * 0.7);
   expect(s.at[1]).toBeCloseTo(0, 0);
   expect(s.at[2]).toBeGreaterThan(s.at[4]);
   expect(s.at[4]).toBeGreaterThan(s.at[6]);

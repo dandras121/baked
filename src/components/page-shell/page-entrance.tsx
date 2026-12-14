@@ -5,9 +5,9 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   hasViewTransitions,
   notePath,
-  noteRenderingPath,
   notePopState,
   playEntrance,
+  startOnFirstFrame,
   takeNotes,
   wouldEnter,
 } from "@/motion/page-entrance";
@@ -15,13 +15,12 @@ import { holdTitle } from "./provisional-title";
 
 /**
  * The page entrance (page-entrance.ts; Bohoka 2026-12-13 / 12-14): keeps track of the page shown and the notes
- * (menu, Back), which the entrance frame reads while the new page renders. Where the browser has no view
- * transitions, it plays the rise itself on the content under the header, before the new page's first paint.
+ * (menu, Back), and decides as the new page commits whether it rises in. With view transitions it marks <html>
+ * inside the transition's update (page-entrance.css plays it); without, it plays the rise itself on the content
+ * under the header, before the new page's first paint.
  */
 export function PageEntrance() {
   const pathname = usePathname();
-  // Before the page's frame renders (PageShell puts this first): the frame reads it.
-  noteRenderingPath(pathname);
   const stop = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -48,9 +47,9 @@ export function PageEntrance() {
       // Runs inside the view transition's update, after the old page was captured (page-entrance.css).
       const root = document.documentElement;
       root.dataset.entering = "";
-      const off = window.setTimeout(() => delete root.dataset.entering, 1000);
+      const stopWaiting = startOnFirstFrame(() => delete root.dataset.entering);
       return () => {
-        window.clearTimeout(off);
+        stopWaiting();
         delete root.dataset.entering;
       };
     }
