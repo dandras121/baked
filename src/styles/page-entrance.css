@@ -49,6 +49,13 @@
   animation: none;
 }
 
+/* The new page's picture is taken with the header's place empty, so that strip shows the page background. Every
+   public page is white at its top, so while the entrance runs the strip is white too: otherwise a lavender band
+   rides up on the new page's top edge and fills the gap under the header in the bounces (Bohoka 2026-12-14). */
+html[data-entering] {
+  background: var(--colour-white);
+}
+
 /* With the entrance the old page stays on screen, unchanged, until the new one covers it (then it goes, so the
    bounces never show it under the new page's bottom edge); the new page's screen rises over it. */
 ::view-transition-group(root) {

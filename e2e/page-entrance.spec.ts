@@ -170,6 +170,30 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(await offset(page)).toBe(0);
 });
 
+test("while the entrance runs, the header's empty place in the new page's picture is the white of the page's top", async ({
+  page,
+}) => {
+  // The new page's picture is taken with the header's place empty: no lavender band rides on its top edge.
+  for (const path of ["/cakes", "/bespoke", "/about", "/allergens"]) {
+    await page.goto(path);
+    const colours = await page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset.entering = "";
+      const bottom = document
+        .querySelector("[data-site-header]")!
+        .getBoundingClientRect().bottom;
+      const under = document
+        .elementsFromPoint(5, bottom + 2)
+        .map((e) => getComputedStyle(e).backgroundColor)
+        .find((c) => c !== "rgba(0, 0, 0, 0)");
+      const entering = getComputedStyle(root).backgroundColor;
+      delete root.dataset.entering;
+      return { entering, under };
+    });
+    expect(colours.entering, path).toBe(colours.under);
+  }
+});
+
 test("without view transitions the content itself rises, and nothing is left clipped", async ({
   page,
 }, testInfo) => {
