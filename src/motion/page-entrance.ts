@@ -2,10 +2,9 @@
 // screen, bounces off the header two or three times, each bounce smaller, and settles, filling the page.
 // transform only (ANIMATIONS §1.3), 940 ms (under 1 s, §1.1), reduced motion: the page simply appears (§1.4).
 // The header stays put (it lives in the layout, path A); only the content under it moves.
-// Fluid (Bohoka 2026-12-14: „ne legyen szünet a gombnyomás és az animáció között … ne legyen töltés közte”):
-// where the browser has view transitions, the old page stays on screen, exactly as it was, and the new page's screen
-// slides up over it (entrance-frame.tsx, page-entrance.css); the rise starts moving on the first frame. Elsewhere
-// the content itself rises (playEntrance below) over the page's own background.
+// Fluid (Bohoka 2026-12-14: „ne legyen szünet a gombnyomás és az animáció között … ne legyen töltés közte”): the
+// old page stays on screen, exactly as it was (a still copy, copyOldPage), and the new page rises over it
+// (page-entrance.tsx, page-entrance.css). entranceKeyframes below is the motion's reference (the CSS has its numbers).
 //
 // It does not run where a motion of its own already opens the page:
 // - the phone / tablet menu (ANIM-03), which reveals the new page under its circles;
@@ -125,94 +124,190 @@ export function wouldEnter(to: string) {
   });
 }
 
-/** Whether the browser keeps the old page on screen under the new one (view transitions). */
-export function hasViewTransitions() {
-  return typeof document !== "undefined" && "startViewTransition" in document;
-}
-
 /**
- * The view transition React started for the page change being committed (React starts it; the entrance needs to
- * know when the browser shows it, or skips it). Kept by wrapping `document.startViewTransition` once.
+ * A copy of the page content as it is on screen now, taken just before the new page replaces it (page-entrance.tsx):
+ * the old page, shown still under the rising new one (page-entrance.css). Not a browser picture (view transitions):
+ * Safari cut those at its bottom toolbar, dropped them when the toolbar changed size as the page went to its top (the
+ * old page vanished: a white flash), and on the iPad moved them out of step with the page (the new page's top hidden
+ * under the old one), Bohoka's videos 2026-12-14. The copy is plain page: inert, hidden from assistive technology,
+ * placed exactly where the content is, its motions stopped where they stand, its scrolled parts, filled fields, stuck
+ * parts and drawn frames as they are. `headerBottom`: where the header ends (the copy shows below it). `hide`: a part
+ * left out of the copy (a cake card's picture, which leaves the card: card-to-page.ts).
  */
-let transition: ViewTransition | null = null;
-let tracking = false;
-export function trackViewTransitions() {
-  if (tracking || !hasViewTransitions()) return;
-  tracking = true;
-  const start = document.startViewTransition;
-  document.startViewTransition = function (
-    this: Document,
-    ...args: Parameters<Document["startViewTransition"]>
-  ) {
-    const vt = start.apply(this, args);
-    transition = vt;
-    const forget = () => {
-      if (transition === vt) transition = null;
-    };
-    vt.finished.then(forget, forget);
-    return vt;
-  } as Document["startViewTransition"];
+export function copyOldPage(
+  content: HTMLElement,
+  headerBottom: number,
+  hide?: Element,
+) {
+  const box = content.getBoundingClientRect();
+  const copy = content.cloneNode(true) as HTMLElement;
+  const from = [content, ...content.querySelectorAll<HTMLElement>("*")];
+  const to = [copy, ...copy.querySelectorAll<HTMLElement>("*")];
+  const index = new Map<Element, number>(from.map((el, i) => [el, i]));
+  // What the copy cannot take over by itself, read before anything changes.
+  const motions = document.getAnimations().flatMap((a) => {
+    const effect = a.effect as KeyframeEffect | null;
+    const i = effect?.target ? index.get(effect.target) : undefined;
+    if (i === undefined || !(a instanceof CSSAnimation)) return [];
+    return [
+      {
+        i,
+        name: a.animationName,
+        pseudo: effect!.pseudoElement,
+        time: Number(a.currentTime ?? 0),
+      },
+    ];
+  });
+  const stuck: { i: number; left: number; top: number }[] = [];
+  const scrolled: { i: number; left: number; top: number }[] = [];
+  from.forEach((el, i) => {
+    const position = getComputedStyle(el).position;
+    if (position === "sticky" || position === "fixed") {
+      const r = el.getBoundingClientRect();
+      stuck.push({ i, left: r.left, top: r.top });
+    }
+    if (el.scrollLeft || el.scrollTop)
+      scrolled.push({ i, left: el.scrollLeft, top: el.scrollTop });
+  });
+  to.forEach((el, i) => {
+    const was = from[i];
+    el.removeAttribute("id");
+    el.removeAttribute("name");
+    el.removeAttribute("autofocus");
+    if (el instanceof HTMLImageElement) {
+      // Drawn at once from what is already loaded, never blank for a frame.
+      el.decoding = "sync";
+      el.loading = "eager";
+    } else if (
+      el instanceof HTMLInputElement &&
+      was instanceof HTMLInputElement
+    ) {
+      el.value = was.value;
+      el.checked = was.checked;
+    } else if (
+      el instanceof HTMLTextAreaElement &&
+      was instanceof HTMLTextAreaElement
+    ) {
+      el.value = was.value;
+    } else if (
+      el instanceof HTMLSelectElement &&
+      was instanceof HTMLSelectElement
+    ) {
+      el.selectedIndex = was.selectedIndex;
+    }
+  });
+  const hidden = hide ? index.get(hide) : undefined;
+  if (hidden !== undefined) to[hidden].style.visibility = "hidden";
+  copy.removeAttribute("data-page-content");
+  copy.querySelectorAll("[data-skip-link]").forEach((el) => {
+    el.removeAttribute("data-skip-link");
+  });
+  // A video or a canvas would load or draw anew: its current picture instead (a video not yet drawn keeps its own
+  // still, the poster); a frame (iframe) would load anew: its box.
+  to.forEach((el, i) => {
+    const was = from[i];
+    const video = was instanceof HTMLVideoElement;
+    if (!video && !(was instanceof HTMLCanvasElement)) return;
+    if (video && was.readyState < 2) return;
+    const still = document.createElement("canvas");
+    still.className = el.className;
+    still.setAttribute("style", el.getAttribute("style") ?? "");
+    still.width = (video ? was.videoWidth : was.width) || 1;
+    still.height = (video ? was.videoHeight : was.height) || 1;
+    try {
+      still.getContext("2d")?.drawImage(was, 0, 0, still.width, still.height);
+    } catch {
+      return;
+    }
+    el.replaceWith(still);
+    to[i] = still;
+  });
+  copy.querySelectorAll("iframe").forEach((frame) => {
+    const box = document.createElement("div");
+    box.className = frame.className;
+    box.setAttribute("style", frame.getAttribute("style") ?? "");
+    box.style.width = `${frame.offsetWidth}px`;
+    box.style.height = `${frame.offsetHeight}px`;
+    frame.replaceWith(box);
+  });
+  Object.assign(copy.style, {
+    position: "absolute",
+    left: `${box.left}px`,
+    top: `${box.top}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    margin: "0",
+  });
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+
+  /** Puts the copy on screen (in `frame`, under the header) and finishes it there. */
+  return function show(frame: HTMLElement) {
+    frame.style.clipPath = `inset(${Math.max(0, headerBottom)}px 0 0 0)`;
+    frame.append(copy);
+    // Its motions where they stood (a slide, a fade), stopped.
+    const at = new Map<Element, number>(to.map((el, i) => [el, i]));
+    for (const a of copy.getAnimations({ subtree: true })) {
+      const effect = a.effect as KeyframeEffect | null;
+      const i = effect?.target ? (at.get(effect.target) ?? -1) : -1;
+      const was = motions.find(
+        (m) =>
+          m.i === i &&
+          a instanceof CSSAnimation &&
+          m.name === a.animationName &&
+          m.pseudo === effect?.pseudoElement,
+      );
+      a.pause();
+      a.currentTime = was ? was.time : 0;
+    }
+    for (const { i, left, top } of scrolled) {
+      to[i].scrollLeft = left;
+      to[i].scrollTop = top;
+    }
+    // Stuck parts (a bar held under the header) where they were held.
+    for (const { i, left, top } of stuck) {
+      const r = to[i].getBoundingClientRect();
+      const dx = left - r.left;
+      const dy = top - r.top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
+        to[i].style.translate = `${dx}px ${dy}px`;
+    }
+  };
 }
 
-/** Whether a view transition is running (started and not yet finished). */
-export function inViewTransition() {
-  return transition !== null;
-}
-
-/** How long the entrance waits for the browser to show the transition before it lets the new page simply settle. */
-export const GIVE_UP_MS = 3000;
-
-const entranceAnimations = () =>
-  document
-    .getAnimations()
-    .filter(
-      (a): a is CSSAnimation =>
-        a instanceof CSSAnimation &&
-        a.animationName.startsWith("bbl-page-entrance"),
-    );
-const isPicture = (a: Animation) =>
-  Boolean((a.effect as KeyframeEffect | null)?.pseudoElement);
-
-/** A frame this much later than the one before was a slow one (the browser drew the transition's first frame). */
+/** A frame this much later than the one before was a slow one (the browser drew the new page's first frame). */
 const SLOW_FRAME_MS = 100;
 
 /**
- * Runs the view-transition entrance from the first frame actually on screen (page-entrance.css has the motion).
- * - It starts once the browser shows the transition and draws its frames on time, all its parts together at 0 (the
- *   live page's rise and the old page's picture). Till then everything waits at its start (page-entrance.css holds it
- *   till `data-entrance-run`, the pictures' too, from their first frame), the screen showing the old page still. The
- *   first frames of a transition can take long (Safari: the pictures and the rising page are drawn, about 170 ms on
- *   an iPhone); a rise started in them went on without the screen, which then showed it half-way and jumped
- *   (Bohoka 2026-12-14: „félúton … aztán hirtelen ugrott”). So it starts in the second frame after the transition is
- *   shown, or in the third when the second came slow: one frame later than at once, two at most.
- * - It ends when the live page has settled, never sooner: the browser may drop the old page's picture half-way (Safari
- *   skips a transition when its toolbar changes size), and the page then rises on to its place instead of jumping
- *   there.
- * - Should the browser skip the transition before showing it, the live page rises on its own, the same way.
- * `done` runs once it has finished (or never started, GIVE_UP_MS). Returns a stop.
+ * Runs the entrance (page-entrance.css has the motion; html[data-entering] is set): from its start, every part
+ * together (the new page's rise and the old page's copy), on the second frame after the new page is in, or on the
+ * third when the second came slow — the first frame of a new page can take long (Safari: about 170 ms on an iPhone),
+ * and a rise started in it ran on unseen, then showed half-way (Bohoka 2026-12-14: „félúton … aztán hirtelen
+ * ugrott”). Till then everything waits at its start (the old page on screen, as it was). It lets go two frames after
+ * the 940 ms motion (the run rests in place till then: Safari runs it apart from the page, and a run that ended
+ * there while the page was busy showed for a few frames where the page was last drawn). `done` runs once, when it
+ * is over or stopped. Returns a stop.
  */
-export function runOnScreen(done: () => void): () => void {
+export function runEntrance(done: () => void): () => void {
   let frame = 0;
   let stopped = false;
   const root = document.documentElement;
   const end = () => {
     if (stopped) return;
     stopped = true;
-    clearTimeout(giveUp);
     cancelAnimationFrame(frame);
     delete root.dataset.entranceRun;
     done();
   };
   const start = () => {
-    clearTimeout(giveUp);
-    const live = entranceAnimations().find(
-      (a) => a.animationName === "bbl-page-entrance" && !isPicture(a),
-    );
+    const live = document
+      .getAnimations()
+      .find(
+        (a): a is CSSAnimation =>
+          a instanceof CSSAnimation && a.animationName === "bbl-page-entrance",
+      );
     if (!live) return end();
-    // page-entrance.css: all its parts set off together from their start.
     root.dataset.entranceRun = "";
-    // Its motion over (ENTRANCE_MS; the run then rests, page-entrance.css), it lets go two frames later. Should no
-    // frame come (a hidden tab), the run's own end lets go.
     const watch = () => {
       frame = requestAnimationFrame(() => {
         if (live.playState === "idle") return end();
@@ -223,32 +318,21 @@ export function runOnScreen(done: () => void): () => void {
       });
     };
     watch();
+    // Should no frame come (a hidden tab), the run's own end lets go.
     live.finished.then(end, end);
   };
-  // Frame by frame: everything held at its start until the slow first frame is behind it.
-  const onScreen = () => {
+  let frames = 0;
+  let last = 0;
+  const wait = (now: number) => {
     if (stopped) return;
-    let frames = 0;
-    let last = 0;
-    const wait = (now: number) => {
-      if (stopped) return;
-      frames += 1;
-      if (frames === 3 || (frames === 2 && now - last < SLOW_FRAME_MS))
-        return start();
-      last = now;
-      frame = requestAnimationFrame(wait);
-    };
+    frames += 1;
+    if (frames === 3 || (frames === 2 && now - last < SLOW_FRAME_MS))
+      return start();
+    last = now;
     frame = requestAnimationFrame(wait);
   };
-  const giveUp = setTimeout(end, GIVE_UP_MS);
-  if (transition) transition.ready.then(onScreen, onScreen);
-  else onScreen();
-  return () => {
-    stopped = true;
-    clearTimeout(giveUp);
-    cancelAnimationFrame(frame);
-    delete root.dataset.entranceRun;
-  };
+  frame = requestAnimationFrame(wait);
+  return end;
 }
 
 /** Read and forget the notes (once per page change). */
@@ -257,30 +341,4 @@ export function takeNotes() {
   skipAt = 0;
   popAt = 0;
   return notes;
-}
-
-/** Plays the entrance on the content under the header; returns a stop. */
-export function playEntrance(content: HTMLElement): () => void {
-  if (isMotionReduced()) return () => {};
-  const header = content.previousElementSibling;
-  const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
-  const distance = Math.round(window.innerHeight - top);
-  if (distance <= 0) return () => {};
-  // Nothing below the page grows while the content is pushed down (no scrollbar jump, no layout shift).
-  const page = content.parentElement;
-  page?.setAttribute("data-entering", "");
-  const run = content.animate(entranceKeyframes(distance), {
-    duration: ENTRANCE_MS,
-  });
-  const done = () => {
-    // A newer entrance may have started on the same content (cancelled this one): it keeps the clip.
-    if (
-      !content
-        .getAnimations()
-        .some((a) => a !== run && a.playState === "running")
-    )
-      page?.removeAttribute("data-entering");
-  };
-  run.finished.then(done, done);
-  return () => run.cancel();
 }

@@ -20,7 +20,7 @@ type PageShellProps = {
 export function PageShell({ header, footer, children }: PageShellProps) {
   return (
     <div className={styles.page}>
-      {/* The page entrance: starts the view transition of a page change and runs the new page's rise. */}
+      {/* The page entrance: keeps the old page on screen while the new one rises over it (page-entrance.tsx). */}
       <PageEntrance />
       {/* First stop for the keyboard (§10.13): jumps past the header to the page content. */}
       <a href="#main" className={styles.skip} data-skip-link>

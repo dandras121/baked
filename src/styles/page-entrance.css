@@ -1,13 +1,11 @@
-/* The page entrance with view transitions (src/motion/page-entrance.ts; Bohoka 2026-12-13 / 12-14).
-   The new page itself (live, not a picture) rises from the bottom of the screen over a picture of the old one; it
-   starts slowly, speeds up, reaches the header at 480 ms, bounces off it three times (each smaller) and settles at
-   940 ms. The old page's picture stays exactly as it was and is cut away from below as the new page rises over it;
-   the header, the "My order" button and the cookie bar are the new page's own, live. Only the old screen's picture
-   is taken, and only when the entrance plays (entrance-frame.tsx; React runs the page change in a view transition
-   only then).
-   Why live: Safari on the iPhone cuts every view-transition picture at the top of its bottom toolbar, so behind the
-   toolbar there was only a flat band (lavender, then white) all through the rise, and it cut the header's picture
-   on the right (Bohoka's videos and screenshot 2026-12-14). The live page is drawn behind the toolbar as always. */
+/* The page entrance (src/motion/page-entrance.ts, src/components/page-shell/page-entrance.tsx; Bohoka 2026-12-13 /
+   12-14). The new page itself (live) rises from the bottom of the screen over the old page: it starts slowly, speeds
+   up, reaches the header at 480 ms, bounces off it three times (each smaller) and settles at 940 ms. The old page
+   stays exactly as it was (a still copy of it, in [data-entrance-old], under the header) until the new page has
+   covered it; then it goes, so the bounces show white under the header, like the top of every public page. The
+   header, the "My order" button and the cookie bar are the new page's own, live. No view transition (browser
+   pictures): Safari cut them at its toolbar, dropped them when the toolbar changed size, and on the iPad moved them
+   out of step with the page (Bohoka's videos 2026-12-14). */
 
 :root {
   /* From the content's top at the bottom of the screen to its place under the header. The small viewport (toolbars
@@ -16,69 +14,40 @@
   --entrance-from: calc(100svh - var(--header-height-compact));
   /* The first bounce: 7 % of the way in, at most 48 px; then about a third and an eighth of it. */
   --entrance-bounce: min(48px, calc(var(--entrance-from) * 0.07));
-  --entrance-header: var(--header-height-compact);
 }
 
 @media (min-width: 768px) {
   :root {
     --entrance-from: calc(100svh - var(--header-height));
-    --entrance-header: var(--header-height);
   }
 }
 
-/* Clicks go straight to the new page while it settles. */
-::view-transition {
+/* The old page's copy: fixed where the old page was on screen, under the header (page-entrance.ts sets its top
+   edge), never in the way. */
+[data-entrance-old] {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
-/* Only the entrance starts a view transition (entrance-frame.tsx); should another one run, it is an instant swap. */
-::view-transition-group(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-::view-transition-old(root) {
-  animation: none;
+[data-entrance-old]:empty {
   display: none;
 }
 
-/* The old screen's picture: shown, without its header (the live new header shows), and cut away from below exactly
-   as the new page's top rises (the same curve); from 480 ms nothing of it is left, so the bounces never show it.
-   The cut is two moves, not a clip-path animation (Safari runs that on the main thread, so it could lag behind the
-   rising page): the picture's frame (image pair, which clips) slides up as the new page does, and the picture inside
-   it slides down by as much, so the picture itself stays put and only its lower edge rises. Both run on the
-   compositor. html's name is taken off once the old picture is taken (page-entrance.tsx), so the rest is live. */
-html[data-entering]::view-transition-old(root) {
-  display: block;
-  clip-path: inset(var(--entrance-header) 0 0 0);
-  animation: bbl-page-entrance-hold 1880ms both;
+html[data-entering] [data-entrance-old] {
+  animation: bbl-page-entrance-old 1880ms both;
 }
 
-html[data-entering]::view-transition-image-pair(root) {
-  overflow: clip;
-  animation: bbl-page-entrance-uncover 1880ms both;
-}
-
-/* The new page's content rises; nothing below it grows while it is pushed down, and in the bounces the gap under
-   the header is white like the top of every public page. */
+/* The new page's content rises over it; nothing below it grows while it is pushed down, and in the bounces the gap
+   under the header is white. */
 html[data-entering] [data-page-content] {
+  position: relative;
+  z-index: 1;
+  background: var(--colour-white);
   animation: bbl-page-entrance 1880ms both;
-  /* Drawn on its own layer while it waits at its start, not in the rise's first frame (Safari: that frame came late). */
   will-change: translate;
-}
-
-/* Each run is 1880 ms: the motion in its first half (940 ms, under 1 s), then it rests where it ended (no motion)
-   till page-entrance.ts lets the page go, two frames after the motion. Safari runs the motion apart from the page: a
-   run that ended there on its own showed, till the busy page caught up, where it stood when the page was last drawn
-   (the new page half-way down, or the old page's picture whole), then jumped into place. Resting, it holds its end
-   till the page lets it go. The keyframes' offsets are the 940 ms motion's halved. */
-
-/* Every part waits at its start until the screen shows the transition and draws on time (page-entrance.ts runOnScreen
-   sets data-entrance-run): the pictures' run began as the browser made them, before the first frame was drawn. */
-html[data-entering]:not([data-entrance-run]) [data-page-content],
-html[data-entering]:not([data-entrance-run])::view-transition-old(root),
-html[data-entering]:not([data-entrance-run])::view-transition-image-pair(root) {
-  animation-play-state: paused;
 }
 
 html[data-entering] :has(> [data-page-content]) {
@@ -86,27 +55,27 @@ html[data-entering] :has(> [data-page-content]) {
   background: var(--colour-white);
 }
 
-/* The frame's lower edge at the new page's top: the screen's bottom (above the toolbar), then the header's. */
-@keyframes bbl-page-entrance-uncover {
-  0% {
-    translate: 0 calc(var(--entrance-header) + var(--entrance-from) - 100%);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
-  }
-  25.53%,
-  100% {
-    translate: 0 calc(var(--entrance-header) - 100%);
-  }
+/* Both wait at their start until the new page is drawn and frames come on time (page-entrance.ts runEntrance sets
+   data-entrance-run), then set off together.
+   Each run is 1880 ms: the motion in its first half (940 ms, under 1 s), then it rests where it ended (no motion)
+   till page-entrance.ts lets the page go, two frames after the motion. Safari runs the motion apart from the page: a
+   run that ended there on its own showed, till the busy page caught up, where it stood when the page was last drawn
+   (half-way down), then jumped into place. Resting, it holds its end till the page lets it go. The keyframes'
+   offsets are the 940 ms motion's halved. */
+html[data-entering]:not([data-entrance-run]) [data-page-content],
+html[data-entering]:not([data-entrance-run]) [data-entrance-old] {
+  animation-play-state: paused;
 }
 
-/* The picture held in place inside its moving frame. */
-@keyframes bbl-page-entrance-hold {
-  0% {
-    translate: 0 calc(100% - var(--entrance-header) - var(--entrance-from));
-    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
+/* The old page goes once the new page's top reaches the header (480 ms; then it is all covered). */
+@keyframes bbl-page-entrance-old {
+  0%,
+  25.52% {
+    opacity: 1;
   }
   25.53%,
   100% {
-    translate: 0 calc(100% - var(--entrance-header));
+    opacity: 0;
   }
 }
 
@@ -145,13 +114,5 @@ html[data-entering] :has(> [data-page-content]) {
   50%,
   100% {
     translate: 0 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }

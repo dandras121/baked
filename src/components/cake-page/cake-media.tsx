@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SliderIndicator } from "@/components/ui/slider-indicator";
 import { mediaLabel, type MediaItem } from "@/lib/cake-page";
 import data from "@/motion/keyframes.json";
-import { playCardToPage } from "@/motion/card-to-page";
+import { landCardOpen } from "@/motion/card-to-page";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import styles from "./cake-page.module.css";
 
@@ -49,11 +49,12 @@ export function CakeMedia({
       });
   };
 
-  // Opened from a cake card: the card's picture grows into the main picture (card-to-page.ts, Bohoka 2026-12-11).
+  // Opened from a cake card: the card's picture lands here, as the main picture (card-to-page.ts, Bohoka 2026-12-11
+  // and 12-14).
   useLayoutEffect(() => {
     const s = stage.current;
     const onStage = s && getComputedStyle(s).display !== "none";
-    return playCardToPage(
+    return landCardOpen(
       (onStage
         ? s.firstElementChild
         : row.current?.firstElementChild) as HTMLElement | null,

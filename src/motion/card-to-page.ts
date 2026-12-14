@@ -1,45 +1,211 @@
-// The cake page opens out of the cake card (Bohoka 2026-12-11, DEVIATIONS 10.D1): the card's picture turns into the
-// cake page's main picture. On release on a card the picture's place on screen is noted; when the cake page mounts,
-// a copy of its main picture starts exactly over the card's picture (the same size, cropped to the card's shape and
-// corners) and grows into its own place, while the rest of the page fades in. transform, clip-path and opacity
-// only (ANIMATIONS §1.3), 450 ms (under 1 s); reduced motion: the page simply appears (§1.4).
-// Fluid (Bohoka 2026-12-11): the curve of the bottom sheet (ANIM-13, --ease-sheet) leaves at once and settles
-// softly, so the picture answers the tap straight away; the copy is its own compositor layer; the page under it
-// arrives with the copy, never after it.
+// The cake page opens out of the cake card (Bohoka 2026-12-11, DEVIATIONS 10.D1): the card's picture grows into the
+// cake page's main picture.
+// Fluid from the tap (Bohoka 2026-12-14: „teljesen egyenletes és fluid … 0 elakadás, 0 töltés, 0 ugrálás”, it may
+// take a little longer): the picture leaves the card the moment it is tapped, never waiting for the new page to
+// arrive. It heads for the place the cake page's picture will be (where it was last time, or the drawn layout's
+// estimate), while the old page fades to white around it; once the cake page is in, the motion bends, without a
+// break in its speed, onto the picture's exact place and the page comes up around it; the real picture takes over
+// when it stands there, drawn. The picture changes its crop on the way (the card's square to the page's portrait)
+// without being stretched. transform and opacity (the corners: border-radius, ANIMATIONS §1.3 exception as before),
+// 900 ms (under 1 s, §1.1); reduced motion: the page simply appears (§1.4).
+import { copyOldPage } from "./page-entrance";
 import { isMotionReduced } from "./reduced-motion";
 
-export const CARD_TO_PAGE_MS = 450;
-const EASE = "cubic-bezier(0.32, 0.72, 0, 1)"; // --ease-sheet
-/** A page that takes longer than this to arrive opens without the motion (the card is long out of mind). */
+/** The way from the card to the cake page's picture, from the tap (ms). */
+export const CARD_TO_PAGE_MS = 900;
+/** The old page fades to white in this time, from the tap. */
+const OLD_OUT_MS = 320;
+/** By then the old page has (all but) gone. */
+const OLD_GONE_MS = 260;
+/** The cake page comes up in this time, once it is in (and the old page gone). */
+const PAGE_IN_MS = 380;
+/** The last stretch of the way is never shorter than this, however late the page comes. */
+const MIN_BEND_MS = 360;
+/** The picture hands over to the real one in this time. */
+const HAND_OVER_MS = 140;
+/** A page that has not come by then is not waited for: the motion clears away. */
 const STALE_MS = 4000;
+/** The motion's frames, per second (sampled; the browser runs them apart from the page). */
+const RATE = 120;
 
-type Box = { left: number; top: number; width: number; height: number };
-/** Corner radii: top left, top right, bottom right, bottom left. */
-type Radii = [number, number, number, number];
+export type Box = { left: number; top: number; width: number; height: number };
+/** Everything that changes on the way. Corners: top left, top right, bottom right, bottom left (px on screen). */
+export type Pose = Box & { fx: number; fy: number; radii: number[] };
 
-let memory: { path: string; box: Box; radii: Radii; at: number } | null = null;
+/** Leaves at once, gently, and settles softly: a cubic Bézier through (0,0) (x1,y1) (x2,y2) (1,1). */
+export function bezier(x1: number, y1: number, x2: number, y2: number) {
+  const at = (a: number, b: number, t: number) =>
+    3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
+  return (x: number) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(x1, x2, mid) < x) lo = mid;
+      else hi = mid;
+    }
+    return at(y1, y2, (lo + hi) / 2);
+  };
+}
+const EASE = bezier(0.32, 0.12, 0.08, 1);
 
-const px = (v: string) => parseFloat(v) || 0;
+const POSE_KEYS = ["left", "top", "width", "height", "fx", "fy"] as const;
+const toList = (p: Pose) => [...POSE_KEYS.map((k) => p[k]), ...p.radii];
+const fromList = (v: number[]): Pose => ({
+  left: v[0],
+  top: v[1],
+  width: Math.max(1, v[2]),
+  height: Math.max(1, v[3]),
+  fx: v[4],
+  fy: v[5],
+  radii: v.slice(6, 10).map((r) => Math.max(0, r)),
+});
+
+/** A way: the pose at any time (ms from the tap). */
+export type Path = { at: (t: number) => Pose; end: number };
+
+/** From `a` to `b` in `ms`, on the motion's curve. */
+export function straightPath(a: Pose, b: Pose, ms: number): Path {
+  const va = toList(a);
+  const vb = toList(b);
+  return {
+    end: ms,
+    at: (t) => {
+      const u = EASE(t / ms);
+      return fromList(va.map((x, i) => x + (vb[i] - x) * u));
+    },
+  };
+}
 
 /**
- * Where the copy starts: scaled down so it covers the card's picture, cropped to its shape, moved over it.
- * Pure: `w`, `h` are the page picture's own size, `card` the card picture's box on screen.
+ * The way so far until `t1`, then on to `goal`, arriving at `end` at rest: each value leaves `t1` exactly where and
+ * as fast as it was going (a cubic Hermite curve), so the change of goal shows no break.
  */
-export function cardStart(card: Box, w: number, h: number, radii: Radii) {
-  const s = Math.max(card.width / w, card.height / h);
-  const ix = (w - card.width / s) / 2;
-  const iy = (h - card.height / s) / 2;
-  const r = radii.map((v) => `${(v / s).toFixed(2)}px`).join(" ");
+export function bend(path: Path, t1: number, goal: Pose, end: number): Path {
+  const p1 = toList(path.at(t1));
+  const h = 0.5;
+  const before = toList(path.at(Math.max(0, t1 - h)));
+  const after = toList(path.at(t1 + h));
+  const span = Math.max(1, end - t1);
+  // Speed per ms, then per the remaining span.
+  const v = after.map(
+    (x, i) => ((x - before[i]) / (t1 + h - Math.max(0, t1 - h))) * span,
+  );
+  const g = toList(goal);
   return {
-    transform: `translate(${(card.left - s * ix).toFixed(2)}px, ${(card.top - s * iy).toFixed(2)}px) scale(${s.toFixed(4)})`,
-    clipPath: `inset(${iy.toFixed(2)}px ${ix.toFixed(2)}px round ${r})`,
+    end,
+    at: (t) => {
+      if (t <= t1) return path.at(t);
+      const s = Math.min(1, (t - t1) / span);
+      const h00 = 2 * s ** 3 - 3 * s ** 2 + 1;
+      const h10 = s ** 3 - 2 * s ** 2 + s;
+      const h01 = -2 * s ** 3 + 3 * s ** 2;
+      return fromList(p1.map((x, i) => h00 * x + h10 * v[i] + h01 * g[i]));
+    },
   };
+}
+
+/**
+ * Where a picture of `aspect` (width / height) stands when it covers `box`, placed at the focal point (fx, fy) as
+ * object-fit: cover and object-position do.
+ */
+export function cover(box: Box, aspect: number, fx: number, fy: number) {
+  const width = Math.max(box.width, box.height * aspect);
+  const height = width / aspect;
+  return {
+    left: box.left + (box.width - width) * fx,
+    top: box.top + (box.height - height) * fy,
+    width,
+    height,
+  };
+}
+
+/**
+ * The cake page picture's place in the drawn layout (measured at these screen sizes, the page at its top), for the
+ * first card opened in a visit; later ones go where the picture last was. Never exact: the way bends onto the real
+ * place once the page is in.
+ */
+const DRAWN: readonly (readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+])[] = [
+  // [screen width, height, left, top, width, height]
+  [402, 874, 9, 197, 384, 471],
+  [768, 1024, 100, 197, 569, 764],
+  [820, 1180, 68, 204, 685, 920],
+  [1024, 768, 323, 229, 378, 508],
+  [1024, 1366, 100, 229, 823, 1106],
+  [1180, 820, 55, 241, 461, 620],
+  [1280, 800, 87, 253, 447, 600],
+  [1440, 900, 109, 263, 521, 700],
+  [1920, 1080, 223, 291, 650, 873],
+];
+const band = (w: number) => (w < 768 ? 0 : w < 1120 ? 1 : 2);
+
+/** Where the cake page's picture will be, for a screen of `vw` × `vh`. Pure. */
+export function estimatePicture(vw: number, vh: number): Box {
+  const near = DRAWN.filter(([w]) => band(w) === band(vw)).sort(
+    (a, b) =>
+      Math.abs(a[0] - vw) +
+      Math.abs(a[1] - vh) -
+      (Math.abs(b[0] - vw) + Math.abs(b[1] - vh)),
+  )[0];
+  const [w, h, left, top, width, height] = near;
+  if (band(vw) === 0) {
+    // The phone's swipe row: the drawn 384 × 471 picture, measured on the screen's width.
+    const k = vw / w;
+    return { left: left * k, top, width: width * k, height: height * k };
+  }
+  const k = Math.min(vw / w, vh / h);
+  return {
+    left: (vw - width * k) / 2 - ((w - width) / 2 - left) * k,
+    top: top * (vh / h),
+    width: width * k,
+    height: height * k,
+  };
+}
+
+/** Whether two boxes are the same on screen (to half a pixel). */
+export function sameBox(a: Box, b: Box) {
+  return (
+    Math.abs(a.left - b.left) <= 0.5 &&
+    Math.abs(a.top - b.top) <= 0.5 &&
+    Math.abs(a.width - b.width) <= 0.5 &&
+    Math.abs(a.height - b.height) <= 0.5
+  );
+}
+
+/** Where the cake page's picture was last seen (page at its top), and on which screen. */
+let seen: { vw: number; vh: number; box: Box } | null = null;
+
+/** The cake page notes where its picture is (it is shown at its top: as the next card will open it). */
+export function notePicture(target: HTMLElement | null) {
+  if (!target || scrollY !== 0) return;
+  const r = target.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  seen = {
+    vw: innerWidth,
+    vh: innerHeight,
+    box: { left: r.left, top: r.top, width: r.width, height: r.height },
+  };
+}
+
+function expectedPicture(): Box {
+  if (seen && seen.vw === innerWidth && seen.vh === innerHeight)
+    return seen.box;
+  return estimatePicture(innerWidth, innerHeight);
 }
 
 let warmed = false;
 /**
  * Loads and sets up the cake page's code ahead of the tap (with a card on the page: once the page is idle, or when a
- * cursor or finger reaches a card), so opening a card has nothing left to prepare and the motion starts at once.
+ * cursor or finger reaches a card), so opening a card has nothing left to prepare.
  */
 export function warmCakePage(e?: Event) {
   if (warmed) return;
@@ -56,23 +222,276 @@ export function warmCakePage(e?: Event) {
   });
 }
 
-/** Click (capture) anywhere: a plain click on a cake card's link notes where its picture is. */
+const px = (v: string) => parseFloat(v) || 0;
+const radiiOf = (s: CSSStyleDeclaration) => [
+  px(s.borderTopLeftRadius),
+  px(s.borderTopRightRadius),
+  px(s.borderBottomRightRadius),
+  px(s.borderBottomLeftRadius),
+];
+const focalOf = (img: HTMLElement | null) => {
+  const [x, y] = (img ? getComputedStyle(img).objectPosition : "50% 50%")
+    .split(" ")
+    .map((v) => (v.endsWith("%") ? px(v) / 100 : 0.5));
+  return { fx: x ?? 0.5, fy: y ?? 0.5 };
+};
+
+/** One card opening its cake page. */
+type Flight = {
+  path: string;
+  at: number;
+  way: Path;
+  layer: HTMLElement;
+  veil: HTMLElement;
+  fly: HTMLElement;
+  moves: Animation[];
+  /** The white coming up over the old page (its own clock: it starts with the way). */
+  oldOut: Animation;
+  /** The card's picture (hidden on the old page while its copy travels) and the old page's content. */
+  media: HTMLElement;
+  content: HTMLElement;
+  /** Where the old page's still copy goes, if needed (holdOldPage). */
+  old: HTMLElement;
+  /** The fly's own size (its box at the end of the first way), the picture's base size and its shape. */
+  size: { width: number; height: number };
+  base: { width: number; height: number };
+  aspect: number;
+  target: HTMLElement | null;
+  /** When the cake page's picture was first there, and when the way was bent onto it. */
+  seenAt: number;
+  ready: boolean;
+  goal: Box | null;
+  frame: number;
+  /** Over (or handing over). */
+  done: boolean;
+  /** Back or Forward during the way: the motion clears away. */
+  onPop: () => void;
+  /** Cleared away. */
+  over: boolean;
+};
+
+let flight: Flight | null = null;
+
+/** Whether the page at `path` is opening out of a card now (so nothing else opens it). */
+export function cardOpens(path: string) {
+  return (
+    !!flight &&
+    !flight.done &&
+    flight.path === path &&
+    performance.now() - flight.at <= STALE_MS
+  );
+}
+
+/** The fly's three moving parts at one pose: the box, the picture in it, the box's corners. */
+function frameOf(f: Pick<Flight, "size" | "base" | "aspect">, p: Pose) {
+  const kx = p.width / f.size.width;
+  const ky = p.height / f.size.height;
+  const pic = cover(p, f.aspect, p.fx, p.fy);
+  const lx = (pic.left - p.left) / kx;
+  const ly = (pic.top - p.top) / ky;
+  const sx = pic.width / kx / f.base.width;
+  const sy = pic.height / ky / f.base.height;
+  const r = p.radii;
+  const n = (v: number) => v.toFixed(3);
+  return {
+    box: `translate(${n(p.left)}px, ${n(p.top)}px) scale(${n(kx)}, ${n(ky)})`,
+    picture: `translate(${n(lx)}px, ${n(ly)}px) scale(${n(sx)}, ${n(sy)})`,
+    // Corners drawn in the box's own (scaled) space, so they are round on screen.
+    corners: `${r.map((v) => `${n(v / kx)}px`).join(" ")} / ${r.map((v) => `${n(v / ky)}px`).join(" ")}`,
+  };
+}
+
+/** The keyframes of the whole way, from the tap to its end. */
+function keyframesOf(f: Flight) {
+  const steps = Math.max(2, Math.ceil((f.way.end / 1000) * RATE));
+  const box: Keyframe[] = [];
+  const picture: Keyframe[] = [];
+  const corners: Keyframe[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const offset = i / steps;
+    const k = frameOf(f, f.way.at(offset * f.way.end));
+    box.push({ offset, transform: k.box });
+    picture.push({ offset, transform: k.picture });
+    corners.push({ offset, borderRadius: k.corners });
+  }
+  return [box, picture, corners];
+}
+
+/** Puts the whole way into the running moves (their time goes on unchanged). */
+function playWay(f: Flight) {
+  const frames = keyframesOf(f);
+  f.moves.forEach((m, i) => {
+    (m.effect as KeyframeEffect).setKeyframes(frames[i]);
+    m.effect?.updateTiming({ duration: f.way.end });
+  });
+}
+
+/** Ends the motion: the fly and the white go, the real picture shows. `fade`: let the fly fade first. */
+function finish(f: Flight, fade: boolean) {
+  if (f.over) return;
+  f.over = true;
+  cancelAnimationFrame(f.frame);
+  removeEventListener("popstate", f.onPop);
+  f.done = true;
+  f.media.style.visibility = ""; // the card, as it was (Back shows it again)
+  if (f.target) f.target.style.opacity = "";
+  if (flight === f) flight = null;
+  // The next card goes straight to where this picture stood.
+  if (f.goal && f.ready && scrollY === 0)
+    seen = { vw: innerWidth, vh: innerHeight, box: f.goal };
+  if (!fade) {
+    f.layer.remove();
+    return;
+  }
+  // The real picture is drawn under the fly first (two frames: Safari draws a picture that was see-through only
+  // once it shows), then the fly fades off it.
+  const shown = f.target;
+  requestAnimationFrame(() =>
+    (shown ? drawn(shown) : Promise.resolve()).then(() =>
+      requestAnimationFrame(() => {
+        // The same photo, in the same place: the real one simply stands in (a fade would show two drawings of it).
+        const mine = f.fly.querySelector("img")?.currentSrc;
+        const theirs = shown?.querySelector("img")?.currentSrc;
+        if (mine && mine === theirs) return f.layer.remove();
+        const out = f.layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: HAND_OVER_MS,
+          easing: "linear",
+          fill: "forwards",
+        });
+        out.finished.then(
+          () => f.layer.remove(),
+          () => f.layer.remove(),
+        );
+      }),
+    ),
+  );
+}
+
+/** Whether the real picture is drawn (a photo decoded), so it can take over without a blank frame. */
+function drawn(target: HTMLElement) {
+  const img = target.querySelector("img");
+  if (!img) return Promise.resolve();
+  const ready = img.complete
+    ? Promise.resolve()
+    : new Promise<void>((done) => {
+        img.addEventListener("load", () => done(), { once: true });
+        img.addEventListener("error", () => done(), { once: true });
+      });
+  return ready.then(() => img.decode().catch(() => {}));
+}
+
+/** Every frame of a flight: watches for the cake page, bends the way onto its picture, hands over at the end. */
+function watch(f: Flight) {
+  f.frame = requestAnimationFrame(() => {
+    if (f.done) return;
+    const now = performance.now();
+    const t = now - f.at;
+    const target = f.target?.isConnected ? f.target : null;
+    if (!target) {
+      // The page never came, or the visitor went elsewhere: the motion clears away.
+      if (t > STALE_MS || (f.ready && location.pathname !== f.path))
+        return finish(f, true);
+      return watch(f);
+    }
+    if (!f.seenAt) f.seenAt = now;
+    const r = target.getBoundingClientRect();
+    // From the second frame with the page in (it has been drawn once, and put at its scroll position).
+    if (now - f.seenAt > 20 && r.width && r.height) {
+      const goal = {
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+      };
+      const elapsed = Number(f.moves[0].currentTime ?? t);
+      // A new goal: the page's picture is not where the way leads (the first card of a visit, a page laid out
+      // differently, the page scrolled). The way it was on needs no change.
+      if (!sameBox(goal, f.goal ?? f.way.at(f.way.end))) {
+        const radii = radiiOf(getComputedStyle(target));
+        const { fx, fy } = focalOf(target.querySelector("img"));
+        const to = { ...goal, fx, fy, radii };
+        if (elapsed < f.way.end) {
+          f.way = bend(
+            f.way,
+            elapsed,
+            to,
+            Math.max(f.way.end, elapsed + MIN_BEND_MS),
+          );
+        } else {
+          // Already standing: a short last move onto it.
+          const from = f.way.at(f.way.end);
+          const rest = straightPath(from, to, MIN_BEND_MS);
+          f.way = {
+            end: elapsed + MIN_BEND_MS,
+            at: (x) => (x <= elapsed ? from : rest.at(x - elapsed)),
+          };
+        }
+        playWay(f);
+      }
+      f.goal = goal;
+      if (!f.ready) {
+        f.ready = true;
+        f.layer.style.pointerEvents = "none"; // the cake page is there to use
+        // The cake page comes up around the picture, once the old page has gone (never the two at once).
+        f.veil.animate([{ opacity: 1 }, { opacity: 0 }], {
+          delay: Math.max(0, OLD_GONE_MS - Number(f.oldOut.currentTime ?? t)),
+          duration: PAGE_IN_MS,
+          easing: "cubic-bezier(0.33, 0, 0.2, 1)",
+          fill: "forwards",
+        });
+      }
+      if (elapsed >= f.way.end) {
+        f.done = true; // handing over: no more watching
+        cancelAnimationFrame(f.frame);
+        drawn(target).then(() => finish(f, true));
+        return;
+      }
+    }
+    watch(f);
+  });
+}
+
+/**
+ * Click (capture) anywhere: a plain click on a cake card's link starts the picture's way out of the card at once
+ * (the page it opens comes after: landCardOpen).
+ */
 export function rememberCardOpen(e: MouseEvent) {
-  memory = null;
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
     return;
   const link = (e.target as Element | null)?.closest?.("a[href]");
   const card = link?.closest<HTMLElement>("[data-cake-card]");
-  const picture = card?.querySelector<HTMLElement>("[data-media]");
-  if (!link || !card || !picture || isMotionReduced()) return;
+  const media = card?.querySelector<HTMLElement>("[data-media]");
+  if (!link || !card || !media || isMotionReduced()) return;
   const path = new URL((link as HTMLAnchorElement).href).pathname;
-  if (!path.startsWith("/cakes/")) return;
-  const r = picture.getBoundingClientRect();
+  if (!path.startsWith("/cakes/") || path === location.pathname) return;
+  const content = document.querySelector<HTMLElement>("[data-page-content]");
+  if (!content) return;
+  if (flight) finish(flight, false);
+  try {
+    flight = takeOff(path, card, media, content);
+  } catch {
+    flight = null; // the page then simply appears
+  }
+}
+
+function takeOff(
+  path: string,
+  card: HTMLElement,
+  media: HTMLElement,
+  content: HTMLElement,
+): Flight {
+  const r = media.getBoundingClientRect();
+  const img = media.querySelector("img");
+  const photo = img && img.complete && img.naturalWidth ? img : null;
+  const aspect = photo ? photo.naturalWidth / photo.naturalHeight : 1;
   const c = getComputedStyle(card);
-  const p = getComputedStyle(picture.parentElement ?? picture);
-  memory = {
-    path,
-    box: { left: r.left, top: r.top, width: r.width, height: r.height },
+  const p = getComputedStyle(media.parentElement ?? media);
+  const start: Pose = {
+    left: r.left,
+    top: r.top,
+    width: r.width,
+    height: r.height,
+    ...focalOf(photo),
     // The card rounds the picture's top corners; the picture its own bottom ones (if any).
     radii: [
       px(c.borderTopLeftRadius),
@@ -80,116 +499,195 @@ export function rememberCardOpen(e: MouseEvent) {
       px(p.borderBottomRightRadius),
       px(p.borderBottomLeftRadius),
     ],
-    at: performance.now(),
   };
+  const goal = expectedPicture();
+  const end: Pose = {
+    ...goal,
+    fx: start.fx,
+    fy: start.fy,
+    radii: [15, 15, 15, 15],
+  };
+
+  // Over the page: the page's white coming up over the old page (and, should the cake page come before the white
+  // is whole, the old page's still copy under it: holdOldPage), then going as the cake page comes up.
+  const layer = document.createElement("div");
+  layer.setAttribute("aria-hidden", "true");
+  layer.dataset.cardOpen = "";
+  layer.inert = true;
+  Object.assign(layer.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "8", // over the page, under the cookie bar (9) and the sticky header (10)
+    // The old page under it is not there to use any more (pointer-events none again once the cake page is in).
+    pointerEvents: "auto",
+    contain: "strict",
+  });
+  const veil = document.createElement("div");
+  Object.assign(veil.style, { position: "absolute", inset: "0" });
+  const old = document.createElement("div");
+  Object.assign(old.style, { position: "absolute", inset: "0" });
+  const white = document.createElement("div");
+  Object.assign(white.style, {
+    position: "absolute",
+    inset: "0",
+    background: "var(--colour-paper)", // the page's own
+    opacity: "0",
+  });
+  veil.append(old, white);
+
+  // The picture: a box (moved and sized by transform), its corners, and the photo in it (moved so it is never
+  // stretched, its crop going from the card's square to the page's portrait).
+  const size = { width: goal.width, height: goal.height };
+  const fly = document.createElement("div");
+  Object.assign(fly.style, {
+    position: "absolute",
+    left: "0",
+    top: "0",
+    width: `${size.width}px`,
+    height: `${size.height}px`,
+    transformOrigin: "0 0",
+    willChange: "transform",
+  });
+  const corners = document.createElement("div");
+  Object.assign(corners.style, {
+    position: "absolute",
+    inset: "0",
+    overflow: "hidden",
+    background: getComputedStyle(media).backgroundColor,
+    backgroundImage: getComputedStyle(media).backgroundImage,
+  });
+  const base = cover({ left: 0, top: 0, ...size }, aspect, start.fx, start.fy);
+  const picture = photo
+    ? (photo.cloneNode() as HTMLImageElement)
+    : document.createElement("div");
+  picture.removeAttribute("loading");
+  picture.removeAttribute("alt");
+  picture.className = "";
+  if (picture instanceof HTMLImageElement) picture.decoding = "sync";
+  Object.assign(picture.style, {
+    position: "absolute",
+    left: "0",
+    top: "0",
+    width: `${base.width}px`,
+    height: `${base.height}px`,
+    maxWidth: "none",
+    objectFit: "fill",
+    transformOrigin: "0 0",
+    willChange: "transform",
+  });
+  if (photo) corners.append(picture);
+  fly.append(corners);
+  layer.append(veil, fly);
+
+  const f: Flight = {
+    path,
+    at: performance.now(),
+    way: straightPath(start, end, CARD_TO_PAGE_MS),
+    layer,
+    veil,
+    fly,
+    moves: [],
+    oldOut: new Animation(),
+    media,
+    content,
+    old,
+    size,
+    base: { width: base.width, height: base.height },
+    aspect,
+    target: null,
+    seenAt: 0,
+    ready: false,
+    goal: null,
+    frame: 0,
+    done: false,
+    onPop: () => finish(f, true),
+    over: false,
+  };
+  addEventListener("popstate", f.onPop);
+  // Drawn at the card, exactly as the card shows it, from the first frame.
+  const first = frameOf(f, start);
+  fly.style.transform = first.box;
+  picture.style.transform = first.picture;
+  corners.style.borderRadius = first.corners;
+  document.body.append(layer);
+  // The way starts once the picture is on screen at the card: on the second frame after the tap, or the third when
+  // the second came slow (the copy of the old page made it heavy) — a way started in a slow frame is shown first
+  // already part-way along (a jump).
+  let frames = 0;
+  let last = 0;
+  const wait = (now: number) => {
+    if (f.over) return;
+    frames += 1;
+    if (frames === 3 || (frames === 2 && now - last < SLOW_FRAME_MS))
+      return begin(f, picture, corners, white);
+    last = now;
+    f.frame = requestAnimationFrame(wait);
+  };
+  f.frame = requestAnimationFrame(wait);
+  return f;
+}
+
+/** A frame this much later than the one before was a slow one. */
+const SLOW_FRAME_MS = 50;
+
+function begin(
+  f: Flight,
+  picture: HTMLElement,
+  corners: HTMLElement,
+  white: HTMLElement,
+) {
+  // The picture has left the card (the old page keeps it no longer).
+  f.media.style.visibility = "hidden";
+  const [box, pic, round] = keyframesOf(f);
+  const timing = {
+    duration: f.way.end,
+    easing: "linear",
+    fill: "forwards" as const,
+  };
+  f.moves = [
+    f.fly.animate(box, timing),
+    // Without a photo (the placeholder) the box alone carries the colour (the picture moves unseen).
+    picture.animate(pic, timing),
+    corners.animate(round, timing),
+  ];
+  f.oldOut = white.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: OLD_OUT_MS,
+    easing: "cubic-bezier(0.33, 0, 0.2, 1)",
+    fill: "forwards",
+  });
+  watch(f);
 }
 
 /**
- * On the cake page's first layout: plays the way out of the card onto `target` (the main picture) when the visitor
- * came from a card just now. Returns a cleanup for leaving the page mid-way.
+ * The router is about to put the cake page in (page-entrance.tsx, just before): if the white has not yet covered
+ * the old page, the old page's still copy takes its place under the white, so the change never shows through.
  */
-/** Whether the page at `path` is about to open out of a card (so nothing else opens it). */
-export function cardOpens(path: string) {
-  return (
-    !!memory &&
-    memory.path === path &&
-    performance.now() - memory.at <= STALE_MS &&
-    !isMotionReduced()
-  );
+export function holdOldPage(path: string) {
+  const f = flight;
+  if (!f || f.over || f.path !== path || f.old.firstChild) return;
+  if (Number(f.oldOut.currentTime ?? 0) >= OLD_OUT_MS) return;
+  try {
+    copyOldPage(f.content, 0, f.media)(f.old);
+  } catch {
+    // the change then shows through the white for a moment
+  }
 }
 
-export function playCardToPage(target: HTMLElement | null): () => void {
-  const m = memory;
-  if (
-    !m ||
-    !target ||
-    m.path !== location.pathname ||
-    performance.now() - m.at > STALE_MS ||
-    isMotionReduced() ||
-    target.querySelector("video")
-  )
+/**
+ * On the cake page's first layout: its main picture (`target`) is where the picture coming out of the card lands.
+ * It waits unseen till then. Returns a cleanup for the picture leaving the page.
+ */
+export function landCardOpen(target: HTMLElement | null): () => void {
+  const f = flight;
+  if (!target) return () => {};
+  if (!f || f.done || f.path !== location.pathname) {
+    notePicture(target);
     return () => {};
-  const w = target.offsetWidth;
-  const h = target.offsetHeight;
-  if (!w || !h) return () => {};
-  const main = target.closest("main");
-  const copy = target.cloneNode(true) as HTMLElement;
-  copy.removeAttribute("data-item");
-  copy.removeAttribute("data-slide");
-  copy.setAttribute("aria-hidden", "true");
-  copy.inert = true;
-  copy.dataset.cardMorph = "";
-  const from = cardStart(m.box, w, h, m.radii);
-  const radius = getComputedStyle(target).borderTopLeftRadius;
-  Object.assign(copy.style, {
-    position: "fixed",
-    left: "0",
-    top: "0",
-    right: "auto",
-    bottom: "auto",
-    width: `${w}px`,
-    height: `${h}px`,
-    margin: "0",
-    zIndex: "1", // under the sticky header
-    pointerEvents: "none",
-    transformOrigin: "0 0",
-    willChange: "transform, clip-path",
-    backfaceVisibility: "hidden",
-    transform: from.transform,
-    clipPath: from.clipPath,
-  });
-  // Until the copy has landed the real picture waits unseen and the page is clear; the copy sits over the card.
+  }
+  f.target = target;
   target.style.opacity = "0";
-  if (main) main.style.opacity = "0";
-  document.body.append(copy);
-
-  let done = false;
-  let fade: Animation | undefined;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    cancelAnimationFrame(frame);
-    fade?.cancel(); // left mid-way: the next page is not faded
-    copy.remove();
+  return () => {
+    if (f.target === target) f.target = null;
     target.style.opacity = "";
-    if (main) main.style.opacity = "";
   };
-  // The motion starts once the new page has been drawn: the copy waits over the card (where the motion starts)
-  // through the new page's first, heavy frame, so no part of the motion is spent inside it (WebKit), and by then
-  // the router has put the page at its scroll position (the picture's place is final). Two frames, about 33 ms.
-  let frame = 0;
-  const start = () => {
-    memory = null; // played once
-    const t = target.getBoundingClientRect();
-    const slide = copy.animate(
-      [
-        { transform: from.transform, clipPath: from.clipPath },
-        {
-          transform: `translate(${t.left}px, ${t.top}px) scale(1)`,
-          clipPath: `inset(0px 0px round ${radius})`,
-        },
-      ],
-      { duration: CARD_TO_PAGE_MS, easing: EASE, fill: "forwards" },
-    );
-    if (main) {
-      main.style.opacity = "";
-      // The page comes up while the picture travels (from a tenth to just past half way), so it is there when
-      // the picture lands.
-      fade = main.animate(
-        [
-          { opacity: 0 },
-          { opacity: 0, offset: 0.1 },
-          { opacity: 1, offset: 0.6 },
-          { opacity: 1 },
-        ],
-        { duration: CARD_TO_PAGE_MS, easing: "linear" },
-      );
-    }
-    slide.onfinish = finish;
-    slide.oncancel = finish;
-  };
-  frame = requestAnimationFrame(() => {
-    frame = requestAnimationFrame(start);
-  });
-  return finish;
 }

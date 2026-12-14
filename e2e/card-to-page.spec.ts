@@ -1,96 +1,143 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The cake page opens out of the cake card (Bohoka 2026-12-11; src/motion/card-to-page.ts): a copy of the page's
-// main picture starts exactly over the card's picture and grows into its place, under 1 s; reduced motion: none.
+// The cake page opens out of the cake card (Bohoka 2026-12-11 / 12-14; src/motion/card-to-page.ts): the card's
+// picture leaves the card the moment it is tapped and grows into the cake page's main picture, fluidly (no break in
+// its speed, no jump), while the old page fades to white and the cake page comes up around it; the real picture
+// takes over where it lands. Under 1 s; reduced motion: none.
 
-type Made = { keyframes: Keyframe[]; duration: number; w: number; h: number };
+type Frame = {
+  t: number;
+  box: number[] | null;
+  white: number | null;
+  veil: number | null;
+};
+type W = { frames: Frame[]; layers: number; clickAt: number };
 
-async function watchCopy(page: Page) {
+/** Samples, every frame from the tap, the flying picture's box and the white over the old page. */
+async function watchFlight(page: Page) {
   await page.addInitScript(() => {
-    const made: unknown[] = [];
-    (window as unknown as { made: unknown[] }).made = made;
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      const el = this as HTMLElement;
-      if (el.dataset?.cardMorph !== undefined)
-        made.push({
-          keyframes: args[0],
-          duration: (args[1] as KeyframeAnimationOptions).duration,
-          w: el.offsetWidth,
-          h: el.offsetHeight,
-        });
-      return animate.apply(this, args);
-    };
+    const w = window as unknown as W;
+    w.frames = [];
+    w.layers = 0;
+    document.addEventListener(
+      "click",
+      () => {
+        w.clickAt = performance.now();
+        const look = (now: number) => {
+          const layer = document.querySelector("[data-card-open]");
+          w.layers = Math.max(
+            w.layers,
+            document.querySelectorAll("[data-card-open]").length,
+          );
+          const fly = layer?.children[1];
+          const r = fly?.getBoundingClientRect();
+          const veil = layer?.children[0] as HTMLElement | undefined;
+          w.frames.push({
+            t: now - w.clickAt,
+            box: r ? [r.left, r.top, r.width, r.height] : null,
+            white: veil
+              ? Number(getComputedStyle(veil.children[1]).opacity)
+              : null,
+            veil: veil ? Number(getComputedStyle(veil).opacity) : null,
+          });
+          if (now - w.clickAt < 2000) requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      },
+      true,
+    );
   });
 }
-
-const made = (page: Page) =>
-  page.evaluate(() => (window as unknown as { made: Made[] }).made);
+const flight = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as W;
+    return { frames: w.frames, layers: w.layers };
+  });
 
 async function openFromCard(page: Page) {
   await page.goto("/cakes");
   const card = page.locator("[data-cake-card]").first();
   await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(300);
   const picture = (await card.locator("[data-media]").boundingBox())!;
   await card.getByRole("link").click();
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
-  return picture;
+  return [picture.x, picture.y, picture.width, picture.height];
 }
 
-test("the card's picture grows into the cake page's picture: it starts exactly over the card, ends in place, under 1 s", async ({
+const mainPicture = (page: Page) =>
+  page.getByRole("region", { name: /Photos and videos of/ }).evaluate((el) => {
+    const stage = el.querySelector<HTMLElement>("[data-item='0']");
+    const shown =
+      stage && getComputedStyle(stage.parentElement!).display !== "none"
+        ? stage
+        : el.querySelector<HTMLElement>("[data-slide]")!;
+    const r = shown.getBoundingClientRect();
+    return {
+      box: [r.left, r.top, r.width, r.height],
+      opacity: getComputedStyle(shown).opacity,
+    };
+  });
+
+test("the card's picture leaves the card at once and lands exactly on the cake page's picture, fluidly, under 1 s", async ({
   page,
 }) => {
-  await watchCopy(page);
+  await watchFlight(page);
   const card = await openFromCard(page);
-  await expect.poll(async () => (await made(page)).length).toBe(1);
-  const [m] = await made(page);
-  expect(m.duration).toBeLessThan(1000);
-  // Where the copy starts: its visible part (translate + scale × the crop) lies on the card's picture.
-  const first = m.keyframes[0] as { transform: string; clipPath: string };
-  const [tx, ty, s] = first.transform.match(/-?[\d.]+/g)!.map(Number);
-  const [iy, ix] = first.clipPath.match(/[\d.]+/g)!.map(Number);
-  expect(tx + s * ix).toBeCloseTo(card.x, 0);
-  expect(ty + s * iy).toBeCloseTo(card.y, 0);
-  expect(s * (m.w - 2 * ix)).toBeCloseTo(card.width, 0);
-  expect(s * (m.h - 2 * iy)).toBeCloseTo(card.height, 0);
-  // Where it ends: the page's picture, full size and uncropped.
-  const last = m.keyframes[1] as { transform: string; clipPath: string };
-  expect(last.transform).toMatch(/scale\(1\)$/);
-  expect(last.clipPath).toMatch(/^inset\(0px 0px/);
-  // Afterwards only the real picture is left, fully shown, and the page is clear.
-  await expect(page.locator("[data-card-morph]")).toHaveCount(0);
-  const media = page.getByRole("region", { name: /Photos and videos of/ });
-  expect(
-    await media.evaluate((el) =>
-      [...el.querySelectorAll<HTMLElement>("[data-item], [data-slide]")].map(
-        (x) => x.style.opacity,
-      ),
-    ),
-  ).not.toContain("0");
+  // The motion is under 1 s (ANIMATIONS §1.1).
+  const duration = await page
+    .locator("[data-card-open] > :nth-child(2)")
+    .evaluate((el) => el.getAnimations()[0].effect!.getComputedTiming().endTime)
+    .catch(() => 0);
+  expect(duration).toBeGreaterThan(0);
+  expect(duration).toBeLessThan(1000);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
+  });
+  const { frames, layers } = await flight(page);
+  const moving = frames.filter((f) => f.box);
+  // First drawn exactly over the card's picture…
+  moving[0].box!.forEach((v, i) =>
+    expect(Math.abs(v - card[i])).toBeLessThan(2),
+  );
+  // …and last exactly on the page's picture, which is then the real one, fully shown.
+  const target = await mainPicture(page);
+  moving
+    .at(-1)!
+    .box!.forEach((v, i) =>
+      expect(Math.abs(v - target.box[i])).toBeLessThan(1),
+    );
+  expect(target.opacity).toBe("1");
+  expect(layers).toBe(1);
+  // Under way within a few frames of the tap.
+  const off = moving.find((f) =>
+    f.box!.some((v, i) => Math.abs(v - card[i]) > 0.5),
+  )!;
+  expect(off.t).toBeLessThan(250);
+  // Fluid: frame to frame, the speed never changes all at once (a jump or a stop would).
+  for (let i = 2; i < moving.length; i++) {
+    const [a, b, c] = [moving[i - 2], moving[i - 1], moving[i]];
+    for (let k = 0; k < 4; k++) {
+      const v0 = (b.box![k] - a.box![k]) / (b.t - a.t);
+      const v1 = (c.box![k] - b.box![k]) / (c.t - b.t);
+      expect(
+        Math.abs(v1 - v0),
+        `frame ${i}, ${Math.round(c.t)} ms`,
+      ).toBeLessThan(0.6);
+    }
+  }
+  // The old page fades to white before the cake page comes up: never the two at once.
+  for (const f of frames)
+    if (f.veil !== null && f.veil < 0.98)
+      expect(f.white!, `${Math.round(f.t)} ms`).toBeGreaterThan(0.9);
   expect(
     await page.locator("main").evaluate((el) => getComputedStyle(el).opacity),
   ).toBe("1");
 });
 
-test("no waiting: the cake page is loaded while the card is in view, so the tap fetches nothing and the motion starts within a few frames", async ({
+test("no waiting: the cake page is loaded while the card is in view, so the tap fetches nothing", async ({
   page,
 }) => {
-  await watchCopy(page);
-  await page.addInitScript(() => {
-    document.addEventListener(
-      "click",
-      () =>
-        ((window as unknown as { clickAt: number }).clickAt =
-          performance.now()),
-      true,
-    );
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      if ((this as HTMLElement).dataset?.cardMorph !== undefined)
-        (window as unknown as { startAt: number }).startAt = performance.now();
-      return animate.apply(this, args);
-    };
-  });
   // Every request for the cake page's data, and whether it was a prefetch.
   const asked: { prefetch: boolean; at: number }[] = [];
   let tapped = 0;
@@ -110,59 +157,96 @@ test("no waiting: the cake page is loaded while the card is in view, so the tap 
   tapped = 1;
   await card.getByRole("link").click();
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
-  await expect.poll(async () => (await made(page)).length).toBe(1);
-  expect(asked.filter((a) => a.at === 1)).toEqual([]);
-  const wait = await page.evaluate(() => {
-    const w = window as unknown as { clickAt: number; startAt: number };
-    return w.startAt - w.clickAt;
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
   });
-  expect(wait).toBeLessThan(250);
+  expect(asked.filter((a) => a.at === 1)).toEqual([]);
 });
 
-test("a second visit to the same cake opens out of the card again, with one copy at a time", async ({
+test("a slow page: the picture still leaves at once, waits where the page's picture will be, and lands when it comes", async ({
   page,
 }) => {
-  await watchCopy(page);
+  await page.route(/_rsc=/, async (route) => {
+    if (!route.request().headers()["next-router-prefetch"])
+      await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await watchFlight(page);
   await openFromCard(page);
-  await expect(page.locator("[data-card-morph]")).toHaveCount(0);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 4000,
+  });
+  const target = await mainPicture(page);
+  const moving = (await flight(page)).frames.filter((f) => f.box);
+  moving
+    .at(-1)!
+    .box!.forEach((v, i) =>
+      expect(Math.abs(v - target.box[i])).toBeLessThan(1),
+    );
+  expect(target.opacity).toBe("1");
+});
+
+test("a second visit to the same cake opens out of the card again, with one picture at a time", async ({
+  page,
+}) => {
+  await watchFlight(page);
+  await openFromCard(page);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
+  });
   await page.goBack();
   await expect(page).toHaveURL(/\/cakes$/);
-  await page.evaluate(() => {
-    const w = window as unknown as { copies: number };
-    w.copies = 0;
-    new MutationObserver(() => {
-      w.copies = Math.max(
-        w.copies,
-        document.querySelectorAll("[data-card-morph]").length,
-      );
-    }).observe(document.body, { childList: true });
-  });
-  await page.locator("[data-cake-card]").first().getByRole("link").click();
+  await page
+    .locator("[data-cake-card]:visible")
+    .first()
+    .getByRole("link")
+    .click();
   await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
-  await expect.poll(async () => (await made(page)).length).toBe(2);
-  await expect(page.locator("[data-card-morph]")).toHaveCount(0);
+  await expect(page.locator("[data-card-open]")).toHaveCount(1);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
+  });
+  expect((await flight(page)).layers).toBe(1);
+  expect((await mainPicture(page)).opacity).toBe("1");
+});
+
+test("Back while the picture travels: it clears away and the card is as it was", async ({
+  page,
+}) => {
+  await page.goto("/cakes");
+  const card = page.locator("[data-cake-card]").first();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await card.getByRole("link").click();
+  // Mid-way: the cake page is in, the picture still on its way (900 ms).
+  await expect(page).toHaveURL(/\/cakes\/the-lothian$/);
+  await expect(page.locator("[data-card-open]")).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cakes$/);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
+  });
   expect(
-    await page.evaluate(() => (window as unknown as { copies: number }).copies),
-  ).toBe(1);
-  expect(
-    await page.locator("main").evaluate((el) => getComputedStyle(el).opacity),
-  ).toBe("1");
+    await page
+      .locator("[data-cake-card]:visible [data-media]")
+      .first()
+      .evaluate((el) => getComputedStyle(el).visibility),
+  ).toBe("visible");
 });
 
 test("reduced motion: the cake page simply appears", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await watchCopy(page);
+  await watchFlight(page);
   await openFromCard(page);
   await page.waitForTimeout(300);
-  expect(await made(page)).toEqual([]);
-  await expect(page.locator("[data-card-morph]")).toHaveCount(0);
+  expect((await flight(page)).layers).toBe(0);
+  expect((await mainPicture(page)).opacity).toBe("1");
 });
 
 test("opened any other way (address, the back link): no motion", async ({
   page,
 }) => {
-  await watchCopy(page);
   await page.goto("/cakes/the-lothian");
   await page.waitForTimeout(300);
-  expect(await made(page)).toEqual([]);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0);
+  expect((await mainPicture(page)).opacity).toBe("1");
 });

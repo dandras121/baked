@@ -1,139 +1,128 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The page entrance (Bohoka 2026-12-13 / 12-14, DEVIATIONS): a new page rises in from the bottom over the old one,
-// which stays on screen until it is covered, and bounces off the header two or three times, each smaller, in under
-// 1 s; it starts at once. With view transitions (Chromium here) the live new page rises while a picture of the old
-// screen is cut away above it; without them (`noViewTransitions`) the content itself rises over nothing. Not after the menu (ANIM-03), Back / Forward, between checkout
-// steps (ANIM-18), or with reduced motion.
+// which stays on screen, exactly as it was (a still copy of it), until it is covered, and bounces off the header two
+// or three times, each smaller, in under 1 s; it starts at once. No view transition (browser pictures) at all:
+// Safari cut them at its toolbar, dropped them as the toolbar changed size (a white flash) and moved them out of step
+// on the iPad (Bohoka's videos 2026-12-14). Not after the menu (ANIM-03), Back / Forward, between checkout steps
+// (ANIM-18), a cake card (card-to-page), or with reduced motion.
 
 type Sample = {
-  /** Only the old screen is pictured: the new page is live (html's name is off while it rises). */
-  rootName: string;
   at: number[];
   /** 100 ms in: the rise starts slowly, so most of the way is still ahead (not a jump). */
   early: number;
   /** At 940 ms (the motion's end), 1400 and 1879 ms: resting in place. */
   rest: number[];
-  /**
-   * The old page's picture: shown, cut away from below as the new page rises (its frame's lower edge, px from the
-   * screen's top), nothing left at 480 ms; the picture itself stays put (its frame's move and its own add up to 0).
-   */
-  old: { display: string; edge: number[]; still: number[] };
+  /** The old page's copy: where it stands against where the old page stood, its cut (under the header), its
+   * opacity at 0, 470, 490 and 900 ms, and that it is out of the way. */
+  old: {
+    shift: number[];
+    clip: string;
+    opacity: number[];
+    inert: boolean;
+    hidden: string | null;
+  };
   startedAfter: number;
   total: number;
 };
 type W = {
   __entrances: number;
-  /** Every view transition started, with the entrance or not. */
+  /** Every view transition started (there are none). */
   __transitions: number;
   __down: number;
+  /** The old page's content on screen at the press. */
+  __was?: { left: number; top: number; width: number };
   __sample?: Sample;
 };
 
-/** Counts the entrances (view transitions started, or the fallback's animation) and samples the first one. */
-async function watch(page: Page, noViewTransitions = false) {
-  await page.addInitScript((off) => {
+/** Counts the entrances (html[data-entering] set) and samples the first one. */
+async function watch(page: Page) {
+  await page.addInitScript(() => {
     const w = window as unknown as W;
     w.__entrances = 0;
     w.__transitions = 0;
     w.__down = 0;
     document.addEventListener(
       "pointerdown",
-      () => (w.__down = performance.now()),
+      () => {
+        w.__down = performance.now();
+        const r = document
+          .querySelector("[data-page-content]")
+          ?.getBoundingClientRect();
+        if (r) w.__was = { left: r.left, top: r.top, width: r.width };
+      },
       true,
     );
-    if (off) {
-      delete (Document.prototype as Partial<Document>).startViewTransition;
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (...args) {
-        if ((this as Element).matches?.("[data-page-content]")) w.__entrances++;
-        return animate.apply(this, args);
+    const start = document.startViewTransition?.bind(document);
+    if (start)
+      document.startViewTransition = ((arg: StartViewTransitionOptions) => {
+        w.__transitions++;
+        return start(arg);
+      }) as typeof document.startViewTransition;
+    // The <html> element is not there yet when this runs: watch the document for it.
+    new MutationObserver(() => {
+      const html = document.documentElement;
+      if (html.dataset.entering === undefined || html.dataset.seen) return;
+      html.dataset.seen = "";
+      w.__entrances++;
+      if (w.__sample) return;
+      const named = (name: string) =>
+        document
+          .getAnimations()
+          .find((a) => (a as CSSAnimation).animationName === name);
+      const a = named("bbl-page-entrance");
+      const o = named("bbl-page-entrance-old");
+      const frame = document.querySelector<HTMLElement>("[data-entrance-old]")!;
+      const copy = frame.firstElementChild as HTMLElement | null;
+      if (!a || !o || !copy) return;
+      const content = (a.effect as KeyframeEffect).target!;
+      const y = (ms: number) => {
+        a.currentTime = ms;
+        return parseFloat(
+          getComputedStyle(content).translate.split(" ")[1] ?? "0",
+        );
       };
-      return;
-    }
-    const start = document.startViewTransition.bind(document);
-    document.startViewTransition = ((arg: StartViewTransitionOptions) => {
-      const startedAfter = performance.now() - w.__down;
-      w.__transitions++;
-      const vt = start(arg);
-      vt.ready.then(() => {
-        const html = document.documentElement;
-        // React starts one for every page change; only those with the entrance count.
-        if (html.dataset.entering === undefined) return;
-        w.__entrances++;
-        const named = (name: string, pe: string | null) =>
-          document
-            .getAnimations()
-            .find(
-              (a) =>
-                (a as CSSAnimation).animationName === name &&
-                (a.effect as KeyframeEffect).pseudoElement === pe,
-            );
-        const a = named("bbl-page-entrance", null);
-        const cover = named(
-          "bbl-page-entrance-uncover",
-          "::view-transition-image-pair(root)",
-        );
-        const hold = named(
-          "bbl-page-entrance-hold",
-          "::view-transition-old(root)",
-        );
-        if (!a || !cover || !hold || w.__sample) return;
-        const content = (a.effect as KeyframeEffect).target!;
-        const y = (ms: number) => {
-          a.currentTime = ms;
-          return parseFloat(
-            getComputedStyle(content).translate.split(" ")[1] ?? "0",
-          );
-        };
-        // A pseudo's translate may stay a calc() with a %: resolved on a stand-in of the same height.
-        const probe = document.createElement("div");
-        probe.style.cssText =
-          "position:fixed;top:0;left:0;width:1px;visibility:hidden";
-        document.body.append(probe);
-        const ty = (pe: string) => {
-          const style = getComputedStyle(html, pe);
-          probe.style.height = style.height;
-          probe.style.translate = style.translate;
-          return probe.getBoundingClientRect().top;
-        };
-        const pair = "::view-transition-image-pair(root)";
-        const at = (ms: number) => {
-          cover.currentTime = ms;
-          hold.currentTime = ms;
-          const frame = ty(pair);
-          return {
-            edge: frame + parseFloat(getComputedStyle(html, pair).height),
-            still: frame + ty("::view-transition-old(root)"),
-          };
-        };
-        a.pause();
-        cover.pause();
-        hold.pause();
-        w.__sample = {
-          rootName: html.style.viewTransitionName,
-          at: [0, 480, 600, 720, 790, 860, 900].map(y),
-          early: y(100),
-          rest: [940, 1400, 1879].map(y),
-          old: {
-            display: getComputedStyle(html, "::view-transition-old(root)")
-              .display,
-            edge: [0, 240, 480, 520, 900, 1879].map((ms) => at(ms).edge),
-            still: [0, 240, 480, 900].map((ms) => at(ms).still),
-          },
-          startedAfter,
-          total: a.effect!.getComputedTiming().endTime as number,
-        };
-        a.currentTime = 0;
-        cover.currentTime = 0;
-        hold.currentTime = 0;
-        a.play();
-        cover.play();
-        hold.play();
-      });
-      return vt;
-    }) as typeof document.startViewTransition;
-  }, noViewTransitions);
+      const fade = (ms: number) => {
+        o.currentTime = ms;
+        return Number(getComputedStyle(frame).opacity);
+      };
+      const r = copy.getBoundingClientRect();
+      const was = w.__was!;
+      a.pause();
+      o.pause();
+      w.__sample = {
+        at: [0, 480, 600, 720, 790, 860, 900].map(y),
+        early: y(100),
+        rest: [940, 1400, 1879].map(y),
+        old: {
+          shift: [r.left - was.left, r.top - was.top, r.width - was.width],
+          clip: frame.style.clipPath,
+          opacity: [0, 470, 490, 900].map(fade),
+          inert: copy.inert,
+          hidden: copy.getAttribute("aria-hidden"),
+        },
+        startedAfter: performance.now() - w.__down,
+        total: a.effect!.getComputedTiming().endTime as number,
+      };
+      a.currentTime = 0;
+      o.currentTime = 0;
+      a.play();
+      o.play();
+    }).observe(document, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-entering"],
+    });
+    // Each entrance is counted once (the mark goes with it).
+    new MutationObserver(() => {
+      const html = document.documentElement;
+      if (html.dataset.entering === undefined) delete html.dataset.seen;
+    }).observe(document, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-entering"],
+    });
+  });
 }
 const read = (page: Page) =>
   page.evaluate(() => {
@@ -185,24 +174,19 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.rest.map((v) => Math.round(v))).toEqual([0, 0, 0]);
   // It starts within a few frames of the press: no wait, no empty screen.
   expect(s.startedAfter).toBeLessThan(250);
-  // The new page is live; the old screen's picture is cut away from below as it rises, all gone at 480 ms.
-  expect(s.rootName).toBe("none");
-  expect(s.old.display).toBe("block");
-  expect(s.old.still.map(Math.round)).toEqual([0, 0, 0, 0]);
-  // From the bottom of the screen (its top at the screen's bottom edge), to the header at 480 ms, then 3 bounces.
+  // The old page stays exactly where it was (a still copy, out of the way, under the header) until the new page has
+  // covered it at 480 ms; then it goes. No view transition at all.
+  expect(s.old.shift.map(Math.round)).toEqual([0, 0, 0]);
   const header = await page
     .locator("[data-site-header]")
     .evaluate((h) => h.getBoundingClientRect().bottom);
+  expect(s.old.clip).toBe(`inset(${header}px 0px 0px)`);
+  expect(s.old.opacity).toEqual([1, 1, 0, 0]);
+  expect(s.old).toMatchObject({ inert: true, hidden: "true" });
+  expect((await read(page)).transitions).toBe(0);
+  // From the bottom of the screen (its top at the screen's bottom edge), to the header at 480 ms, then 3 bounces.
   const height = page.viewportSize()!.height;
   expect(Math.abs(s.at[0] - (height - header))).toBeLessThanOrEqual(1);
-  // The old picture's lower edge is the new page's top: the screen's bottom, then up to the header, and stays there.
-  const [e0, e240, e480, e520, e900, eRest] = s.old.edge;
-  expect(Math.abs(e0 - height)).toBeLessThanOrEqual(1);
-  expect(e240).toBeLessThan(e0);
-  expect(e240).toBeGreaterThan(e480);
-  expect([e480, e520, e900, eRest].map(Math.round)).toEqual(
-    Array(4).fill(Math.round(header)),
-  );
   expect(s.early).toBeGreaterThan(s.at[0] * 0.95);
   expect(s.at[1]).toBeCloseTo(0, 0);
   expect(s.at[2]).toBeGreaterThan(s.at[4]);
@@ -212,13 +196,14 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.at[5]).toBeCloseTo(0, 0);
   await settledPage(page);
   expect(await offset(page)).toBe(0);
+  // Afterwards the copy is gone.
+  await expect(page.locator("[data-entrance-old] > *")).toHaveCount(0);
 });
 
-test("while the entrance runs, the new page is live and the gap under the header in the bounces is white", async ({
+test("while the entrance runs, the gap under the header in the bounces is white", async ({
   page,
 }) => {
-  // Safari cuts view-transition pictures at its bottom toolbar; the live page is drawn behind it as always. The gap
-  // under the header in the bounces is white like the top of every public page.
+  // The gap under the header in the bounces is white like the top of every public page.
   for (const path of ["/cakes", "/bespoke", "/about", "/allergens"]) {
     await page.goto(path);
     const r = await page.evaluate(() => {
@@ -236,7 +221,6 @@ test("while the entrance runs, the new page is live and the gap under the header
         .map((e) => getComputedStyle(e).backgroundColor)
         .find((c) => c !== "rgba(0, 0, 0, 0)");
       const r = {
-        pictured: getComputedStyle(content).viewTransitionName,
         gap: frame.backgroundColor,
         overflow: frame.overflow,
         under,
@@ -245,7 +229,6 @@ test("while the entrance runs, the new page is live and the gap under the header
       return r;
     });
     expect(r, path).toEqual({
-      pictured: "none",
       gap: "rgb(255, 255, 255)",
       overflow: "clip",
       under: "rgb(255, 255, 255)",
@@ -253,11 +236,11 @@ test("while the entrance runs, the new page is live and the gap under the header
   }
 });
 
-test("going back to a page already seen (by a link) rises over the old page's picture too, every time", async ({
+test("going back to a page already seen (by a link) rises over the old page too, every time", async ({
   page,
 }) => {
-  // Next.js shows a page already seen again without rendering it anew; the transition's cue lives in the layout, so
-  // it starts every time (it used to on the first visit only: the old page vanished at once; Bohoka 2026-12-14).
+  // Next.js shows a page already seen again without rendering it anew; the entrance lives in the layout, so it runs
+  // every time (it used to on the first visit only: the old page vanished at once; Bohoka 2026-12-14).
   await watch(page);
   await page.goto("/allergens");
   await page.waitForLoadState("networkidle");
@@ -302,20 +285,7 @@ test("from a page scrolled down, the new page opens at its top, even when its pu
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test("without view transitions the content itself rises, and nothing is left clipped", async ({
-  page,
-}, testInfo) => {
-  await watch(page, true);
-  await page.goto("/cakes");
-  await openAnotherPage(page, testInfo.project.name === "desktop");
-  expect((await read(page)).entrances).toBe(1);
-  const width = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await expect.poll(() => offset(page), { timeout: 2500 }).toBe(0);
-  await expect(page.locator("[data-entering]")).toHaveCount(0);
-});
-
-test("Back and Forward open the page without the entrance or any view transition", async ({
+test("Back and Forward open the page without the entrance", async ({
   page,
 }, testInfo) => {
   await watch(page);
@@ -328,8 +298,7 @@ test("Back and Forward open the page without the entrance or any view transition
   await page.goForward();
   await expect(page).not.toHaveURL(/\/cakes$/);
   await page.waitForTimeout(300);
-  // No view transition at all on the history steps: nothing to picture first.
-  expect(await read(page)).toMatchObject({ entrances: 1, transitions: 1 });
+  expect(await read(page)).toMatchObject({ entrances: 1, transitions: 0 });
 });
 
 test("reduced motion: the new page is simply there", async ({
@@ -344,7 +313,7 @@ test("reduced motion: the new page is simply there", async ({
   expect(await offset(page)).toBe(0);
 });
 
-test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entrance or any view transition", async ({
+test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entrance", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "desktop", "the menu is below 1120 px");
@@ -356,7 +325,7 @@ test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entran
   await menu.getByRole("link", { name: "Cakes", exact: true }).click();
   await expect(page).toHaveURL(/\/cakes$/);
   await expect(page.locator("#site-menu")).toBeHidden({ timeout: 3000 });
-  // No view transition: the menu's page change is as quick as before the entrance (Bohoka 2026-12-14).
+  // The menu's page change is as quick as before the entrance (Bohoka 2026-12-14).
   expect(await read(page)).toMatchObject({ entrances: 0, transitions: 0 });
 });
 
