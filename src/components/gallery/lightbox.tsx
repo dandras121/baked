@@ -5,7 +5,6 @@ import { ButtonLink } from "@/components/ui/button";
 import { SliderIndicator } from "@/components/ui/slider-indicator";
 import { stepPhoto, type GalleryTile } from "@/lib/gallery";
 import data from "@/motion/keyframes.json";
-import { CARD_TO_PAGE_MS } from "@/motion/card-to-page";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { readTile, tileStart } from "@/motion/zoom-from-tile";
 import styles from "./lightbox.module.css";
@@ -14,9 +13,9 @@ const L = data.surfaceMotion.lightbox;
 const EASE_OUT = data.surfaceMotion.easeOut;
 const EASE_IN = data.surfaceMotion.easeIn;
 const SWIPE_PX = 40;
-// The way in is the cake card's (card-to-page.ts; Bohoka 2026-12-11): 450 ms on the bottom sheet's curve
-// (--ease-sheet), leaving at once and settling softly.
-const OPEN_MS = CARD_TO_PAGE_MS;
+// The way in (Bohoka 2026-12-11, as the cake card's was then): 450 ms on the bottom sheet's curve (--ease-sheet),
+// leaving at once and settling softly. The cake card's own motion is longer since 2026-12-14 (card-to-page.ts).
+const OPEN_MS = 450;
 const EASE_OPEN = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 type LightboxProps = {
