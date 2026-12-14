@@ -63,9 +63,10 @@ test("advances every 6 s and loops 1 → 2 → 3 → 1", async ({ page }) => {
     "data-autoplay",
     "",
   );
-  // Freeze the page clock where it is, so only runFor moves time (no drift while the machine is busy).
+  // Freeze the page clock just ahead, so only runFor moves time (no drift while the machine is busy). The margin
+  // covers the round trip to the page: a point already past cannot be paused at.
   await page.clock.pauseAt(
-    new Date((await page.evaluate(() => Date.now())) + 50),
+    new Date((await page.evaluate(() => Date.now())) + 1000),
   );
   // How long slide 1 already ran before the pause is unknown, so first wait for it to move on: that sets the beat.
   await expect
