@@ -4,16 +4,19 @@ import { usePathname } from "next/navigation";
 import { Component, useEffect, useLayoutEffect, useRef } from "react";
 import {
   copyOldPage,
+  dropHeld,
   notePath,
   notePopState,
   runEntrance,
+  takeHeld,
   takeNotes,
   wouldEnter,
 } from "@/motion/page-entrance";
-import { holdOldPage } from "@/motion/card-to-page";
+import { pinHeld } from "@/motion/page-change";
 import { holdTitle } from "./provisional-title";
 
-type Show = (frame: HTMLElement) => void;
+/** Puts the old page's copy on screen; `release`: the parts set in the page for the jump to the top (page-change.ts). */
+type Show = { show: (frame: HTMLElement) => void; release: (() => void) | null; scroll: number };
 
 /**
  * Takes the old page's copy at its last moment on screen: React calls getSnapshotBeforeUpdate after the new page is
@@ -26,14 +29,27 @@ class OldPageCopier extends Component<{
 }> {
   getSnapshotBeforeUpdate(prev: { pathname: string }): Show | null {
     if (prev.pathname === this.props.pathname) return null;
-    // A cake card opening its page keeps the old page under its white till it is whole (card-to-page.ts).
-    holdOldPage(this.props.pathname);
+    // Held at its click (page-entrance.ts holdEntrance): the copy is on screen, the page at its top already.
+    const release = takeHeld(this.props.pathname);
+    if (release) {
+      if (this.props.enters)
+        return { show: () => {}, release, scroll: scrollY };
+      dropHeld(); // (cannot happen: it was held for an entrance)
+      release();
+      return null;
+    }
+    dropHeld(); // another page came: the held one is let go
     if (!this.props.enters) return null;
+    // Not held (a button or a form changed the page): the copy now.
     const content = document.querySelector<HTMLElement>("[data-page-content]");
     if (!content) return null;
     const header = document.querySelector("[data-site-header]");
     try {
-      return copyOldPage(content, header?.getBoundingClientRect().bottom ?? 0);
+      const show = copyOldPage(
+        content,
+        header?.getBoundingClientRect().bottom ?? 0,
+      );
+      return { show, release: null, scroll: scrollY };
     } catch {
       return null; // the new page then simply appears
     }
@@ -63,8 +79,12 @@ export function PageEntrance() {
   const stop = useRef<() => void>(() => {});
 
   useEffect(() => {
-    window.addEventListener("popstate", notePopState, true);
-    return () => window.removeEventListener("popstate", notePopState, true);
+    const onPop = () => {
+      notePopState();
+      dropHeld(); // Back or Forward while a page change was held: that one is let go
+    };
+    window.addEventListener("popstate", onPop, true);
+    return () => window.removeEventListener("popstate", onPop, true);
   }, []);
 
   // The tab never reads empty while the new page's title is on its way.
@@ -84,14 +104,24 @@ export function PageEntrance() {
     let cancelled = false;
     queueMicrotask(() => {
       const box = frame.current;
-      if (cancelled || !box) return;
+      if (cancelled || !box) {
+        show.release?.();
+        return;
+      }
       const root = document.documentElement;
-      show(box);
+      show.show(box);
+      // Not held: when the page has just jumped to its top, the parts on screen sit in the page for this frame too
+      // (page-change.ts).
+      const release =
+        show.release ??
+        (scrollY !== show.scroll ? pinHeld(scrollY) : () => {});
+      delete box.dataset.holding; // the new page rises over the copy
       root.dataset.entering = "";
       stop.current = runEntrance(() => {
         delete root.dataset.entering;
         box.replaceChildren();
         box.style.clipPath = "";
+        release();
       });
     });
     return () => {

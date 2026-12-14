@@ -7,6 +7,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 type Frame = {
   t: number;
+  path: string;
+  y: number;
+  /** The header's own position style (set in the page for the jump to the top: relative). */
+  header: string;
   box: number[] | null;
   white: number | null;
   veil: number | null;
@@ -34,9 +38,14 @@ async function watchFlight(page: Page) {
           const veil = layer?.children[0] as HTMLElement | undefined;
           w.frames.push({
             t: now - w.clickAt,
+            path: location.pathname,
+            y: scrollY,
+            header: (
+              document.querySelector("[data-site-header]") as HTMLElement
+            ).style.position,
             box: r ? [r.left, r.top, r.width, r.height] : null,
             white: veil
-              ? Number(getComputedStyle(veil.children[1]).opacity)
+              ? Number(getComputedStyle(veil.lastElementChild!).opacity)
               : null,
             veil: veil ? Number(getComputedStyle(veil).opacity) : null,
           });
@@ -252,4 +261,41 @@ test("opened any other way (address, the back link): no motion", async ({
   await page.waitForTimeout(300);
   await expect(page.locator("[data-card-open]")).toHaveCount(0);
   expect((await mainPicture(page)).opacity).toBe("1");
+});
+
+test("from a list scrolled down: the cake page is put in only under the whole white, the page at its top, the header set in the page for the jump; all as before after", async ({
+  page,
+}) => {
+  await watchFlight(page);
+  await page.goto("/cakes");
+  const card = page.locator("[data-cake-card]:visible").last();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(/\/cakes\/[a-z-]+$/);
+  await expect(page.locator("[data-card-open]")).toHaveCount(0, {
+    timeout: 3000,
+  });
+  const { frames } = await flight(page);
+  const first = frames.findIndex((f) => f.path !== "/cakes");
+  expect(first).toBeGreaterThan(0);
+  // The jump to the top: under the whole white, before the cake page.
+  const top = frames.findIndex((f) => f.y === 0);
+  expect(top).toBeGreaterThan(0);
+  expect(top).toBeLessThanOrEqual(first);
+  // Before: the old list, where it was, the white coming up over it.
+  for (const f of frames.slice(0, top)) expect(f.y).toBeGreaterThan(200);
+  for (const f of frames.slice(top, first + 1)) {
+    expect(f.white, `${Math.round(f.t)} ms`).toBe(1);
+    expect(f.veil).toBe(1);
+    expect(f.header).toBe("relative");
+  }
+  // After: the header held to the screen again, the page at its top.
+  expect(
+    await page
+      .locator("[data-site-header]")
+      .evaluate((el) => [el.style.cssText, getComputedStyle(el).position]),
+  ).toEqual(["", "sticky"]);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });

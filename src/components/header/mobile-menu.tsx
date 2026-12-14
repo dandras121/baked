@@ -3,6 +3,7 @@
 import { Ombre } from "@/components/ui/ombre";
 import { usePathname, useRouter } from "next/navigation";
 import { skipNextEntrance } from "@/motion/page-entrance";
+import { toTopHeld } from "@/motion/page-change";
 import {
   useCallback,
   useEffect,
@@ -93,6 +94,8 @@ export function MobileMenu({
   const timers = useRef<number[]>([]);
   const historyPushed = useRef(false);
   const ignorePop = useRef<(() => void) | null>(null);
+  /** The menu and header, held to the screen again once the new page is revealed (page-change.ts). */
+  const releaseTop = useRef<() => void>(() => {});
   const phaseRef = useRef<Phase>("closed");
   /** Every phase change goes through here, so handlers always see the current phase. */
   const go = (p: Phase) => {
@@ -111,6 +114,8 @@ export function MobileMenu({
     stopAnimations();
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
+    releaseTop.current();
+    releaseTop.current = () => {};
   }, [stopAnimations]);
   /** Where focus goes once the next phase has rendered (the page is no longer inert by then). */
   const focusNext = useRef<"button" | "main" | null>(null);
@@ -226,7 +231,10 @@ export function MobileMenu({
 
     const navigate = () => {
       setReveal({ navStarted: true, holdDone: reduced });
-      window.scrollTo(0, 0);
+      // To the top under the white, the menu and header set in the page for the jump: Safari lets parts held to
+      // the screen fall behind a jump for a few frames (the page showing through, Bohoka 2026-12-14).
+      releaseTop.current();
+      releaseTop.current = toTopHeld();
       startTransition(() => {
         if (same && !window.location.search && !window.location.hash)
           router.refresh();
@@ -257,6 +265,8 @@ export function MobileMenu({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReveal(null);
     void playPart("selectReverse").then(() => {
+      releaseTop.current();
+      releaseTop.current = () => {};
       if (phaseRef.current !== "selecting") return;
       focusNext.current = "main";
       go("closed");
@@ -371,6 +381,7 @@ export function MobileMenu({
       <div
         id={MENU_ID}
         className={styles.overlay}
+        data-menu-overlay
         data-state={phase}
         hidden={!expanded}
       >

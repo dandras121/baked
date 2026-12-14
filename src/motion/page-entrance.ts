@@ -13,6 +13,7 @@
 // - a cake card opening its cake page (card-to-page.ts);
 // - the first load of a visit, a reload, or the same page with another query or #hash.
 import { cardOpens } from "./card-to-page";
+import { afterFrames, goTo, toTopHeld, type pageLink } from "./page-change";
 import { isMotionReduced } from "./reduced-motion";
 
 export const ENTRANCE_MS = 940;
@@ -339,6 +340,101 @@ export function runEntrance(done: () => void): () => void {
   };
   frame = requestAnimationFrame(wait);
   return end;
+}
+
+/** Frames the old page's copy is on screen before the page goes to its top and the new page is asked for. */
+const HOLD_FRAMES = 3;
+/** A held page change that has not come by then is let go (the old page shows again). */
+const HOLD_MS = 8000;
+
+/** A page change held at its click (holdEntrance): the old page's copy on screen, the new page asked for. */
+type Held = {
+  path: string;
+  frame: HTMLElement;
+  /** The parts on screen, held to the screen again (page-change.ts). */
+  release: () => void;
+  stop: () => void;
+  timer: number;
+};
+let held: Held | null = null;
+
+/**
+ * A plain click on a link to another page that opens with the entrance (page-change.ts): the click is held till the
+ * old page's copy is on screen, drawn (it never shows late, over a new page already drawn: Bohoka's iPad videos
+ * 2026-12-14); then the page goes to its top under it and the new page is asked for. Returns whether it held it.
+ */
+export function holdEntrance(
+  e: MouseEvent,
+  link: NonNullable<ReturnType<typeof pageLink>>,
+): boolean {
+  const { url } = link;
+  if (
+    !entranceRuns({
+      from: shownPath ?? location.pathname,
+      to: url.pathname,
+      reduced: isMotionReduced(),
+      handled: fresh(skipAt) || cardOpens(url.pathname),
+      history: false,
+    })
+  )
+    return false;
+  if (held) {
+    e.preventDefault(); // one page change at a time
+    return true;
+  }
+  const content = document.querySelector<HTMLElement>("[data-page-content]");
+  const frame = document.querySelector<HTMLElement>("[data-entrance-old]");
+  if (!content || !frame) return false;
+  const header = document.querySelector("[data-site-header]");
+  let show: ReturnType<typeof copyOldPage>;
+  try {
+    show = copyOldPage(content, header?.getBoundingClientRect().bottom ?? 0);
+  } catch {
+    return false; // the router changes the page as usual
+  }
+  e.preventDefault();
+  frame.dataset.holding = "";
+  show(frame);
+  const h: Held = {
+    path: url.pathname,
+    frame,
+    release: () => {},
+    stop: () => {},
+    timer: 0,
+  };
+  held = h;
+  h.stop = afterFrames(HOLD_FRAMES, () => {
+    if (held !== h) return;
+    h.release = toTopHeld();
+    goTo(url.pathname + url.search + url.hash);
+  });
+  h.timer = window.setTimeout(() => dropHeld(h), HOLD_MS);
+  return true;
+}
+
+/** The held page change did not come (or Back was pressed): the old page shows again. */
+export function dropHeld(h: Held | null = held) {
+  if (!h || held !== h) return;
+  held = null;
+  h.stop();
+  clearTimeout(h.timer);
+  h.frame.replaceChildren();
+  h.frame.style.clipPath = "";
+  delete h.frame.dataset.holding;
+  h.release();
+}
+
+/**
+ * The new page held for at its click is being put in: its copy is on screen already. Returns the release (the parts
+ * set in the page for the jump to the top, held to the screen again when the entrance is over), or null.
+ */
+export function takeHeld(path: string): (() => void) | null {
+  const h = held;
+  if (!h || h.path !== path) return null;
+  held = null;
+  h.stop();
+  clearTimeout(h.timer);
+  return h.release;
 }
 
 /** Read and forget the notes (once per page change). */

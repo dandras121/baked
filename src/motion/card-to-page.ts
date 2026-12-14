@@ -8,15 +8,21 @@
 // when it stands there, drawn. The picture changes its crop on the way (the card's square to the page's portrait)
 // without being stretched. transform and opacity (the corners: border-radius, ANIMATIONS §1.3 exception as before),
 // 900 ms (under 1 s, §1.1); reduced motion: the page simply appears (§1.4).
-import { copyOldPage } from "./page-entrance";
+// The page change itself waits under the white (page-change.ts; Bohoka's iPad video 2026-12-14 18:30: the cake page
+// showed for a moment before the old page came back over it): the click is held till the white has covered the old
+// page; then the page goes to its top under it and the cake page is put in, unseen, and comes up around the picture.
+import {
+  afterFrames,
+  goTo,
+  toTopHeld,
+  type pageLink,
+} from "./page-change";
 import { isMotionReduced } from "./reduced-motion";
 
 /** The way from the card to the cake page's picture, from the tap (ms). */
 export const CARD_TO_PAGE_MS = 900;
-/** The old page fades to white in this time, from the tap. */
+/** The old page fades to white in this time, from the tap; then the cake page is put in under the white. */
 const OLD_OUT_MS = 320;
-/** By then the old page has (all but) gone. */
-const OLD_GONE_MS = 260;
 /** The cake page comes up in this time, once it is in (and the old page gone). */
 const PAGE_IN_MS = 380;
 /** The last stretch of the way is never shorter than this, however late the page comes. */
@@ -239,6 +245,8 @@ const focalOf = (img: HTMLElement | null) => {
 /** One card opening its cake page. */
 type Flight = {
   path: string;
+  /** The address the card opens (path, query). */
+  href: string;
   at: number;
   way: Path;
   layer: HTMLElement;
@@ -247,11 +255,12 @@ type Flight = {
   moves: Animation[];
   /** The white coming up over the old page (its own clock: it starts with the way). */
   oldOut: Animation;
-  /** The card's picture (hidden on the old page while its copy travels) and the old page's content. */
+  /** The card's picture (hidden on the old page while its copy travels). */
   media: HTMLElement;
-  content: HTMLElement;
-  /** Where the old page's still copy goes, if needed (holdOldPage). */
-  old: HTMLElement;
+  /** Whether the cake page has been asked for (the white is whole). */
+  asked: boolean;
+  /** The parts on screen, held to the screen again (page-change.ts). */
+  release: () => void;
   /** The fly's own size (its box at the end of the first way), the picture's base size and its shape. */
   size: { width: number; height: number };
   base: { width: number; height: number };
@@ -333,6 +342,7 @@ function finish(f: Flight, fade: boolean) {
   cancelAnimationFrame(f.frame);
   removeEventListener("popstate", f.onPop);
   f.done = true;
+  f.release();
   f.media.style.visibility = ""; // the card, as it was (Back shows it again)
   if (f.target) f.target.style.opacity = "";
   if (flight === f) flight = null;
@@ -395,11 +405,13 @@ function watch(f: Flight) {
     }
     if (!f.seenAt) f.seenAt = now;
     const r = target.getBoundingClientRect();
+    // The layer's own place (set in the page for the jump to the top, it moves with the page).
+    const o = f.layer.getBoundingClientRect();
     // From the second frame with the page in (it has been drawn once, and put at its scroll position).
     if (now - f.seenAt > 20 && r.width && r.height) {
       const goal = {
-        left: r.left,
-        top: r.top,
+        left: r.left - o.left,
+        top: r.top - o.top,
         width: r.width,
         height: r.height,
       };
@@ -432,9 +444,8 @@ function watch(f: Flight) {
       if (!f.ready) {
         f.ready = true;
         f.layer.style.pointerEvents = "none"; // the cake page is there to use
-        // The cake page comes up around the picture, once the old page has gone (never the two at once).
+        // The cake page comes up around the picture (the old page went under the white before it was put in).
         f.veil.animate([{ opacity: 1 }, { opacity: 0 }], {
-          delay: Math.max(0, OLD_GONE_MS - Number(f.oldOut.currentTime ?? t)),
           duration: PAGE_IN_MS,
           easing: "cubic-bezier(0.33, 0, 0.2, 1)",
           fill: "forwards",
@@ -451,34 +462,41 @@ function watch(f: Flight) {
   });
 }
 
+/** Whether a card's picture is on its way and the cake page not yet in (the page under the white is not to use). */
+export function cardHolding() {
+  return !!flight && !flight.over && !flight.ready;
+}
+
 /**
- * Click (capture) anywhere: a plain click on a cake card's link starts the picture's way out of the card at once
- * (the page it opens comes after: landCardOpen).
+ * A plain click on a cake card's link (page-change.ts pageLink): the picture's way out of the card starts at once,
+ * the page change is held till the white has covered the old page (the page it opens comes after: landCardOpen).
+ * Returns whether it took the click.
  */
-export function rememberCardOpen(e: MouseEvent) {
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
-    return;
-  const link = (e.target as Element | null)?.closest?.("a[href]");
-  const card = link?.closest<HTMLElement>("[data-cake-card]");
+export function openCard(
+  e: MouseEvent,
+  link: NonNullable<ReturnType<typeof pageLink>>,
+): boolean {
+  const card = link.a.closest<HTMLElement>("[data-cake-card]");
   const media = card?.querySelector<HTMLElement>("[data-media]");
-  if (!link || !card || !media || isMotionReduced()) return;
-  const path = new URL((link as HTMLAnchorElement).href).pathname;
-  if (!path.startsWith("/cakes/") || path === location.pathname) return;
-  const content = document.querySelector<HTMLElement>("[data-page-content]");
-  if (!content) return;
+  const path = link.url.pathname;
+  if (!card || !media || isMotionReduced() || !path.startsWith("/cakes/"))
+    return false;
   if (flight) finish(flight, false);
   try {
-    flight = takeOff(path, card, media, content);
+    flight = takeOff(path, link.url.pathname + link.url.search, card, media);
   } catch {
-    flight = null; // the page then simply appears
+    flight = null;
+    return false; // the router changes the page as usual
   }
+  e.preventDefault();
+  return true;
 }
 
 function takeOff(
   path: string,
+  href: string,
   card: HTMLElement,
   media: HTMLElement,
-  content: HTMLElement,
 ): Flight {
   const r = media.getBoundingClientRect();
   const img = media.querySelector("img");
@@ -508,8 +526,7 @@ function takeOff(
     radii: [15, 15, 15, 15],
   };
 
-  // Over the page: the page's white coming up over the old page (and, should the cake page come before the white
-  // is whole, the old page's still copy under it: holdOldPage), then going as the cake page comes up.
+  // Over the page: the page's white coming up over the old page, then going as the cake page comes up.
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");
   layer.dataset.cardOpen = "";
@@ -524,16 +541,16 @@ function takeOff(
   });
   const veil = document.createElement("div");
   Object.assign(veil.style, { position: "absolute", inset: "0" });
-  const old = document.createElement("div");
-  Object.assign(old.style, { position: "absolute", inset: "0" });
   const white = document.createElement("div");
   Object.assign(white.style, {
     position: "absolute",
     inset: "0",
     background: "var(--colour-paper)", // the page's own
     opacity: "0",
+    // Its own layer: the jump to the top under it moves it as drawn (page-entrance.css, data-holding).
+    willChange: "transform",
   });
-  veil.append(old, white);
+  veil.append(white);
 
   // The picture: a box (moved and sized by transform), its corners, and the photo in it (moved so it is never
   // stretched, its crop going from the card's square to the page's portrait).
@@ -581,6 +598,7 @@ function takeOff(
 
   const f: Flight = {
     path,
+    href,
     at: performance.now(),
     way: straightPath(start, end, CARD_TO_PAGE_MS),
     layer,
@@ -589,8 +607,8 @@ function takeOff(
     moves: [],
     oldOut: new Animation(),
     media,
-    content,
-    old,
+    asked: false,
+    release: () => {},
     size,
     base: { width: base.width, height: base.height },
     aspect,
@@ -611,8 +629,7 @@ function takeOff(
   corners.style.borderRadius = first.corners;
   document.body.append(layer);
   // The way starts once the picture is on screen at the card: on the second frame after the tap, or the third when
-  // the second came slow (the copy of the old page made it heavy) — a way started in a slow frame is shown first
-  // already part-way along (a jump).
+  // the second came slow — a way started in a slow frame is shown first already part-way along (a jump).
   let frames = 0;
   let last = 0;
   const wait = (now: number) => {
@@ -655,22 +672,18 @@ function begin(
     easing: "cubic-bezier(0.33, 0, 0.2, 1)",
     fill: "forwards",
   });
+  // The white whole (and drawn: a frame later), the page goes to its top under it and the cake page is asked for.
+  f.oldOut.finished.then(
+    () =>
+      afterFrames(1, () => {
+        if (f.over || f.asked) return;
+        f.asked = true;
+        f.release = toTopHeld();
+        goTo(f.href);
+      }),
+    () => {},
+  );
   watch(f);
-}
-
-/**
- * The router is about to put the cake page in (page-entrance.tsx, just before): if the white has not yet covered
- * the old page, the old page's still copy takes its place under the white, so the change never shows through.
- */
-export function holdOldPage(path: string) {
-  const f = flight;
-  if (!f || f.over || f.path !== path || f.old.firstChild) return;
-  if (Number(f.oldOut.currentTime ?? 0) >= OLD_OUT_MS) return;
-  try {
-    copyOldPage(f.content, 0, f.media)(f.old);
-  } catch {
-    // the change then shows through the white for a moment
-  }
 }
 
 /**

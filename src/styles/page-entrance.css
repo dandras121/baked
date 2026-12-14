@@ -36,6 +36,17 @@
   display: none;
 }
 
+/* Held at the click (page-change.ts): the copy covers the old page, which goes to its top under it, and takes the
+   taps meant for it, till the new page is in and rises over it. Its own layer (screen-sized): the jump to the top
+   moves it as drawn, nothing in it is drawn again (Safari showed white for a few frames where a big jump needed the
+   page drawn anew). */
+[data-entrance-old][data-holding] {
+  z-index: 8;
+  background: var(--colour-white);
+  pointer-events: auto;
+  will-change: transform;
+}
+
 html[data-entering] [data-entrance-old] {
   animation: bbl-page-entrance-old 1880ms both;
 }

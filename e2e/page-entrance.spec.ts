@@ -173,7 +173,7 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.total).toBe(1880);
   expect(s.rest.map((v) => Math.round(v))).toEqual([0, 0, 0]);
   // It starts within a few frames of the press: no wait, no empty screen.
-  expect(s.startedAfter).toBeLessThan(250);
+  expect(s.startedAfter).toBeLessThan(300);
   // The old page stays exactly where it was (a still copy, out of the way, under the header) until the new page has
   // covered it at 480 ms; then it goes. No view transition at all.
   expect(s.old.shift.map(Math.round)).toEqual([0, 0, 0]);
@@ -352,4 +352,72 @@ test("the tab title is never empty while the new page comes in; then it is the n
     () => (window as unknown as { titles: string[] }).titles,
   );
   expect(titles.filter((t) => !t.trim())).toEqual([]);
+});
+
+test("a link from a page scrolled down: held till the old page's copy is on screen; then the page goes to its top under it, the header set in the page; then the new page; all as before after", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { log: (string | number)[][] };
+    w.log = [];
+    document.addEventListener(
+      "click",
+      () => {
+        const t0 = performance.now();
+        const look = () => {
+          const frame = document.querySelector<HTMLElement>(
+            "[data-entrance-old]",
+          )!;
+          const header =
+            document.querySelector<HTMLElement>("[data-site-header]")!;
+          w.log.push([
+            location.pathname,
+            scrollY,
+            frame.childElementCount,
+            frame.dataset.holding === undefined ? 0 : 1,
+            header.style.position,
+          ]);
+          if (performance.now() - t0 < 3500) requestAnimationFrame(look);
+        };
+        look(); // in the click itself, after the page's own handlers
+        requestAnimationFrame(look);
+      },
+      false,
+    );
+  });
+  await page.goto("/cakes");
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  const desktop = testInfo.project.name === "desktop";
+  await openAnotherPage(page, desktop);
+  await settledPage(page);
+  await page.waitForTimeout(1600);
+  const log = await page.evaluate(
+    () => (window as unknown as { log: (string | number)[][] }).log,
+  );
+  // Where the page was at the click (the click itself may have scrolled it a little to the link).
+  const from = log[0][1] as number;
+  expect(from).toBeGreaterThan(300);
+  const to = desktop ? "/about" : "/allergens";
+  // In the click itself: the copy on screen, holding, nothing else changed yet.
+  expect(log[0]).toEqual(["/cakes", from, 1, 1, ""]);
+  const top = log.findIndex((l) => l[1] === 0);
+  const changed = log.findIndex((l) => l[0] === to);
+  // At least two frames with the copy before the jump to the top; the new page only after it.
+  expect(top).toBeGreaterThanOrEqual(3);
+  expect(changed).toBeGreaterThanOrEqual(top);
+  for (const l of log.slice(0, top))
+    expect(l).toEqual(["/cakes", from, 1, 1, ""]);
+  for (const l of log.slice(top, changed))
+    expect(l).toEqual(["/cakes", 0, 1, 1, "relative"]);
+  // The new page rises over the copy (no longer holding), the header still set in the page.
+  expect(log[changed]).toEqual([to, 0, 1, 0, "relative"]);
+  // All as before after.
+  expect(log.at(-1)).toEqual([to, 0, 0, 0, ""]);
+  expect(
+    await page
+      .locator("[data-site-header]")
+      .evaluate((el) => getComputedStyle(el).position),
+  ).toBe("sticky");
 });

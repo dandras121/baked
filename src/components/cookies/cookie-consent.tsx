@@ -142,6 +142,7 @@ export function CookieConsent() {
           className={styles.bar}
           aria-label="Cookies"
           data-testid="cookie-bar"
+          data-cookie-bar
         >
           <div className={styles.card} data-cookie-card>
             <h2 className={styles.title}>Cookies</h2>
