@@ -143,15 +143,22 @@ export function hasViewTransitions() {
 }
 
 /**
+ * How long the entrance waits for the browser to start it. Safari can take most of a second to take the old page's
+ * picture when it is scrolled far down (Bohoka's video 2026-12-14); counting 30 frames gave up first on a 120 Hz
+ * iPhone and the new page appeared without the entrance.
+ */
+export const GIVE_UP_MS = 3000;
+
+/**
  * The view-transition entrance counts from the first frame actually on screen. Showing a new page's first frames can
  * take the browser a while (Safari: about 170 ms on a phone-sized page), and the rise's clock would run on behind
  * them, so the page appeared already risen. When its first frame comes late (more than 50 ms after the one before)
- * the entrance goes on from where the screen last showed it (its start), once; then it runs freely. `done` runs when it has finished (or
- * never started). Returns a stop.
+ * the entrance goes on from where the screen last showed it (its start), once; then it runs freely. `done` runs when
+ * it has finished (or never started, GIVE_UP_MS). Returns a stop.
  */
 export function startOnFirstFrame(done: () => void): () => void {
   let frame = 0;
-  let tries = 0;
+  let began = 0;
   let stopped = false;
   let runs: Animation[] = [];
   let last = 0;
@@ -177,7 +184,8 @@ export function startOnFirstFrame(done: () => void): () => void {
       last = now;
       frame = requestAnimationFrame(watch);
       Promise.all(runs.map((a) => a.finished)).then(end, end);
-    } else if (++tries < 30) frame = requestAnimationFrame(look);
+    } else if (now - (began ||= now) < GIVE_UP_MS)
+      frame = requestAnimationFrame(look);
     else end();
   };
   frame = requestAnimationFrame(look);

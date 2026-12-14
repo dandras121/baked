@@ -7,6 +7,12 @@ import { expect, test, type Page } from "@playwright/test";
 // steps (ANIM-18), or with reduced motion.
 
 type Sample = {
+  /** The new screen's picture is not shown (it has the header's place empty); the new page's content is. */
+  pictures: {
+    newScreen: string;
+    oldPage: string;
+    backdrop: string;
+  };
   at: number[];
   /** 100 ms in: the rise starts slowly, so most of the way is still ahead (not a jump). */
   early: number;
@@ -62,14 +68,15 @@ async function watch(page: Page, noViewTransitions = false) {
                 (a as CSSAnimation).animationName === name &&
                 (a.effect as KeyframeEffect).pseudoElement === pe,
             );
-        // Only screen-sized pictures move: the new page's screen (the root's new picture) over the old one.
-        const a = named("bbl-page-entrance", "::view-transition-new(root)");
+        // Only screen-sized pictures move: the new page's content (its own picture, cut at one screen) over the old
+        // screen.
+        const a = named("bbl-page-entrance", "::view-transition-new(page)");
         const cover = named(
           "bbl-page-entrance-cover",
           "::view-transition-old(root)",
         );
         if (!a || !cover || w.__sample) return;
-        const pe = "::view-transition-new(root)";
+        const pe = "::view-transition-new(page)";
         const y = (ms: number) => {
           a.currentTime = ms;
           return parseFloat(
@@ -82,7 +89,14 @@ async function watch(page: Page, noViewTransitions = false) {
         };
         a.pause();
         cover.pause();
+        const shown = (p: string) => getComputedStyle(html, p).display;
         w.__sample = {
+          pictures: {
+            newScreen: shown("::view-transition-new(root)"),
+            oldPage: shown("::view-transition-old(page)"),
+            backdrop: getComputedStyle(html, "::view-transition")
+              .backgroundColor,
+          },
           at: [0, 480, 600, 720, 790, 860, 900].map(y),
           early: y(100),
           old: {
@@ -153,6 +167,13 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.startedAfter).toBeLessThan(250);
   // The old page stays on screen under the new one until it is covered.
   expect(s.old).toEqual({ display: "block", atStart: "1", covered: "0" });
+  // The new page is its content's picture, at most one screen high, and reaching past the bottom of the screen; behind
+  // it, white (the gap under the header in the bounces).
+  expect(s.pictures).toMatchObject({
+    newScreen: "none",
+    oldPage: "none",
+    backdrop: "rgb(255, 255, 255)",
+  });
   // From the bottom of the screen (its top at the screen's bottom edge), to the header at 480 ms, then 3 bounces.
   const header = await page
     .locator("[data-site-header]")
@@ -170,27 +191,44 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(await offset(page)).toBe(0);
 });
 
-test("while the entrance runs, the header's empty place in the new page's picture is the white of the page's top", async ({
+test("while the entrance runs, the new page's content picture is one screen high and starts under the header", async ({
   page,
 }) => {
-  // The new page's picture is taken with the header's place empty: no lavender band rides on its top edge.
+  // Safari takes the screen's picture only down to its toolbar; the content's own picture reaches behind it. Its top is
+  // the page's own top, white on every public page, like the backdrop of the bounces.
   for (const path of ["/cakes", "/bespoke", "/about", "/allergens"]) {
     await page.goto(path);
-    const colours = await page.evaluate(() => {
+    const r = await page.evaluate(() => {
       const root = document.documentElement;
+      const content = document.querySelector<HTMLElement>(
+        "[data-page-content]",
+      )!;
       root.dataset.entering = "";
-      const bottom = document
+      const box = content.getBoundingClientRect();
+      const name = getComputedStyle(content).viewTransitionName;
+      const header = document
         .querySelector("[data-site-header]")!
         .getBoundingClientRect().bottom;
       const under = document
-        .elementsFromPoint(5, bottom + 2)
+        .elementsFromPoint(5, header + 2)
         .map((e) => getComputedStyle(e).backgroundColor)
         .find((c) => c !== "rgba(0, 0, 0, 0)");
-      const entering = getComputedStyle(root).backgroundColor;
       delete root.dataset.entering;
-      return { entering, under };
+      return {
+        name,
+        top: box.top - header,
+        reachesBelow: box.bottom >= innerHeight,
+        oneScreen: box.height <= Math.max(innerHeight, screen.height) + 1,
+        under,
+      };
     });
-    expect(colours.entering, path).toBe(colours.under);
+    expect(r, path).toEqual({
+      name: "page",
+      top: 0,
+      reachesBelow: true,
+      oneScreen: true,
+      under: "rgb(255, 255, 255)",
+    });
   }
 });
 

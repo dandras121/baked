@@ -1,13 +1,13 @@
 /* The page entrance with view transitions (src/motion/page-entrance.ts; Bohoka 2026-12-13 / 12-14).
-   The new page's screen (the root's new picture) rises from the bottom of the screen over the old one, which stays
-   exactly as it was until it is covered; it starts slowly, speeds up, reaches the header at 480 ms, bounces off it
-   three times (each smaller) and settles at 940 ms. The header, the "My order" button and the cookie bar stay put
-   above it. Only screen-sized pictures are taken (a picture of a whole long page made Safari stall for most of a
-   second, Bohoka 2026-12-14). React runs the page change in a view transition only when the entrance plays
-   (entrance-frame.tsx). */
+   The new page (a picture of its content, from under the header to the bottom of the screen) rises from the bottom of
+   the screen over the old one, which stays exactly as it was until it is covered; it starts slowly, speeds up,
+   reaches the header at 480 ms, bounces off it three times (each smaller) and settles at 940 ms. The header, the
+   "My order" button and the cookie bar stay put above it. Only screen-sized pictures are taken (a picture of a whole
+   long page made Safari stall for most of a second, Bohoka 2026-12-14). React runs the page change in a view
+   transition only when the entrance plays (entrance-frame.tsx). */
 
 :root {
-  /* From the content's top at the bottom of the screen to its place under the header. */
+  /* From the content's top at the bottom of the screen (above the toolbar) to its place under the header. */
   --entrance-from: calc(100dvh - var(--header-height-compact));
   /* The first bounce: 7 % of the way in, at most 48 px; then about a third and an eighth of it. */
   --entrance-bounce: min(48px, calc(var(--entrance-from) * 0.07));
@@ -49,15 +49,8 @@
   animation: none;
 }
 
-/* The new page's picture is taken with the header's place empty, so that strip shows the page background. Every
-   public page is white at its top, so while the entrance runs the strip is white too: otherwise a lavender band
-   rides up on the new page's top edge and fills the gap under the header in the bounces (Bohoka 2026-12-14). */
-html[data-entering] {
-  background: var(--colour-white);
-}
-
 /* With the entrance the old page stays on screen, unchanged, until the new one covers it (then it goes, so the
-   bounces never show it under the new page's bottom edge); the new page's screen rises over it. */
+   bounces never show it under the new page's bottom edge). */
 ::view-transition-group(root) {
   animation: none;
 }
@@ -67,7 +60,33 @@ html[data-entering]::view-transition-old(root) {
   animation: bbl-page-entrance-cover 940ms step-end both;
 }
 
-html[data-entering]::view-transition-new(root) {
+/* The new page is its content's own picture, not the screen's: Safari on the iPhone takes the screen only down to
+   its toolbar, so the part behind the toolbar was an empty band all through the rise, and the screen's picture had
+   an empty band where the header sits (Bohoka's videos 2026-12-14). The content's picture reaches past the bottom of
+   the screen and starts under the header; while the entrance runs it is cut at one screen's height, so the picture
+   stays small. data-entering is set after the old page's picture is taken, so only the new page has it. Behind it:
+   the white of every public page's top (the gap under the header in the bounces). */
+html[data-entering] [data-page-content] {
+  view-transition-name: page;
+  max-height: 100lvh;
+  overflow: clip;
+}
+
+html[data-entering]::view-transition {
+  background: var(--colour-white);
+}
+
+html[data-entering]::view-transition-new(root),
+::view-transition-old(page) {
+  display: none;
+}
+
+::view-transition-group(page) {
+  animation: none;
+  z-index: 2;
+}
+
+::view-transition-new(page) {
   animation: bbl-page-entrance 940ms both;
   mix-blend-mode: normal;
 }
