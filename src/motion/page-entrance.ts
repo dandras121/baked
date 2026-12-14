@@ -18,6 +18,7 @@
 import { cardOpens } from "./card-to-page";
 import {
   afterHold,
+  fetchAhead,
   forgetPlace,
   glideTo,
   goTo,
@@ -605,6 +606,8 @@ export function holdEntrance(
   const { url } = link;
   if (!entersTo(url.pathname)) return false;
   const href = url.pathname + url.search + url.hash;
+  // Fetched while the page goes to its top under the copy: the new page can rise once it is there.
+  fetchAhead(href);
   if (changing()) {
     e.preventDefault();
     next = () => {
@@ -646,7 +649,10 @@ export function changePage(router: AppRouter, href: string, replace = false) {
         ? router.replace(to, { scroll: false })
         : router.push(to, { scroll: false }),
     );
-  if (taken) return;
+  if (taken) {
+    fetchAhead(to); // (as a link's, above)
+    return;
+  }
   if (replace) router.replace(href);
   else router.push(href);
 }

@@ -17,6 +17,7 @@
 type Router = {
   push: (href: string, options?: { scroll?: boolean }) => void;
   replace: (href: string, options?: { scroll?: boolean }) => void;
+  prefetch?: (href: string) => void;
 };
 let router: Router | null = null;
 
@@ -33,6 +34,18 @@ export function goTo(href: string, replace = false, scroll = false) {
   if (!router) location[replace ? "replace" : "assign"](href);
   else if (replace) router.replace(href, { scroll });
   else router.push(href, { scroll });
+}
+
+/**
+ * Starts fetching the page at `href` now: a held page change (page-entrance.ts) asks for it only once the page is at
+ * its top, and by then it is there (the router keeps it; a page fetched already is not fetched again).
+ */
+export function fetchAhead(href: string) {
+  try {
+    router?.prefetch?.(href);
+  } catch {
+    // (it is fetched when it is asked for, as usual)
+  }
 }
 
 /** Runs `fn` on the `n`th frame from now. Returns a cancel. */
