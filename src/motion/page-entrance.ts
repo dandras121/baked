@@ -1,6 +1,6 @@
 // The page entrance (Bohoka 2026-12-13, DEVIATIONS): when a new page opens, it rises in from the bottom of the
 // screen, bounces off the header two or three times, each bounce smaller, and settles, filling the page.
-// transform only (ANIMATIONS §1.3), 800 ms (under 1 s, §1.1), reduced motion: the page simply appears (§1.4).
+// transform only (ANIMATIONS §1.3), 940 ms (under 1 s, §1.1), reduced motion: the page simply appears (§1.4).
 // The header stays put (it lives in the layout, path A); only the content under it moves.
 // Fluid (Bohoka 2026-12-14: „ne legyen szünet a gombnyomás és az animáció között … ne legyen töltés közte”):
 // where the browser has view transitions, the old page stays on screen, exactly as it was, and the new page's screen
@@ -16,18 +16,21 @@
 import { cardOpens } from "./card-to-page";
 import { isMotionReduced } from "./reduced-motion";
 
-export const ENTRANCE_MS = 800;
+export const ENTRANCE_MS = 940;
 
 /** The rise ends here (ms); then the bounces: [peak, back at the header] for each, smaller each time. */
-const RISE_MS = 340;
+const RISE_MS = 480;
 const BOUNCES: readonly (readonly [number, number, number])[] = [
   // [height as a share of the first bounce, ms to the peak, ms back to the header]
   [1, 120, 120],
   [0.36, 70, 70],
   [0.12, 40, 40],
 ];
-/** Moving from the first frame, a little faster into the header; slows to each peak (page-entrance.css too). */
-const INTO = "cubic-bezier(0.3, 0.15, 0.7, 0.55)";
+/**
+ * Into the header: starts slowly and speeds up all the way, arriving as fast as before (Bohoka 2026-12-14: „induljon
+ * lassabban, és minél feljebb csúszik, úgy gyorsuljon fel”); slows to each peak (page-entrance.css too).
+ */
+const INTO = "cubic-bezier(0.5, 0, 0.75, 0.47)";
 const UP = "cubic-bezier(0.33, 1, 0.68, 1)";
 const DOWN = "cubic-bezier(0.32, 0, 0.67, 0)";
 

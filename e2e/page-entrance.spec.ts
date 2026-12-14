@@ -8,9 +8,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 type Sample = {
   at: number[];
-  /** 100 ms in: the rise eases in, so most of the way is still ahead (not a jump). */
+  /** 100 ms in: the rise starts slowly, so most of the way is still ahead (not a jump). */
   early: number;
-  /** The old page's picture: shown, fully, until the new one covers it (340 ms), then gone. */
+  /** The old page's picture: shown, fully, until the new one covers it (480 ms), then gone. */
   old: { display: string; atStart: string; covered: string };
   startedAfter: number;
   total: number;
@@ -79,13 +79,13 @@ async function watch(page: Page, noViewTransitions = false) {
         a.pause();
         cover.pause();
         w.__sample = {
-          at: [0, 340, 460, 580, 650, 720, 760].map(y),
+          at: [0, 480, 600, 720, 790, 860, 900].map(y),
           early: y(100),
           old: {
             display: getComputedStyle(html, "::view-transition-old(root)")
               .display,
             atStart: oldOpacity(0),
-            covered: oldOpacity(400),
+            covered: oldOpacity(520),
           },
           startedAfter,
           total: a.effect!.getComputedTiming().endTime as number,
@@ -145,13 +145,13 @@ test("a new page rises over the old one at once, bounces off the header and sett
   expect(s.startedAfter).toBeLessThan(250);
   // The old page stays on screen under the new one until it is covered.
   expect(s.old).toEqual({ display: "block", atStart: "1", covered: "0" });
-  // From the bottom of the screen (its top at the screen's bottom edge), to the header at 340 ms, then 3 bounces.
+  // From the bottom of the screen (its top at the screen's bottom edge), to the header at 480 ms, then 3 bounces.
   const header = await page
     .locator("[data-site-header]")
     .evaluate((h) => h.getBoundingClientRect().bottom);
   const height = page.viewportSize()!.height;
   expect(Math.abs(s.at[0] - (height - header))).toBeLessThanOrEqual(1);
-  expect(s.early).toBeGreaterThan(s.at[0] * 0.7);
+  expect(s.early).toBeGreaterThan(s.at[0] * 0.95);
   expect(s.at[1]).toBeCloseTo(0, 0);
   expect(s.at[2]).toBeGreaterThan(s.at[4]);
   expect(s.at[4]).toBeGreaterThan(s.at[6]);
@@ -171,7 +171,7 @@ test("without view transitions the content itself rises, and nothing is left cli
   expect((await read(page)).entrances).toBe(1);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await expect.poll(() => offset(page), { timeout: 1500 }).toBe(0);
+  await expect.poll(() => offset(page), { timeout: 2500 }).toBe(0);
   await expect(page.locator("[data-entering]")).toHaveCount(0);
 });
 

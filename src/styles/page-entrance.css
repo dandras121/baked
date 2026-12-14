@@ -1,10 +1,10 @@
 /* The page entrance with view transitions (src/motion/page-entrance.ts; Bohoka 2026-12-13 / 12-14).
    The new page's screen (the root's new picture) rises from the bottom of the screen over the old one, which stays
-   exactly as it was until it is covered; it reaches the header at 340 ms, bounces off it three times (each smaller)
-   and settles at 800 ms. The header, the "My order" button and the cookie bar stay put above it. Only screen-sized
-   pictures are taken (a picture of a whole long page made Safari stall for most of a second, Bohoka 2026-12-14).
-   React runs every public page change in a view transition (entrance-frame.tsx); without the entrance it is an
-   instant swap. */
+   exactly as it was until it is covered; it starts slowly, speeds up, reaches the header at 480 ms, bounces off it
+   three times (each smaller) and settles at 940 ms. The header, the "My order" button and the cookie bar stay put
+   above it. Only screen-sized pictures are taken (a picture of a whole long page made Safari stall for most of a
+   second, Bohoka 2026-12-14). React runs every public page change in a view transition (entrance-frame.tsx);
+   without the entrance it is an instant swap. */
 
 :root {
   /* From the content's top at the bottom of the screen to its place under the header. */
@@ -55,11 +55,11 @@
 
 html[data-entering]::view-transition-old(root) {
   display: block;
-  animation: bbl-page-entrance-cover 800ms step-end both;
+  animation: bbl-page-entrance-cover 940ms step-end both;
 }
 
 html[data-entering]::view-transition-new(root) {
-  animation: bbl-page-entrance 800ms both;
+  animation: bbl-page-entrance 940ms both;
   mix-blend-mode: normal;
 }
 
@@ -87,41 +87,41 @@ html[data-entering]::view-transition-new(root) {
   0% {
     opacity: 1;
   }
-  42.5%,
+  51.06%,
   100% {
     opacity: 0;
   }
 }
 
 /* The curves are written out: a var() in a keyframe's timing function is dropped for the default ease, which ran
-   half the rise in its first 100 ms. Into the header: moving from the first frame, faster as it arrives (INTO,
+   half the rise in its first 100 ms. Into the header: starting slowly, faster all the way up (INTO,
    page-entrance.ts); up to each peak: slowing; down again: speeding up. */
 @keyframes bbl-page-entrance {
   0% {
     translate: 0 var(--entrance-from);
-    animation-timing-function: cubic-bezier(0.3, 0.15, 0.7, 0.55);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
   }
-  42.5% {
+  51.06% {
     translate: 0 0;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  57.5% {
+  63.83% {
     translate: 0 var(--entrance-bounce);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
-  72.5% {
+  76.6% {
     translate: 0 0;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  81.25% {
+  84.04% {
     translate: 0 calc(var(--entrance-bounce) * 0.36);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
-  90% {
+  91.49% {
     translate: 0 0;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  95% {
+  95.74% {
     translate: 0 calc(var(--entrance-bounce) * 0.12);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }
