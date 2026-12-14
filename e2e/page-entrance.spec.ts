@@ -196,3 +196,28 @@ test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entran
   await expect(page.locator("#site-menu")).toBeHidden({ timeout: 3000 });
   expect((await read(page)).entrances).toBe(0);
 });
+
+test("the tab title is never empty while the new page comes in; then it is the new page's own", async ({
+  page,
+}) => {
+  await page.goto("/contact");
+  await page.evaluate(() => {
+    const w = window as unknown as { titles: string[] };
+    w.titles = [];
+    const note = () => w.titles.push(document.title);
+    new MutationObserver(note).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  await page.getByRole("link", { name: "Find my order →" }).click();
+  await expect(page).toHaveTitle("Find my order — Baked by Linda");
+  await expect
+    .poll(() => page.evaluate(() => document.querySelectorAll("title").length))
+    .toBe(1);
+  const titles = await page.evaluate(
+    () => (window as unknown as { titles: string[] }).titles,
+  );
+  expect(titles.filter((t) => !t.trim())).toEqual([]);
+});

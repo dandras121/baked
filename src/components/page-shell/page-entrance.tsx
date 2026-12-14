@@ -11,6 +11,7 @@ import {
   takeNotes,
   wouldEnter,
 } from "@/motion/page-entrance";
+import { holdTitle } from "./provisional-title";
 
 /**
  * The page entrance (page-entrance.ts; Bohoka 2026-12-13 / 12-14): keeps track of the page shown and the notes
@@ -34,6 +35,9 @@ export function PageEntrance() {
       window.removeEventListener("popstate", notePopState, true);
     };
   }, []);
+
+  // The tab never reads empty while the new page's title is on its way.
+  useLayoutEffect(() => holdTitle(), [pathname]);
 
   useLayoutEffect(() => {
     const run = wouldEnter(pathname);
