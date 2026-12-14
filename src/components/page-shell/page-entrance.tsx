@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   hasViewTransitions,
   notePath,
+  noteRenderingPath,
   notePopState,
   playEntrance,
   startOnFirstFrame,
@@ -21,6 +22,8 @@ import { holdTitle } from "./provisional-title";
  */
 export function PageEntrance() {
   const pathname = usePathname();
+  // Before the page's frame renders (PageShell puts this first): the frame reads it.
+  noteRenderingPath(pathname);
   const stop = useRef<() => void>(() => {});
 
   useEffect(() => {

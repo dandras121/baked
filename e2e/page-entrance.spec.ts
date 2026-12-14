@@ -17,6 +17,8 @@ type Sample = {
 };
 type W = {
   __entrances: number;
+  /** Every view transition started, with the entrance or not. */
+  __transitions: number;
   __down: number;
   __sample?: Sample;
 };
@@ -26,6 +28,7 @@ async function watch(page: Page, noViewTransitions = false) {
   await page.addInitScript((off) => {
     const w = window as unknown as W;
     w.__entrances = 0;
+    w.__transitions = 0;
     w.__down = 0;
     document.addEventListener(
       "pointerdown",
@@ -44,6 +47,7 @@ async function watch(page: Page, noViewTransitions = false) {
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = ((arg: StartViewTransitionOptions) => {
       const startedAfter = performance.now() - w.__down;
+      w.__transitions++;
       const vt = start(arg);
       vt.ready.then(() => {
         const html = document.documentElement;
@@ -102,7 +106,11 @@ async function watch(page: Page, noViewTransitions = false) {
 const read = (page: Page) =>
   page.evaluate(() => {
     const w = window as unknown as W;
-    return { entrances: w.__entrances, sample: w.__sample };
+    return {
+      entrances: w.__entrances,
+      transitions: w.__transitions,
+      sample: w.__sample,
+    };
   });
 /** The content's offset from its place, in px (0 when settled). */
 const offset = (page: Page) =>
@@ -175,7 +183,7 @@ test("without view transitions the content itself rises, and nothing is left cli
   await expect(page.locator("[data-entering]")).toHaveCount(0);
 });
 
-test("Back and Forward open the page without the entrance", async ({
+test("Back and Forward open the page without the entrance or any view transition", async ({
   page,
 }, testInfo) => {
   await watch(page);
@@ -188,7 +196,8 @@ test("Back and Forward open the page without the entrance", async ({
   await page.goForward();
   await expect(page).not.toHaveURL(/\/cakes$/);
   await page.waitForTimeout(300);
-  expect((await read(page)).entrances).toBe(1);
+  // No view transition at all on the history steps: nothing to picture first.
+  expect(await read(page)).toMatchObject({ entrances: 1, transitions: 1 });
 });
 
 test("reduced motion: the new page is simply there", async ({
@@ -199,11 +208,11 @@ test("reduced motion: the new page is simply there", async ({
   await page.goto("/cakes");
   await openAnotherPage(page, testInfo.project.name === "desktop");
   await page.waitForTimeout(300);
-  expect((await read(page)).entrances).toBe(0);
+  expect(await read(page)).toMatchObject({ entrances: 0, transitions: 0 });
   expect(await offset(page)).toBe(0);
 });
 
-test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entrance", async ({
+test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entrance or any view transition", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "desktop", "the menu is below 1120 px");
@@ -215,7 +224,8 @@ test("the phone / tablet menu keeps its own reveal (ANIM-03), without the entran
   await menu.getByRole("link", { name: "Cakes", exact: true }).click();
   await expect(page).toHaveURL(/\/cakes$/);
   await expect(page.locator("#site-menu")).toBeHidden({ timeout: 3000 });
-  expect((await read(page)).entrances).toBe(0);
+  // No view transition: the menu's page change is as quick as before the entrance (Bohoka 2026-12-14).
+  expect(await read(page)).toMatchObject({ entrances: 0, transitions: 0 });
 });
 
 test("the tab title is never empty while the new page comes in; then it is the new page's own", async ({

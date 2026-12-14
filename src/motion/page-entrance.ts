@@ -104,6 +104,18 @@ export function notePopState() {
   popAt = performance.now();
 }
 
+/**
+ * The address being rendered: noted by PageEntrance, which renders before the page's entrance frame (PageShell), so
+ * the frame knows where it is without reading the address itself (a hook there would block the 404's prerender).
+ */
+let renderingPath: string | null = null;
+export function noteRenderingPath(path: string) {
+  renderingPath = path;
+}
+export function readRenderingPath() {
+  return renderingPath;
+}
+
 /** The page shown before this change (set once a page change has committed). */
 let shownPath: string | null = null;
 export function notePath(path: string) {

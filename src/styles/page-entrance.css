@@ -3,8 +3,8 @@
    exactly as it was until it is covered; it starts slowly, speeds up, reaches the header at 480 ms, bounces off it
    three times (each smaller) and settles at 940 ms. The header, the "My order" button and the cookie bar stay put
    above it. Only screen-sized pictures are taken (a picture of a whole long page made Safari stall for most of a
-   second, Bohoka 2026-12-14). React runs every public page change in a view transition (entrance-frame.tsx);
-   without the entrance it is an instant swap. */
+   second, Bohoka 2026-12-14). React runs the page change in a view transition only when the entrance plays
+   (entrance-frame.tsx). */
 
 :root {
   /* From the content's top at the bottom of the screen to its place under the header. */
@@ -21,6 +21,9 @@
 
 [data-site-header] {
   view-transition-name: site-header;
+  /* Its shadow (ANIM-24) spreads past the sides, off the screen; Safari on the iPhone cut the header's picture short
+     by that much on the right ("menu ›" gone, Bohoka's video 2026-12-14). Nothing on the screen changes. */
+  overflow-x: clip;
 }
 
 [data-my-order-button] {
@@ -36,8 +39,7 @@
   pointer-events: none;
 }
 
-/* React starts a view transition for every page change (each page has its frame); without the entrance it is an
-   instant swap, as before. */
+/* Only the entrance starts a view transition (entrance-frame.tsx); should another one run, it is an instant swap. */
 ::view-transition-old(root) {
   animation: none;
   display: none;
