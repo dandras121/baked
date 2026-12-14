@@ -95,7 +95,10 @@ test("the card's picture leaves the card at once and lands exactly on the cake p
     timeout: 3000,
   });
   const { frames, layers } = await flight(page);
-  const moving = frames.filter((f) => f.box);
+  // One sample per frame (two in the same frame would read as an endless speed).
+  const moving = frames.filter(
+    (f, i) => f.box && (i === 0 || f.t - frames[i - 1].t > 1),
+  );
   // First drawn exactly over the card's picture…
   moving[0].box!.forEach((v, i) =>
     expect(Math.abs(v - card[i])).toBeLessThan(2),

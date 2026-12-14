@@ -20,8 +20,6 @@ type PageShellProps = {
 export function PageShell({ header, footer, children }: PageShellProps) {
   return (
     <div className={styles.page}>
-      {/* The page entrance: keeps the old page on screen while the new one rises over it (page-entrance.tsx). */}
-      <PageEntrance />
       {/* First stop for the keyboard (§10.13): jumps past the header to the page content. */}
       <a href="#main" className={styles.skip} data-skip-link>
         Skip to content
@@ -37,6 +35,9 @@ export function PageShell({ header, footer, children }: PageShellProps) {
           {footer}
         </footer>
       </div>
+      {/* The page entrance: keeps the old page on screen while the new one rises over it (page-entrance.tsx). Last,
+          so the skip link stays the first link (the copy's stacking is set in page-entrance.css). */}
+      <PageEntrance />
     </div>
   );
 }

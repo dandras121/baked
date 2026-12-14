@@ -174,6 +174,12 @@ export function copyOldPage(
     el.removeAttribute("id");
     el.removeAttribute("name");
     el.removeAttribute("autofocus");
+    if (el instanceof HTMLDialogElement && el.open) {
+      // Shown as it was, but not an open dialog: an open one would lock the new page (the lightbox's page lock) and
+      // count as a dialog left open.
+      el.removeAttribute("open");
+      el.style.display = "block";
+    }
     if (el instanceof HTMLImageElement) {
       // Drawn at once from what is already loaded, never blank for a frame.
       el.decoding = "sync";
