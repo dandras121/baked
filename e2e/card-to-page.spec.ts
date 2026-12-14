@@ -93,12 +93,23 @@ test("the card's picture leaves the card at once and lands exactly on the cake p
 }) => {
   await watchFlight(page);
   const card = await openFromCard(page);
-  // The motion is under 1 s (ANIMATIONS §1.1).
-  const duration = await page
-    .locator("[data-card-open] > :nth-child(2)")
-    .evaluate((el) => el.getAnimations()[0].effect!.getComputedTiming().endTime)
-    .catch(() => 0);
-  expect(duration).toBeGreaterThan(0);
+  // The motion is under 1 s (ANIMATIONS §1.1). It sets off on the second or third frame after the tap.
+  let duration = 0;
+  await expect
+    .poll(
+      async () =>
+        (duration = await page
+          .locator("[data-card-open] > :nth-child(2)")
+          .evaluate(
+            (el) =>
+              Number(el.getAnimations()[0]?.effect?.getComputedTiming().endTime) || 0,
+            undefined,
+            { timeout: 500 },
+          )
+          .catch(() => 0)),
+      { timeout: 2000, intervals: [16] },
+    )
+    .toBeGreaterThan(0);
   expect(duration).toBeLessThan(1000);
   await expect(page.locator("[data-card-open]")).toHaveCount(0, {
     timeout: 3000,
