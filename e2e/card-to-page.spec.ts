@@ -102,7 +102,9 @@ test("the card's picture leaves the card at once and lands exactly on the cake p
           .locator("[data-card-open] > :nth-child(2)")
           .evaluate(
             (el) =>
-              Number(el.getAnimations()[0]?.effect?.getComputedTiming().endTime) || 0,
+              Number(
+                el.getAnimations()[0]?.effect?.getComputedTiming().endTime,
+              ) || 0,
             undefined,
             { timeout: 500 },
           )
