@@ -15,25 +15,23 @@ export function keepTitle(doc: Document = document): {
 } {
   let held: HTMLTitleElement | null = null;
   const look = () => {
-    const own = [...doc.head.querySelectorAll("title:not([data-held])")].some(
-      (t) => t.textContent?.trim(),
-    );
-    if (own) {
+    const titles = [...doc.head.querySelectorAll("title")];
+    if (titles.some((t) => t !== held && t.textContent?.trim())) {
       held?.remove();
       held = null;
     } else if (!held?.isConnected) {
       held = doc.createElement("title");
       held.dataset.held = "";
       held.textContent = SITE_NAME;
-      doc.head.append(held);
+      // first, so the tab reads it even over an empty title of the page's
+      doc.head.insertBefore(held, titles[0] ?? null);
     }
   };
+  // The whole document is watched, not only its head: the browser calls the watchers of a round in the order they
+  // first had a change, and a page's body changes before its old title goes; watching it all, this one (made with
+  // the page) comes first, before any other can read the head without a title.
   const watch = new MutationObserver(look);
-  watch.observe(doc.head, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
+  watch.observe(doc, { childList: true, subtree: true, characterData: true });
   look();
   return {
     look,
