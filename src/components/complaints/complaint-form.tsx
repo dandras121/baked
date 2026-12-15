@@ -147,16 +147,18 @@ export function ComplaintForm({
       />
       <section className={styles.block}>
         <h3 className={styles.label}>{PICTURE_COPY.heading}</h3>
-        <PictureTiles
-          purpose="complaint"
-          formKey={keyOf}
-          direct={direct}
-          onChange={(next) => {
-            picturesNow.current = next;
-            setPictures(next);
-            if (waiting && !next.pending) send();
-          }}
-        />
+        <div className={styles.tiles}>
+          <PictureTiles
+            purpose="complaint"
+            formKey={keyOf}
+            direct={direct}
+            onChange={(next) => {
+              picturesNow.current = next;
+              setPictures(next);
+              if (waiting && !next.pending) send();
+            }}
+          />
+        </div>
         <p className={styles.note}>
           A picture from the day I can look at helps most, but any photo is
           fine.

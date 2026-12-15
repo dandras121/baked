@@ -19,6 +19,11 @@
   letter-spacing: 0.02em;
 }
 
+/* The picture tiles keep their drawn size in the legal page's wide text column, as on Bespoke (2026-12-15). */
+.tiles {
+  max-width: calc(540 * var(--u));
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;

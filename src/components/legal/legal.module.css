@@ -1,65 +1,72 @@
 /*
- * Legal pages (§4.5). Phone 844:7228 (24 side margins; “On this page” in a paper box at the top); tablet and
- * desktop 664:4192 in desktop design px × --u (tablet × 0.8): “On this page” in the left column (80, 280 wide),
- * the sections on the right (440, 760 wide).
+ * Legal pages (§4.5; drawn 664:4192 / tablet 1559:12071 / phone 844:7228 and alike). In the site's newer look since
+ * 2026-12-15 (Bohoka: „a jogi oldalak a régi design rendszer szerint vannak felépítve … frissítsd a designt az
+ * újra”), as FAQ, Contact and Bespoke: the big violet title on the left, the intro and “Last updated” under it;
+ * “On this page” in one soft white panel across the page (no grey box); then the sections as open rows, a hairline
+ * between them — from the tablet up each section's title on the left (300 design px) and its text on the right, on
+ * the phone the title above. 24 from the sides on the phone, 80 design px on the tablet and desktop (× --u; the
+ * tablet is the desktop × 0.8).
  */
 .page {
   width: calc(402 * var(--u));
   margin-inline: auto;
-  padding: 34px calc(24 * var(--u)) 60px;
   background: var(--colour-white);
 }
 
-.updated,
-.tocTitle {
-  margin: 0;
-  color: var(--colour-meta);
-  font: var(--type-label-sm);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+/* The page title as on Contact and FAQ. On the phone 56 design px, not 64: a legal title's long word
+   (“Cancellations”, “Accessibility”) is wider than the 354 column at 64. A word longer still (Linda edits the
+   titles) breaks rather than runs off the screen. */
+.title {
+  max-width: calc(354 * var(--u));
+  margin: 0 0 0 calc(24 * var(--u));
+  padding: 32px 0 24px;
+  color: var(--colour-display);
+  font: 400 calc(56 * var(--u)) / 0.94 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  overflow-wrap: break-word;
 }
 
-.title {
-  margin: 9px 0 0;
-  color: var(--colour-display);
-  font: var(--type-legal-title-phone);
-  font-variation-settings: var(--font-display-axes);
+.lead {
+  padding: 0 calc(24 * var(--u));
 }
 
 .intro {
-  margin: 11px 0 0;
+  margin: 0;
   color: var(--colour-body);
-  font: var(--type-legal-intro-phone);
+  font: var(--type-answer-phone);
 }
 
-/* The rule under the intro runs edge to edge. */
-.top {
-  position: relative;
-  padding-bottom: 28px;
+.updated {
+  margin: 8px 0 0;
+  color: var(--colour-meta);
+  font: var(--type-answer-phone);
 }
 
-.top::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: calc(-24 * var(--u));
-  right: calc(-24 * var(--u));
-  height: 1px;
-  background: var(--colour-line-rule);
+.body {
+  display: grid;
+  row-gap: 28px;
+  padding: 28px calc(24 * var(--u)) 48px;
 }
 
+/* ---- “On this page”: one soft white panel (as Bespoke's How this works) ---- */
 .toc {
-  margin-top: 27px;
-  padding: 16px;
-  border-radius: var(--radius-field);
-  background: var(--colour-paper);
+  padding: 24px 22px 22px;
+  border-radius: var(--radius-float);
+  background: var(--colour-white);
+  box-shadow: var(--shadow-surface);
+}
+
+.tocTitle {
+  margin: 0;
+  color: var(--colour-ink);
+  font: var(--type-heading-phone);
+  font-variation-settings: var(--font-display-axes);
 }
 
 .tocList {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin: 7px 0 0;
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -95,39 +102,41 @@
   cursor: pointer;
 }
 
-.sections {
-  margin-top: 28px;
-}
-
+/* ---- The sections: open rows, a hairline between them ---- */
 .section {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--colour-line-rule);
+  min-width: 0;
+  padding: 26px 0 28px;
+  border-top: 1px solid var(--colour-line-rule);
 }
 
-.section + .section {
-  padding-top: 17px;
+.section:last-child {
+  border-bottom: 1px solid var(--colour-line-rule);
 }
 
 .heading {
   margin: 0;
   color: var(--colour-ink);
-  font: var(--type-question-phone);
+  font: var(--type-heading-phone);
   font-variation-settings: var(--font-display-axes);
-  scroll-margin-top: var(--header-height-compact);
+  scroll-margin-top: calc(var(--header-height-compact) + 16px);
+}
+
+.text {
+  margin-top: 4px;
 }
 
 /* A subheading Linda adds inside a section (§9.12 two heading levels; not drawn): the body type in ink, semibold. */
 .subheading {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: var(--colour-ink);
   font: var(--type-answer-phone);
   font-weight: 600;
-  scroll-margin-top: var(--header-height-compact);
+  scroll-margin-top: calc(var(--header-height-compact) + 16px);
 }
 
 .paragraph,
 .list {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   color: var(--colour-body);
   font: var(--type-answer-phone);
 }
@@ -143,122 +152,114 @@
 }
 
 .questions {
-  margin: 21px 0 0;
+  margin: 0;
   color: var(--colour-meta);
   font: var(--type-questions-phone);
+}
+
+/* The phone number is never split over two lines. */
+.questions a[href^="tel:"] {
+  white-space: nowrap;
 }
 
 @media (min-width: 768px) {
   .page {
     width: calc(1280 * var(--u));
-    padding: calc(81 * var(--u)) calc(80 * var(--u)) calc(84 * var(--u));
-  }
-
-  .updated,
-  .tocTitle {
-    font: var(--type-label);
   }
 
   .title {
-    margin-top: calc(14px * var(--type-scale));
-    font: var(--type-legal-title);
+    max-width: calc(1136 * var(--u));
+    margin-left: calc(72 * var(--u));
+    padding: calc(92.5 * var(--u)) 0 calc(56 * var(--u));
+    font: var(--type-page-title);
+    font-size: min(calc(145px * var(--type-scale)), calc(145 * var(--u)));
+    line-height: 0.9655; /* 140 / 145, as Contact */
+  }
+
+  .lead {
+    padding: 0 calc(80 * var(--u));
   }
 
   .intro {
     max-width: calc(720 * var(--u));
-    margin-top: calc(18px * var(--type-scale));
     font: var(--type-body);
   }
 
-  .top {
-    padding-bottom: calc(44 * var(--u));
+  .updated {
+    margin-top: calc(14px * var(--type-scale));
+    font: var(--type-meta);
   }
 
-  .top::after {
-    left: calc(-80 * var(--u));
-    right: calc(-80 * var(--u));
-  }
-
-  .columns {
-    display: grid;
-    grid-template-columns: calc(360 * var(--u)) 1fr;
-    align-items: start;
-    margin-top: calc(53 * var(--u));
+  .body {
+    row-gap: calc(48 * var(--u));
+    padding: calc(48 * var(--u)) calc(80 * var(--u)) calc(84 * var(--u));
   }
 
   .toc {
-    width: calc(280 * var(--u));
-    margin: 0;
-    padding: 0;
-    background: none;
+    padding: calc(34 * var(--u)) calc(40 * var(--u)) calc(30 * var(--u));
   }
 
+  .tocTitle {
+    font: var(--type-heading-sm);
+    font-variation-settings: var(--font-display-axes);
+  }
+
+  /* The links in three columns, read down each column in turn (the list's own order). */
   .tocList {
-    gap: calc(11px * var(--type-scale));
-    margin-top: calc(28px * var(--type-scale));
+    display: block;
+    margin-top: calc(18 * var(--u));
+    columns: 3;
+    column-gap: calc(48 * var(--u));
+  }
+
+  .tocList li {
+    padding-block: calc(5px * var(--type-scale));
+    break-inside: avoid;
   }
 
   .tocLink {
     font: var(--type-footer-legal);
   }
 
-  .sections {
-    max-width: calc(760 * var(--u));
-    margin-top: 0;
-  }
-
+  /* A row per section: its title on the left, its text on the right. */
   .section {
-    padding-bottom: calc(26px * var(--type-scale));
-  }
-
-  .section + .section {
-    padding-top: calc(27px * var(--type-scale));
+    display: grid;
+    grid-template-columns: calc(300 * var(--u)) minmax(0, 1fr);
+    column-gap: calc(48 * var(--u));
+    align-items: start;
+    padding: calc(40 * var(--u)) 0;
   }
 
   .heading {
-    font: var(--type-legal-heading);
-    scroll-margin-top: var(--header-height);
+    font: var(--type-heading-sm);
+    font-variation-settings: var(--font-display-axes);
+    scroll-margin-top: calc(var(--header-height) + 24px);
+  }
+
+  .text {
+    margin-top: 0;
+  }
+
+  .text > :first-child {
+    margin-top: 0;
+  }
+
+  .subheading {
+    margin-top: calc(18px * var(--type-scale));
+    font: var(--type-legal-body);
+    font-weight: 600;
+    scroll-margin-top: calc(var(--header-height) + 24px);
   }
 
   .paragraph,
   .list {
-    margin-top: calc(10px * var(--type-scale));
+    margin-top: calc(12px * var(--type-scale));
     font: var(--type-legal-body);
   }
 
-  .subheading {
-    margin-top: calc(16px * var(--type-scale));
-    font: var(--type-legal-body);
-    font-weight: 600;
-    scroll-margin-top: var(--header-height);
-  }
-
+  /* “Questions? …” under the text column. */
   .questions {
-    margin-top: calc(33px * var(--type-scale));
+    margin-left: calc(348 * var(--u));
     font: var(--type-meta);
   }
-}
-
-/* Plain headings in the cake page style: thin Fraunces in ink, no capitals or tracking (Bohoka 2026-11-01). */
-.tocTitle {
-  color: var(--colour-ink);
-  font: var(--type-option-phone);
-  font-variation-settings: var(--font-display-axes);
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-@media (min-width: 768px) {
-  .tocTitle {
-    font: var(--type-option);
-    letter-spacing: normal;
-  }
-}
-
-/* “Last updated …” is a plain line, not a label. */
-.updated {
-  color: var(--colour-meta);
-  font: var(--type-meta);
-  letter-spacing: normal;
-  text-transform: none;
 }

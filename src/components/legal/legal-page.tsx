@@ -52,8 +52,9 @@ function renderBlock(b: Block, i: number) {
 }
 
 /**
- * A legal page (§4.5; Terms 664:4192 / phone 844:7228, the others alike): last updated, title, intro, “On this
- * page” and the numbered sections, then “Questions? Email … or call …” from Settings.
+ * A legal page (§4.5; Terms 664:4192 / phone 844:7228, the others alike): title, intro, last updated, “On this
+ * page” and the numbered sections, then “Questions? Email … or call …” from Settings. In the site's newer look
+ * since 2026-12-15 (legal.module.css): each section a row, its title beside its text from the tablet up.
  */
 export function LegalPage({
   title,
@@ -76,12 +77,14 @@ export function LegalPage({
   const extraNumber = sections.length + 1;
   return (
     <article className={styles.page}>
-      <header className={styles.top}>
-        <p className={styles.updated}>Last updated {updated}</p>
+      <header>
         <h1 className={styles.title}>{title}</h1>
-        <p className={styles.intro}>{intro}</p>
+        <div className={styles.lead}>
+          <p className={styles.intro}>{intro}</p>
+          <p className={styles.updated}>Last updated {updated}</p>
+        </div>
       </header>
-      <div className={styles.columns}>
+      <div className={styles.body}>
         <OnThisPage
           items={[
             ...sections.map((s) => ({
@@ -103,7 +106,7 @@ export function LegalPage({
               <h2 id={s.id} className={styles.heading} tabIndex={-1}>
                 {s.number} · {s.heading}
               </h2>
-              {s.blocks.map(renderBlock)}
+              <div className={styles.text}>{s.blocks.map(renderBlock)}</div>
             </section>
           ))}
           {extra && (
@@ -111,26 +114,26 @@ export function LegalPage({
               <h2 id={extra.id} className={styles.heading} tabIndex={-1}>
                 {extraNumber} · {extra.heading}
               </h2>
-              {extra.content}
+              <div className={styles.text}>{extra.content}</div>
             </section>
           )}
-          {email && phone && (
-            <p className={styles.questions}>
-              Questions? Email{" "}
-              <a href={`mailto:${email}`} className={styles.inlineLink}>
-                {email}
-              </a>{" "}
-              or call{" "}
-              <a
-                href={`tel:${phone.replace(/\s/g, "")}`}
-                className={styles.inlineLink}
-              >
-                {phone}
-              </a>
-              .
-            </p>
-          )}
         </div>
+        {email && phone && (
+          <p className={styles.questions}>
+            Questions? Email{" "}
+            <a href={`mailto:${email}`} className={styles.inlineLink}>
+              {email}
+            </a>{" "}
+            or call{" "}
+            <a
+              href={`tel:${phone.replace(/\s/g, "")}`}
+              className={styles.inlineLink}
+            >
+              {phone}
+            </a>
+            .
+          </p>
+        )}
       </div>
     </article>
   );
