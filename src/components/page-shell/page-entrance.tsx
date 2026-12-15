@@ -93,8 +93,18 @@ export function PageEntrance() {
     return () => window.removeEventListener("popstate", onPop, true);
   }, []);
 
-  // The tab never reads empty while a page's title is on its way.
-  useLayoutEffect(() => keepTitle(), []);
+  // The tab never reads empty while a page's title is on its way: watched all the time, and looked at as a new page
+  // is put in (before anything else can see the head without one).
+  const title = useRef<ReturnType<typeof keepTitle> | null>(null);
+  useLayoutEffect(() => {
+    const t = keepTitle();
+    title.current = t;
+    return () => {
+      t.stop();
+      title.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => title.current?.look(), [pathname]);
 
   useLayoutEffect(() => {
     const show = copied.current;
