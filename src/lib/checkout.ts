@@ -25,6 +25,13 @@ export const STEP_PAGE_TITLES: Record<Exclude<StepKey, "cake">, string> = {
 
 export const stepPath = (key: StepKey) => `/order/${key}`;
 
+/**
+ * Whether a page is one of the order's steps 2–4, shown without the footer (Bohoka 2026-12-15: „A rendelés
+ * léptetési oldalain ne legyen lábléc”; DEVIATIONS). The cake page (step 1) is also the cake's own page: it keeps it.
+ */
+export const withoutFooter = (pathname: string) =>
+  STEPS.some((s) => s.key !== "cake" && stepPath(s.key) === pathname);
+
 /** “Step 2 of 4” on the phone stepper (812:5951). */
 export const stepCount = (n: number) => `Step ${n} of ${STEPS.length}`;
 

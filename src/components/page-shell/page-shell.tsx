@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import { FooterSlot } from "./footer-slot";
 import { PageEntrance } from "./page-entrance";
 import styles from "./page-shell.module.css";
 
 type PageShellProps = {
   /** The header bar (phase 1). Sticky on every breakpoint (RESPONSIVE §1). */
   header?: ReactNode;
-  /** The footer (phase 1). */
+  /** The footer (phase 1); none on the order's steps 2–4 (footer-slot.tsx). */
   footer?: ReactNode;
   children: ReactNode;
 };
@@ -31,9 +32,7 @@ export function PageShell({ header, footer, children }: PageShellProps) {
         <main id="main" tabIndex={-1} className={styles.main}>
           {children}
         </main>
-        <footer className={styles.footer} data-site-footer>
-          {footer}
-        </footer>
+        <FooterSlot className={styles.footer}>{footer}</FooterSlot>
       </div>
       {/* The page entrance: keeps the old page on screen while the new one rises over it (page-entrance.tsx). Last,
           so the skip link stays the first link (the copy's stacking is set in page-entrance.css). */}

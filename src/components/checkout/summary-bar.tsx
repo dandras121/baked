@@ -9,7 +9,8 @@ import styles from "./checkout.module.css";
  * The phone's sticky summary bar on steps 2–3 (§5 Phone; 1102:9148): “£{total}” · “{n} cakes · delivery free” ·
  * Continue → (submits the step's form). While a hold runs it also shows “Held {mm:ss}”. Tapping the bar opens the
  * summary as a bottom sheet with Edit / Remove per line. The bar hides while the on-screen keyboard is open; the page
- * keeps room for it at the bottom so the footer stays reachable. Tablet and desktop show the column instead.
+ * keeps room for it at the bottom so the step's last line stays reachable (no footer on steps 2–4, Bohoka
+ * 2026-12-15). Tablet and desktop show the column instead.
  */
 export function SummaryBar({
   total,

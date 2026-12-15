@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { stepFour } from "./checkout-helpers";
 
 // Slice 4.1: the step pages, their routing (§10.2), the stepper (§5) and the order summary (§5.2).
 const isPhone = (name: string) => name === "phone";
@@ -137,6 +138,52 @@ test("the cake page shows the stepper at step 1", async ({
         .getByRole("navigation", { name: "Checkout steps" })
         .locator("[aria-current=step]"),
     ).toContainText("The cake");
+});
+
+test("step 2 has no footer (Bohoka 2026-12-15); the cake page (step 1) keeps it; the header stays", async ({
+  page,
+}) => {
+  const footer = page.locator("[data-site-footer]");
+  await addCake(page, "the-lothian", "No footer");
+  await expect(footer).toHaveCount(1);
+  // Into step 2 inside the app: the footer goes, the header and the step stay.
+  await page
+    .getByRole("link", { name: "Continue to date and delivery →" })
+    .click();
+  await expect(page).toHaveURL(/\/order\/when$/);
+  await expect(
+    page.getByRole("heading", { name: "Name a day." }),
+  ).toBeVisible();
+  await expect(footer).toHaveCount(0);
+  await expect(page.getByRole("contentinfo")).toHaveCount(0);
+  await expect(page.getByRole("banner")).toBeVisible();
+  // Back to the cake: the footer is there again; Back to step 2: gone again.
+  await page.getByRole("link", { name: "← Back to the cake" }).click();
+  await expect(page).toHaveURL(/\/cakes\/the-lothian\?/);
+  await expect(footer).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/order\/when$/);
+  await expect(footer).toHaveCount(0);
+});
+
+test("steps 3 and 4 have no footer either; any other page keeps it", async ({
+  page,
+}) => {
+  const footer = page.locator("[data-site-footer]");
+  // A connection of its own: a connection may hold two dates at once (§10.9).
+  const octet = () => Math.floor(Math.random() * 254) + 1;
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}`,
+  });
+  await stepFour(page);
+  await expect(footer).toHaveCount(0);
+  await page.goto("/order/details");
+  await expect(
+    page.getByRole("heading", { name: "A few details left." }),
+  ).toBeVisible();
+  await expect(footer).toHaveCount(0);
+  await page.goto("/contact");
+  await expect(footer).toHaveCount(1);
 });
 
 test("axe: step 2 and the empty order; screenshots", async ({

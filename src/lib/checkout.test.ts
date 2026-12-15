@@ -5,6 +5,7 @@ import {
   stepState,
   STEPS,
   STEP_TITLES,
+  withoutFooter,
 } from "./checkout";
 
 const none = { cakes: 1, whenDone: false, detailsDone: false };
@@ -45,5 +46,25 @@ describe("§5 the stepper", () => {
       "current",
       "todo",
     ]);
+  });
+});
+
+describe("the order's steps 2–4 have no footer (Bohoka 2026-12-15)", () => {
+  it("steps 2–4 only; the cake page (step 1), the confirmed page and the rest keep it", () => {
+    expect(
+      ["/order/when", "/order/details", "/order/pay"].map(withoutFooter),
+    ).toEqual([true, true, true]);
+    expect(
+      [
+        "/cakes/the-lothian",
+        "/order/confirmed",
+        "/order/cake",
+        "/order",
+        "/pay/abc",
+        "/my-order/abc",
+        "/",
+        "/order/when/x",
+      ].map(withoutFooter),
+    ).toEqual([false, false, false, false, false, false, false, false]);
   });
 });
