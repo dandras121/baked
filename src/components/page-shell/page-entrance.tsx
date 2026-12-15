@@ -5,18 +5,22 @@ import { Component, useEffect, useLayoutEffect, useRef } from "react";
 import {
   copyOldPage,
   dropHeld,
+  endGlide,
+  gliding,
+  holdFocus,
   lateToTop,
   notePath,
   notePopState,
   pageChangeOver,
   runEntrance,
+  stickUnderHeader,
   takeHeld,
   takeNotes,
   uncoverPage,
   wouldEnter,
 } from "@/motion/page-entrance";
 import { putInPlace } from "@/motion/page-change";
-import { holdTitle } from "./provisional-title";
+import { keepTitle } from "./provisional-title";
 
 /**
  * What the new page opens with: `show` puts the old page's copy on screen (null: held at its click, the copy is on
@@ -50,6 +54,7 @@ class OldPageCopier extends Component<{
         content,
         header?.getBoundingClientRect().bottom ?? 0,
       );
+      holdFocus(); // (as a held page change's: page-entrance.ts hold)
       return { show, enters: true };
     } catch {
       return null; // the new page then simply appears
@@ -88,17 +93,21 @@ export function PageEntrance() {
     return () => window.removeEventListener("popstate", onPop, true);
   }, []);
 
-  // The tab never reads empty while the new page's title is on its way.
-  useLayoutEffect(() => holdTitle(), [pathname]);
+  // The tab never reads empty while a page's title is on its way.
+  useLayoutEffect(() => keepTitle(), []);
 
   useLayoutEffect(() => {
-    // A page reached by Back goes where it was left (page-change.ts); the page of a held change let go that comes
-    // after all, to its top (page-entrance.ts).
-    lateToTop(pathname, putInPlace());
-    takeNotes();
-    notePath(pathname);
     const show = copied.current;
     copied.current = null;
+    // Any page but the one asked for after a hold (Back, say) stops the page's glide to its top where it is
+    // (page-entrance.ts glideUnder); that one comes in under the header as the page glides on (below).
+    const glided = gliding();
+    if (show?.show !== null) endGlide();
+    // A page reached by Back goes where it was left (page-change.ts); the page of a held change let go that comes
+    // after all, to its top (page-entrance.ts).
+    lateToTop(pathname, putInPlace(glided));
+    takeNotes();
+    notePath(pathname);
     // A copy is on screen only for a page change that enters (OldPageCopier).
     if (!show) return;
     // Next.js scrolls a new page to its top in a layout effect that runs after this one (a page change the router
@@ -113,6 +122,19 @@ export function PageEntrance() {
         box.replaceChildren(); // (cannot happen: another page came within this moment)
         box.style.clipPath = "";
         return;
+      }
+      // Come while the page still glides to its top under the copy (iPhone, iPad): held right under the header,
+      // where it shows at the top, while the page glides on under it.
+      if (!show.show && gliding()) {
+        const content = document.querySelector<HTMLElement>(
+          "[data-page-content]",
+        );
+        const header = document.querySelector("[data-site-header]");
+        if (content)
+          stickUnderHeader(
+            content,
+            header?.getBoundingClientRect().bottom ?? 0,
+          );
       }
       if (!show.enters) {
         stop.current = uncoverPage(box);

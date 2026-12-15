@@ -172,9 +172,9 @@ test("a new page rises over the old one at once, bounces off the header and sett
   // The motion is over at 940 ms (under 1 s); the run then rests in place till the page lets it go (page-entrance.css).
   expect(s.total).toBe(1880);
   expect(s.rest.map((v) => Math.round(v))).toEqual([0, 0, 0]);
-  // It starts soon after the press: the old page's copy is first held on screen 150 ms (and 8 frames), so Safari has
-  // surely drawn it before the page goes to its top under it (page-change.ts); the screen never empties meanwhile.
-  expect(s.startedAfter).toBeLessThan(500);
+  // It starts soon after the press: the old page's copy is first held on screen two frames, so it has surely been
+  // drawn before the page goes to its top under it (page-change.ts); the screen never empties meanwhile.
+  expect(s.startedAfter).toBeLessThan(400);
   // The old page stays exactly where it was (a still copy, out of the way, under the header) until the new page has
   // covered it at 480 ms; then it goes. No view transition at all.
   expect(s.old.shift.map(Math.round)).toEqual([0, 0, 0]);
@@ -355,12 +355,12 @@ test("the tab title is never empty while the new page comes in; then it is the n
   expect(titles.filter((t) => !t.trim())).toEqual([]);
 });
 
-test("a link from a page scrolled down: held till the old page's copy is surely drawn; then the page goes to its top under it, nothing else on screen changed; then the new page; all as before after", async ({
+test("a link from a page scrolled down: held till the old page's copy is surely drawn (two frames); then the page goes to its top under it, nothing else on screen changed; then the new page; all as before after", async ({
   page,
 }, testInfo) => {
-  // Safari showed whatever it had to draw anew blank for a frame or more: the header and the copy, set into the page
-  // for the jump, vanished and the page's top showed (Bohoka's iPad video 2026-12-14). So nothing on screen but the
-  // page under the copy changes, and the jump waits till the copy has been on screen 150 ms and 8 frames.
+  // Nothing on screen but the page under the copy changes (Bohoka's iPad video 2026-12-14: the header and the copy,
+  // set into the page for the jump, vanished and the page's top showed), and the jump waits till the copy has surely
+  // been drawn: two frames (it waited 150 ms and 8 frames before: the start came late, Bohoka 2026-12-15).
   await page.addInitScript(() => {
     const w = window as unknown as { log: (string | number)[][] };
     w.log = [];
@@ -413,9 +413,10 @@ test("a link from a page scrolled down: held till the old page's copy is surely 
   expect(log[0].slice(0, 6)).toEqual(["/cakes", from, 1, frame, ...header]);
   const top = log.findIndex((l) => l[1] === 0);
   const changed = log.findIndex((l) => l[0] === to);
-  // The copy on screen at least 150 ms and 8 frames before the jump to the top; the new page only after it.
-  expect(top).toBeGreaterThanOrEqual(8);
-  expect(log[top][6]).toBeGreaterThanOrEqual(150);
+  // The copy on screen two frames before the jump to the top (the first frame after the click draws it), and no
+  // longer; the new page only after it.
+  expect(top).toBeGreaterThanOrEqual(2);
+  expect(top).toBeLessThanOrEqual(3);
   expect(changed).toBeGreaterThan(top);
   for (const l of log.slice(0, top))
     expect(l.slice(0, 2)).toEqual(["/cakes", from]);
@@ -557,9 +558,14 @@ type Step = [
   copy: number,
   shadow: boolean,
   held: boolean,
+  /** Where the content stands, its rise left out, against the header's bottom (0: right under it). */
+  place: number,
+  rising: boolean,
+  position: string,
+  room: string,
 ];
 
-test("on an iPhone or iPad, from a page scrolled down: the page glides to its top under the old page's copy (a jump blanked what was on screen there for a few frames), and only then is the new page asked for; the header keeps its look; Back shows the old page where it was", async ({
+test("on an iPhone or iPad, from a page scrolled down: the page glides to its top under the old page's copy (a jump blanked what was on screen there for a few frames); the new page, asked for as it sets off, comes and rises while it glides, held right under the header; the header keeps its look; nothing left after; Back shows the old page where it was", async ({
   page,
 }) => {
   await likeAnIPhone(page);
@@ -571,6 +577,14 @@ test("on an iPhone or iPad, from a page scrolled down: the page glides to its to
     const t0 = performance.now();
     const look = () => {
       const root = document.documentElement;
+      const content = document.querySelector<HTMLElement>(
+        "[data-page-content]",
+      )!;
+      const c = getComputedStyle(content);
+      const rise = parseFloat(c.translate.split(" ")[1] ?? "0") || 0;
+      const header = document
+        .querySelector("[data-site-header]")!
+        .getBoundingClientRect().bottom;
       w.steps.push([
         location.pathname,
         Math.round(scrollY),
@@ -579,6 +593,10 @@ test("on an iPhone or iPad, from a page scrolled down: the page glides to its to
           .querySelector("[data-testid=site-header]")!
           .hasAttribute("data-scrolled"),
         "pageHeld" in root.dataset,
+        Math.round(content.getBoundingClientRect().top - rise - header) || 0,
+        "entranceRun" in root.dataset,
+        c.position,
+        content.parentElement!.style.getPropertyValue("--glide-room"),
       ]);
       if (performance.now() - t0 < 3000) requestAnimationFrame(look);
       else w.stepsDone = true;
@@ -601,23 +619,53 @@ test("on an iPhone or iPad, from a page scrolled down: the page glides to its to
   );
   const y = Math.round(from);
   // In the click itself: the copy on screen, the page where it was, the header as it was (scrolled: its shadow).
-  expect(steps[0]).toEqual(["/terms", y, 1, true, true]);
+  expect(steps[0].slice(0, 5)).toEqual(["/terms", y, 1, true, true]);
   const top = steps.findIndex((s) => s[1] === 0);
   const changed = steps.findIndex((s) => s[0] === "/privacy");
+  const rose = steps.findIndex((s) => s[6]);
+  const over = steps.findIndex((s, i) => i > changed && !s[4]);
   expect(top).toBeGreaterThan(0);
-  // The new page only once the page is at its top.
-  expect(changed).toBeGreaterThan(top);
+  // The new page (fetched from the tap) comes while the page still glides, and starts rising before it is at its
+  // top (it waited for the top before: about 0.3 s more on an iPhone, Bohoka 2026-12-15).
+  expect(changed).toBeGreaterThan(0);
+  expect(changed).toBeLessThan(top);
+  expect(rose).toBeGreaterThan(changed);
+  expect(rose).toBeLessThan(top);
   // A glide, not a jump: on its way up the page passes many places, never going down again.
   const way = steps.slice(0, top + 1).map((s) => s[1]);
   expect(
     new Set(way.filter((v) => v > 0 && v < y)).size,
   ).toBeGreaterThanOrEqual(3);
   way.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(way[i]));
-  // Till the new page is in: the copy on screen, the header's look kept (held).
-  for (const s of steps.slice(0, changed))
-    expect(s.slice(2)).toEqual([1, true, true]);
-  // After: the new page at its top, the copy gone, the header's look the new page's.
-  expect(steps.at(-1)).toEqual(["/privacy", 0, 0, false, false]);
+  // Till the page is at its top: the copy on screen, the header's look kept (held); once the new page is in, it is
+  // held right under the header (sticky), with room below the page, in every frame — it never moves with the glide.
+  expect(over).toBeGreaterThanOrEqual(top);
+  for (const s of steps.slice(0, over))
+    expect(s.slice(2, 5)).toEqual([1, true, true]);
+  for (const s of steps.slice(changed, over)) {
+    expect(s[5]).toBe(0);
+    expect(s[7]).toBe("sticky");
+    expect(s[8]).toMatch(/^\d+px$/);
+  }
+  // Then let go where it shows (nothing moves), the room gone; the rise goes on to its end.
+  for (const s of steps.slice(changed))
+    expect(Math.abs(s[5])).toBeLessThanOrEqual(1);
+  for (const s of steps.slice(over)) {
+    expect(s[7]).not.toBe("sticky");
+    expect(s[8]).toBe("");
+  }
+  // After: the new page at its top, the copy gone, the header's look the new page's, nothing held.
+  expect(steps.at(-1)).toEqual([
+    "/privacy",
+    0,
+    0,
+    false,
+    false,
+    0,
+    false,
+    "static",
+    "",
+  ]);
   await page.goBack();
   await expect(page).toHaveURL(/\/terms$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);

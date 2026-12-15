@@ -59,6 +59,15 @@ html[data-entering] [data-entrance-old] {
   animation: bbl-page-entrance-old 1880ms both;
 }
 
+/* While the page glides to its top under the copy with the new page on its way (iPhone, iPad: page-entrance.ts
+   glideUnder), the browser keeps no part of the page in its place on screen (scroll anchoring): held under the
+   header, the new page took the footer down with it, and WebKit followed the footer — a jump down, the new page
+   showing over the copy before its rise. */
+html[data-page-glide],
+html[data-page-glide] body {
+  overflow-anchor: none;
+}
+
 /* The new page's content rises over it (the page never grows while it is pushed down: page-shell.module.css), under
    the cookie bar (9) and the header (10); in the bounces the gap under the header is white. */
 html[data-entering] [data-page-content] {

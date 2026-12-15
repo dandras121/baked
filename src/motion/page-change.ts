@@ -9,7 +9,10 @@
 // - puts the old page's copy on screen, still, over the page (it is drawn within a frame or two: whenDrawn);
 // - then the page goes to its top under the copy (glideTo): smoothly on an iPhone or iPad — the copy, the header and
 //   the bars stay exactly as they are, nothing on screen moves — and at once elsewhere (no such frames there);
-// - only once it is there is the new page asked for (goTo);
+// - the new page is asked for (goTo) as the page sets off; on an iPhone or iPad it may come while the page still
+//   glides (Safari's glide takes about 0.3 s, Bohoka 2026-12-15: „picit lassú … annak bekövetkezésén”): it is held
+//   under the header (sticky: Safari holds it there itself, as the header) and rises from there, the page keeping
+//   room below it till it is at its top (makeRoom), and nothing the new page focuses scrolls the page (focusInPlace);
 // - where the page was is kept for Back (keepPlace, below).
 // The phone / tablet menu (ANIM-03) goes to the top the same way under its white. The cake card (card-to-page.ts)
 // still jumps at once, its parts set in the page for it (pinHeld): Bohoka accepted it as it is (2026-12-14).
@@ -104,24 +107,51 @@ export function jumpsBlank() {
   return blanks;
 }
 
-/** Frames a copy just put on screen gets before the page moves under it on an iPhone or iPad (whenDrawn). */
-const DRAWN_FRAMES = 3;
-
 /**
- * Runs `fn` once a part put on screen now is surely drawn: on an iPhone or iPad three frames (its picture is sent on
- * the second, before anything asked for after it); elsewhere as afterHold. Returns a cancel.
+ * Frames a copy just put on screen gets before the page moves under it (whenDrawn): it is drawn in the first, and its
+ * picture is sent before anything asked for in the second (the jump or the glide comes after it, never before).
  */
+export const DRAWN_FRAMES = 2;
+
+/** Runs `fn` once a part put on screen now is surely drawn (DRAWN_FRAMES). Returns a cancel. */
 export function whenDrawn(fn: () => void): () => void {
-  return jumpsBlank() ? afterFrames(DRAWN_FRAMES, fn) : afterHold(fn);
+  return afterFrames(DRAWN_FRAMES, fn);
 }
 
-/** Longest the page takes to glide (ms); should it not be there by then (a finger stopped it), it jumps. */
-const GLIDE_MS = 2000;
+/** Longest the page takes to glide (ms) with no finger on the screen; should it not be there by then, it jumps. */
+export const GLIDE_MS = 2000;
+/** The page has not moved this long (ms) short of where it glides to (a finger stopped it): it glides on. */
+export const STALL_MS = 150;
+
+/**
+ * One frame of a glide (glideTo), from where it stands. `steady`: frames running the page has read as there (with
+ * this one); `fingers`: fingers on the screen; `sinceFree` (ms): since the glide set off or the last finger came off;
+ * `sinceMoved` (ms): since the page last moved. Pure.
+ * - "there": two frames running (Safari's last step has come with it);
+ * - "jump": not there GLIDE_MS after it set off, no finger on the screen;
+ * - "again": stopped short (a finger stopped it, or Safari never started), no finger on the screen any more;
+ * - "on": gliding (or a finger is on the screen: the page is the visitor's till it comes off).
+ */
+export function glideStep(p: {
+  steady: number;
+  fingers: number;
+  sinceFree: number;
+  sinceMoved: number;
+}): "there" | "jump" | "again" | "on" {
+  if (p.steady >= 2) return "there";
+  if (p.steady > 0 || p.fingers > 0) return "on";
+  if (p.sinceFree >= GLIDE_MS) return "jump";
+  if (p.sinceMoved >= STALL_MS) return "again";
+  return "on";
+}
+
+const TOUCHES = ["touchstart", "touchend", "touchcancel"] as const;
 
 /**
  * Takes the page to `x`, `y` (its top by default) and runs `done` once it is there: on an iPhone or iPad smoothly — a
  * scroll Safari makes itself, which never blanks a part (above) — elsewhere at once (`done` then runs straight away).
- * Returns a stop (`done` is not run then; the page stays where it has got to).
+ * A finger that stops it on the way has the page till it comes off; then it glides on (glideStep). Returns a stop
+ * (`done` is not run then; the page stays where it has got to).
  */
 export function glideTo(done: () => void, x = 0, y = 0): () => void {
   const top = Math.max(
@@ -136,29 +166,90 @@ export function glideTo(done: () => void, x = 0, y = 0): () => void {
     done();
     return () => {};
   }
+  const glide = () => scrollTo({ left, top, behavior: "smooth" });
   let frame = 0;
   let steady = 0;
+  let fingers = 0;
+  let free = performance.now();
+  let moved = free;
+  let last = [scrollX, scrollY];
+  const touch = (e: TouchEvent) => {
+    fingers = e.touches.length;
+    if (!fingers) free = moved = performance.now();
+  };
+  for (const t of TOUCHES)
+    addEventListener(t, touch, { capture: true, passive: true });
   const stop = () => {
     cancelAnimationFrame(frame);
-    clearTimeout(timer);
+    for (const t of TOUCHES) removeEventListener(t, touch, { capture: true });
   };
-  const finish = () => {
-    stop();
-    done();
-  };
-  // There once it reads so two frames running (Safari's last step has come with it).
   const check = () => {
+    const now = performance.now();
     steady = there() ? steady + 1 : 0;
-    if (steady >= 2) finish();
-    else frame = requestAnimationFrame(check);
+    if (scrollX !== last[0] || scrollY !== last[1]) moved = now;
+    last = [scrollX, scrollY];
+    const step = glideStep({
+      steady,
+      fingers,
+      sinceFree: now - free,
+      sinceMoved: now - moved,
+    });
+    if (step === "there" || step === "jump") {
+      if (step === "jump") goToTop(left, top);
+      stop();
+      done();
+      return;
+    }
+    if (step === "again") {
+      glide();
+      moved = now;
+    }
+    frame = requestAnimationFrame(check);
   };
-  const timer = window.setTimeout(() => {
-    goToTop(left, top);
-    finish();
-  }, GLIDE_MS);
-  scrollTo({ left, top, behavior: "smooth" });
+  glide();
   frame = requestAnimationFrame(check);
   return stop;
+}
+
+/**
+ * Keeps the page (`page`: the parent of the content, page-shell.module.css) at least as long as it is now, however
+ * short the new page put in while it glides to its top: else the browser would take it up at once to its new end (a
+ * jump: the flash above). Returns the release (the page at its top by then: nothing moves).
+ */
+export function makeRoom(page: HTMLElement): () => void {
+  const room = Math.ceil(document.documentElement.scrollHeight);
+  page.style.setProperty("--glide-room", `${room}px`);
+  return () => page.style.removeProperty("--glide-room");
+}
+
+let focusHolds = 0;
+let ownFocus: PropertyDescriptor | undefined;
+
+/**
+ * While a page change is on its way (page-entrance.ts), a part the new page focuses (its title, say) takes the focus
+ * where it is, without scrolling the page to it: the browser would jump there at once (on an iPhone or iPad the
+ * flash above) while the page glides to its top, or while the new page is still below the screen, and the page would
+ * open scrolled down. Returns the release (each hold is released once; the last one puts focus back as it was).
+ */
+export function focusInPlace(): () => void {
+  if (focusHolds++ === 0) {
+    const proto = HTMLElement.prototype;
+    ownFocus = Object.getOwnPropertyDescriptor(proto, "focus");
+    const focus = proto.focus;
+    proto.focus = function (this: HTMLElement, options?: FocusOptions) {
+      focus.call(this, { ...options, preventScroll: true });
+    };
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--focusHolds > 0) return;
+    const proto = HTMLElement.prototype;
+    if (ownFocus) Object.defineProperty(proto, "focus", ownFocus);
+    else delete (proto as { focus?: unknown }).focus;
+    ownFocus = undefined;
+  };
 }
 
 // Back to where the visitor was. A page change here takes the page to its top before the new page's history entry is
@@ -188,14 +279,19 @@ export function forgetPlace() {
  * scroll left to the app (Back or Forward to a page left by a page change here; a new page's entry has none): the
  * page goes there. Then the browser keeps its scroll as usual again — only once the Back is over: Safari puts the
  * page where it kept it itself (the top) at the end of the Back, unless the scroll is still the app's then. Returns
- * whether it put the page in its place.
+ * whether it put the page in its place. `glided`: below.
  */
-export function putInPlace(): boolean {
+export function putInPlace(glided = false): boolean {
   const place = (history.state as Record<string, unknown> | null)?.[PLACE];
   setTimeout(forgetPlace, 0);
   if (history.scrollRestoration !== "manual" || !Array.isArray(place))
     return false;
-  goToTop(Number(place[0]) || 0, Number(place[1]) || 0);
+  const x = Number(place[0]) || 0;
+  const y = Number(place[1]) || 0;
+  goToTop(x, y);
+  // `glided`: the page was still gliding to its top (page-entrance.ts glideUnder); should the browser's glide have
+  // moved it once more after this (Safari stops its glide for it; Chromium may not), it goes there again.
+  if (glided) afterFrames(1, () => goToTop(x, y));
   return true;
 }
 

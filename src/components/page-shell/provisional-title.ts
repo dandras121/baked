@@ -1,26 +1,38 @@
 import { SITE_NAME } from "@/lib/seo";
 
 /**
- * While a client navigation waits for the new page's title (Next streams the head after the page; during the
- * entrance's view transition React shows it only when the rise ends), the tab would read empty. This puts the
- * site's name there until the page's own title arrives. React inserts its title before any other (react-dom
- * mountHoistable), so the real one wins at once; this one then removes itself. Returns a cleanup.
+ * The tab never reads empty. A client navigation can leave the head without a title for a while: Next streams the
+ * new page's title after the page, and during the entrance's view transition React shows it only when the rise
+ * ends; a page sent to its own address again (a form's answer, say) has none for a moment between React taking the
+ * old title out and putting the new one in. While the head has no title with text, the site's name stands there.
+ * React inserts its title before any other (react-dom mountHoistable), so the real one wins at once and this one
+ * goes. It watches for as long as the page shell is shown; returns a cleanup.
  */
-export function holdTitle(doc: Document = document): () => void {
-  if (doc.title.trim()) return () => {};
-  const held = doc.createElement("title");
-  held.dataset.held = "";
-  held.textContent = SITE_NAME;
-  doc.head.append(held);
-  const watch = new MutationObserver(() => {
-    if (doc.querySelector("head > title:not([data-held])")) done();
+export function keepTitle(doc: Document = document): () => void {
+  let held: HTMLTitleElement | null = null;
+  const look = () => {
+    const own = [...doc.head.querySelectorAll("title:not([data-held])")].some(
+      (t) => t.textContent?.trim(),
+    );
+    if (own) {
+      held?.remove();
+      held = null;
+    } else if (!held?.isConnected) {
+      held = doc.createElement("title");
+      held.dataset.held = "";
+      held.textContent = SITE_NAME;
+      doc.head.append(held);
+    }
+  };
+  const watch = new MutationObserver(look);
+  watch.observe(doc.head, {
+    childList: true,
+    subtree: true,
+    characterData: true,
   });
-  const off = window.setTimeout(() => done(), 5000);
-  function done() {
+  look();
+  return () => {
     watch.disconnect();
-    window.clearTimeout(off);
-    held.remove();
-  }
-  watch.observe(doc.head, { childList: true });
-  return done;
+    held?.remove();
+  };
 }

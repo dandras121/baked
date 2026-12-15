@@ -6,8 +6,8 @@
 // old page stays on screen, exactly as it was (a still copy, copyOldPage), and the new page rises over it
 // (page-entrance.tsx, page-entrance.css). entranceKeyframes below is the motion's reference (the CSS has its numbers).
 // A page change from a link is held at its click till that copy is surely drawn; then the page goes to its top under
-// it (smoothly on an iPhone or iPad), and only once it is there is the new page asked for (holdEntrance; page-change.ts
-// says why).
+// it (smoothly on an iPhone or iPad) and the new page is asked for; on an iPhone or iPad it may come and rise while
+// the page still glides (holdEntrance, glideUnder; page-change.ts says why).
 //
 // It does not run where a motion of its own already opens the page:
 // - the phone / tablet menu (ANIM-03), which reveals the new page under its circles;
@@ -19,11 +19,14 @@ import { cardOpens } from "./card-to-page";
 import {
   afterHold,
   fetchAhead,
+  focusInPlace,
   forgetPlace,
   glideTo,
   goTo,
   goToTop,
+  jumpsBlank,
   keepPlace,
+  makeRoom,
   type pageLink,
   whenDrawn,
 } from "./page-change";
@@ -404,10 +407,108 @@ function holdHeader() {
 }
 export const PAGE_SETTLED = "bbl:page-settled";
 function settleHeader() {
+  // (once the page is at its top, should it still glide there: glideUnder)
+  if (glide) return afterGlide(settleHeader);
   const root = document.documentElement;
   if (!("pageHeld" in root.dataset)) return;
   delete root.dataset.pageHeld;
   window.dispatchEvent(new Event(PAGE_SETTLED));
+}
+
+/**
+ * The page gliding to its top under the old page's copy (iPhone, iPad) while the new page is on its way (glideUnder):
+ * `unroom` lets the page's room go (page-change.ts makeRoom), `unstick` the new page from under the header (set once
+ * it has come: stickUnderHeader), `then` what waits for the page to be at its top.
+ */
+type Glide = {
+  stop: () => void;
+  unroom: () => void;
+  unstick: (() => void) | null;
+  then: (() => void)[];
+};
+let glide: Glide | null = null;
+
+/**
+ * On an iPhone or iPad, from a page scrolled down: the page sets off for its top under the copy (glideTo, about
+ * 0.3 s) and the new page may come before it is there. Keeps room below the page till then (it never gets too short
+ * for where it is) and returns true; else (anywhere else, or the page at its top or scrolled sideways) false, and
+ * nothing has changed.
+ */
+function glideUnder(content: HTMLElement): boolean {
+  const page = content.parentElement;
+  if (!page || !jumpsBlank() || scrollX !== 0 || scrollY < 1) return false;
+  // (the browser keeps no part of the page in its place meanwhile: page-entrance.css)
+  document.documentElement.dataset.pageGlide = "";
+  const g: Glide = {
+    stop: () => {},
+    unroom: makeRoom(page),
+    unstick: null,
+    then: [],
+  };
+  glide = g;
+  g.stop = glideTo(() => glideOver(g));
+  return true;
+}
+
+/**
+ * The page is at its top (or its glide is stopped: `stop`): the new page is let go from under the header — at the
+ * top it is where it shows — the room goes, then what waited for it.
+ */
+function glideOver(g: Glide, stop = false) {
+  if (glide !== g) return;
+  glide = null;
+  if (stop) g.stop();
+  g.unstick?.();
+  g.unroom();
+  delete document.documentElement.dataset.pageGlide;
+  for (const fn of g.then) fn();
+}
+
+/** Stops the glide where the page has got to, everything it held let go (another page was put in, or Back). */
+export function endGlide() {
+  if (glide) glideOver(glide, true);
+}
+
+/** Runs `fn` once the page is at its top (now, when it does not glide). */
+function afterGlide(fn: () => void) {
+  if (glide) glide.then.push(fn);
+  else fn();
+}
+
+const STUCK = ["position", "top", "min-height"] as const;
+
+/**
+ * The new page has come while the page glides to its top (page-entrance.tsx): it is held right under the header
+ * (`headerBottom`), where it shows at the top, while the page glides on under it — sticky, so Safari holds it there
+ * itself, as it holds the header — and rises from there; it fills the screen under the header as it would at the
+ * top (the room below the page is no part of it). Let go once the page is at its top (glideOver).
+ */
+export function stickUnderHeader(content: HTMLElement, headerBottom: number) {
+  const g = glide;
+  if (!g || g.unstick) return;
+  const s = content.style;
+  const saved = STUCK.map((p) => s.getPropertyValue(p));
+  s.setProperty("position", "sticky");
+  s.setProperty("top", `${headerBottom}px`);
+  s.setProperty("min-height", `calc(100dvh - ${headerBottom}px)`);
+  g.unstick = () =>
+    STUCK.forEach((p, i) => {
+      if (saved[i]) s.setProperty(p, saved[i]);
+      else s.removeProperty(p);
+    });
+}
+
+/** Whether the page glides to its top with the new page on its way (glideUnder). */
+export function gliding() {
+  return glide !== null;
+}
+
+/** The release of focusInPlace over the page change on its way (holdFocus), till it is over (pageChangeOver). */
+let unfocus: (() => void) | null = null;
+
+/** From now till the page change is over, nothing the new page focuses scrolls the page (page-change.ts). */
+export function holdFocus() {
+  unfocus ??= focusInPlace();
 }
 
 /** A frame this much later than the one before was a slow one (the browser drew the new page's first frame). */
@@ -522,17 +623,24 @@ let next: (() => void) | null = null;
  * at its top (lateToTop). */
 let late: string | null = null;
 
-/** Whether a page change is on its way or opening (the old page's copy on screen). */
+/** Whether a page change is on its way or opening (the old page's copy on screen, or the page still on its way up). */
 function changing() {
   return (
     held !== null ||
+    glide !== null ||
     document.documentElement.dataset.entering !== undefined ||
     document.querySelector("[data-entrance-old] > *") !== null
   );
 }
 
-/** The page change is over (its copy gone): the one clicked meanwhile, if any, goes now. */
+/**
+ * The page change is over (its copy gone, the page at its top): focus scrolls the page again as usual, and the one
+ * clicked meanwhile, if any, goes now.
+ */
 export function pageChangeOver() {
+  if (glide) return afterGlide(pageChangeOver);
+  unfocus?.();
+  unfocus = null;
   const go = next;
   next = null;
   if (go) setTimeout(go, 0); // after the work that ended this one
@@ -553,7 +661,9 @@ function entersTo(path: string) {
  * Holds a page change: the old page's copy goes on screen, exactly over the old page (Safari may draw it a frame or
  * more later: the old page under it looks the same). Once it is surely drawn (page-change.ts whenDrawn) the page goes
  * to its top under it (glideTo: smoothly on an iPhone or iPad; the header, the copy and the bars held to the screen
- * stay exactly as they are), and once it is there `go` asks for the new page (at `to`). Returns whether it held it
+ * stay exactly as they are) and `go` asks for the new page (at `to`): as the page sets off on an iPhone or iPad
+ * scrolled down (the new page then rises as the page glides on: glideUnder), else once it is there (at once
+ * elsewhere). From the click on, nothing the new page focuses scrolls the page (holdFocus). Returns whether it held it
  * (else nothing has changed).
  */
 function hold(to: string, go: () => void): boolean {
@@ -568,6 +678,7 @@ function hold(to: string, go: () => void): boolean {
     return false;
   }
   holdHeader();
+  holdFocus();
   const h: Held = {
     to,
     frame,
@@ -584,12 +695,15 @@ function hold(to: string, go: () => void): boolean {
     if (held !== h) return;
     keepPlace(); // Back shows this page where it is now
     h.moved = true;
-    h.stop = glideTo(() => {
+    const ask = () => {
       if (held !== h) return;
+      h.stop = () => {};
       h.asked = true;
       go();
       h.timer = window.setTimeout(() => dropHeld(h), GIVE_UP_MS);
-    });
+    };
+    if (glideUnder(content)) ask();
+    else h.stop = glideTo(ask);
   });
   return true;
 }
@@ -668,6 +782,7 @@ export function dropHeld(h: Held | null = held, back = false) {
   held = null;
   h.stop();
   clearTimeout(h.timer);
+  endGlide(); // (its glide to the top, should it still be on its way: stopped where it is)
   const clear = () => {
     h.copy.remove();
     if (!h.frame.childElementCount) h.frame.style.clipPath = "";
@@ -696,8 +811,8 @@ export function lateToTop(path: string, placed: boolean) {
 
 /**
  * A new page is being put in (page-entrance.tsx). Whether it is the one asked for after a hold (or where the server
- * sent that one on to): its copy is on screen and the page at its top already. A new page put in before the hold
- * asked for its own lets the hold go (that page shows as it comes).
+ * sent that one on to): its copy is on screen and the page at its top already, or on its way there (glideUnder). A
+ * new page put in before the hold asked for its own lets the hold go (that page shows as it comes).
  */
 export function takeHeld(): boolean {
   const h = held;

@@ -8,6 +8,15 @@
   overflow-y: clip;
 }
 
+/* Room below the page while it glides to its top on an iPhone or iPad with the new page already in (page-change.ts
+   makeRoom): the page never gets shorter than where it is, and the new page, held under the header till the page
+   is at its top, stays inside it. None otherwise. */
+.page::after {
+  content: "";
+  flex: none;
+  height: var(--glide-room, 0px);
+}
+
 .shell {
   container-type: inline-size;
   flex: 1;

@@ -145,6 +145,16 @@ test("Nobody was in: the status page offers both ways; Collect is confirmed and 
   ).toBeVisible();
   await page.goto(`/delivery/${delivery}?choice=collect`);
   expect(await axe(page)).toEqual([]);
+  // The answer comes back to the same address: the tab never reads empty meanwhile (React took the old title out a
+  // moment before putting the new one in; an axe check in that moment failed now and then).
+  await page.evaluate(() => {
+    const w = window as unknown as { titles: string[] };
+    w.titles = [];
+    new MutationObserver(() => w.titles.push(document.title)).observe(
+      document,
+      { subtree: true, childList: true, characterData: true },
+    );
+  });
   await page.getByRole("button", { name: "Yes, I will collect it" }).click();
   await expect(
     page.getByRole("heading", {
@@ -152,6 +162,14 @@ test("Nobody was in: the status page offers both ways; Collect is confirmed and 
       name: "Your cake is waiting for you",
     }),
   ).toBeVisible();
+  await expect(page).toHaveTitle("Your delivery — Baked by Linda");
+  expect(
+    await page.evaluate(() =>
+      (window as unknown as { titles: string[] }).titles.filter(
+        (t) => !t.trim(),
+      ),
+    ),
+  ).toEqual([]);
   await expect(
     page.getByText(/^Collection (today|tomorrow), confirmed$/),
   ).toBeVisible();
