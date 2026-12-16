@@ -544,23 +544,24 @@
   }
 }
 
-/* Large screens (Bohoka 2026-12-16): the cards keep their 1280 size; the extra width goes evenly into the gaps and
-   the sides, and a fourth card comes into the row as soon as it fits with the drawn 28 px gaps and 40 px sides
-   (4 × 381.33 + 3 × 28 + 2 × 40 = 1689.33): one more, no more, so a page of 12 fills its rows. Measured on the page's
-   own width (the size container .shell), not the window's, which counts a scrollbar. */
+/* Large screens (Bohoka 2026-12-16): big cards, so the pictures show — three to a row filling the page between the
+   drawn 40 px sides and 28 px gaps, so on a 1920 monitor one row is about one screen high under the header (a card
+   ≈ 595 wide: the square picture and the strip under it). The text keeps its 1280 size; only the picture grows. A
+   fourth card comes into the row only once each card can stay as big as at 1920 (4 × 594.67 + 3 × 28 + 2 × 40 ≈
+   2543): one more, no more, so a page of 12 fills its rows. Measured on the page's own width (the size container
+   .shell), not the window's, which counts a scrollbar. */
 @media (min-width: 1281px) {
   .grid {
     --u: 1px;
-    grid-template-columns: repeat(3, 381.33px);
-    justify-content: space-evenly;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 36px 28px;
     width: auto;
     margin-inline: 40px;
   }
 
-  @container (min-width: 1689.33px) {
+  @container (min-width: 2543px) {
     .grid {
-      grid-template-columns: repeat(4, 381.33px);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 }

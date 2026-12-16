@@ -513,17 +513,17 @@ test("axe: no violations while searching and when nothing is found", async ({
   });
 });
 
-test("large screens: the cards keep their 1280 size, spread evenly, and a fourth comes in once it fits with 28 px gaps (Bohoka 2026-12-16)", async ({
+test("large screens: three big cards fill the row; a fourth only once each stays as big as at 1920 (Bohoka 2026-12-16)", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "sets its own viewport");
-  for (const [width, columns] of [
-    [1280, 3],
-    [1440, 3],
-    [1680, 3],
-    [1700, 4],
-    [1920, 4],
-    [2560, 4],
+  // [window width, columns, card width]: the page less 2 × 40 sides and the 28 px gaps, shared out.
+  for (const [width, columns, card] of [
+    [1280, 3, 381.33],
+    [1440, 3, 434.67],
+    [1920, 3, 594.67],
+    [2200, 3, 688],
+    [2560, 4, 599],
   ]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/cakes");
@@ -533,21 +533,26 @@ test("large screens: the cards keep their 1280 size, spread evenly, and a fourth
         (c) => c.getBoundingClientRect(),
       );
       const first = cards.filter((c) => Math.abs(c.top - cards[0].top) < 2);
+      const picture = document
+        .querySelector("[data-cake-card] [data-media]")!
+        .getBoundingClientRect();
       return {
         count: first.length,
         widths: first.map((c) => c.width),
+        height: first[0].height,
+        picture: [picture.width, picture.height],
         gaps: first.slice(1).map((c, i) => c.left - first[i].right),
         left: first[0].left,
         right: document.documentElement.clientWidth - first.at(-1)!.right,
       };
     });
     expect(row.count, `${width}px`).toBe(columns);
-    for (const w of row.widths) expect(w, `${width}px`).toBeCloseTo(381.33, 0);
-    for (const g of row.gaps)
-      expect(g, `${width}px`).toBeGreaterThanOrEqual(27.5);
-    expect(row.left, `${width}px`).toBeGreaterThanOrEqual(39.5);
-    // Evenly: the gaps all alike, the sides as wide as each other.
-    expect(Math.max(...row.gaps) - Math.min(...row.gaps)).toBeLessThan(1.5);
-    expect(Math.abs(row.left - row.right)).toBeLessThan(1.5);
+    for (const w of row.widths) expect(w, `${width}px`).toBeCloseTo(card, 0);
+    for (const g of row.gaps) expect(g, `${width}px`).toBeCloseTo(28, 0);
+    expect(row.left, `${width}px`).toBeCloseTo(40, 0);
+    expect(row.right, `${width}px`).toBeCloseTo(40, 0);
+    // The picture stays square and fills the card's width.
+    expect(row.picture[0], `${width}px`).toBeCloseTo(card, 0);
+    expect(row.picture[1], `${width}px`).toBeCloseTo(row.picture[0], 0);
   }
 });
