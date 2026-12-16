@@ -468,8 +468,10 @@
 }
 
 /* The cake page's photos: the whole photo, on white where its shape leaves room (the page shows it cropped square). */
-.dialog[data-variant="cake"] .photo {
-  background: var(--colour-white);
+/* The cake page's photos are square (Bohoka 2026-12-16: „négyzetalakú képek lesznek … ne kell a fehér sáv”): the
+   photo fills its square, placed by its focal point. */
+.dialog[data-variant="cake"] .photo img {
+  object-fit: cover;
 }
 
 /* Phone, the cake page's photos: no caption box, so only the dashes and the hint (33) and their gaps under it; the

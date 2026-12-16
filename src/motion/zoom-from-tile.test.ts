@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { focusOf, tileStart } from "./zoom-from-tile";
+import { coverStart, focusOf, tileStart } from "./zoom-from-tile";
 
 // The lightbox photo starts as exactly what the tile shows (zoom-from-tile.ts): its visible part, after the
 // transform (origin top left), lies on the tile's square.
@@ -69,5 +69,40 @@ describe("tileStart: the lightbox photo starts on the tile, cropped as the tile 
     expect(focusOf("40% 30%")).toEqual([0.4, 0.3]);
     expect(focusOf(undefined)).toEqual([0.5, 0.5]);
     expect(focusOf("")).toEqual([0.5, 0.5]);
+  });
+});
+
+describe("coverStart: a square photo that fills its square starts as the page's frame shows it", () => {
+  it("a square frame: the whole square, scaled onto it", () => {
+    const frame = { left: 40, top: 120, width: 560, height: 560 };
+    const start = coverStart(
+      frame,
+      { left: 280, top: 40 },
+      723,
+      [0.5, 0.5],
+      [0, 0, 0, 0],
+    );
+    const v = visible(start, 723);
+    expect(v.left).toBeCloseTo(40 - 280, 1); // relative to the photo box
+    expect(v.top).toBeCloseTo(120 - 40, 1);
+    expect(v.width).toBeCloseTo(560, 1);
+    expect(v.height).toBeCloseTo(560, 1);
+  });
+  it("a phone's tall frame: the square covers it, its sides cropped by the focal point", () => {
+    const frame = { left: 16, top: 90, width: 370, height: 497 };
+    const start = coverStart(
+      frame,
+      { left: 16, top: 260 },
+      370,
+      [0.3, 0.5],
+      [24, 24, 24, 24],
+    );
+    const v = visible(start, 370);
+    expect(v.left).toBeCloseTo(0, 1);
+    expect(v.top).toBeCloseTo(90 - 260, 1);
+    expect(v.width).toBeCloseTo(370, 1);
+    expect(v.height).toBeCloseTo(497, 1);
+    const [, right, , left] = start.clipPath.match(/[\d.]+/g)!.map(Number);
+    expect(left / (left + right)).toBeCloseTo(0.3, 2);
   });
 });

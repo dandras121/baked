@@ -41,6 +41,32 @@ export function tileStart(
   };
 }
 
+/**
+ * Where a lightbox photo that fills its square (object-fit: cover, the cake page's square photos; Bohoka 2026-12-16:
+ * no white beside them) starts. Pure. The square is scaled until it covers the frame on the page (a square on the
+ * tablet and desktop, taller than wide on a phone) and cropped to it, the crop placed by the focal point as the
+ * page's photo is.
+ */
+export function coverStart(
+  tile: Box,
+  photo: { left: number; top: number },
+  size: number,
+  focus: [number, number],
+  radii: Radii,
+) {
+  const s = Math.max(tile.width, tile.height) / size;
+  const cw = tile.width / s;
+  const ch = tile.height / s;
+  const left = (size - cw) * focus[0];
+  const top = (size - ch) * focus[1];
+  const r = radii.map((v) => `${(v / s).toFixed(2)}px`).join(" ");
+  const f = (n: number) => n.toFixed(2);
+  return {
+    transform: `translate(${f(tile.left - photo.left - s * left)}px, ${f(tile.top - photo.top - s * top)}px) scale(${s.toFixed(4)})`,
+    clipPath: `inset(${f(top)}px ${f(size - left - cw)}px ${f(size - top - ch)}px ${f(left)}px round ${r})`,
+  };
+}
+
 /** The tile's own measures, read from the page: its square, its corners, the photo's size and focal point. */
 export function readTile(frame: HTMLElement) {
   const r = frame.getBoundingClientRect();

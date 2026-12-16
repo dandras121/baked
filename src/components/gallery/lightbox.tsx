@@ -7,7 +7,7 @@ import { stepPhoto, type GalleryTile } from "@/lib/gallery";
 import { copyOf } from "@/motion/copy";
 import data from "@/motion/keyframes.json";
 import { isMotionReduced } from "@/motion/reduced-motion";
-import { readTile, tileStart } from "@/motion/zoom-from-tile";
+import { coverStart, readTile, tileStart } from "@/motion/zoom-from-tile";
 import styles from "./lightbox.module.css";
 
 const L = data.surfaceMotion.lightbox;
@@ -92,7 +92,9 @@ export function Lightbox({
     if (frame && from && onScreen(from)) {
       const t = readTile(frame);
       const to = p.getBoundingClientRect();
-      const start = tileStart(t.box, to, to.width, t.natural, t.focus, t.radii);
+      const start = cake
+        ? coverStart(t.box, to, to.width, t.focus, t.radii)
+        : tileStart(t.box, to, to.width, t.natural, t.focus, t.radii);
       const zoom = p.animate(
         [
           { ...start, transformOrigin: "0 0" },
@@ -174,7 +176,9 @@ export function Lightbox({
       // Back into the tile: the open in reverse, ending as exactly the part the tile shows.
       const t = readTile(frame);
       const at = p.getBoundingClientRect();
-      const end = tileStart(t.box, at, at.width, t.natural, t.focus, t.radii);
+      const end = cake
+        ? coverStart(t.box, at, at.width, t.focus, t.radii)
+        : tileStart(t.box, at, at.width, t.natural, t.focus, t.radii);
       a = p.animate(
         [
           {
@@ -318,7 +322,12 @@ export function Lightbox({
           <div ref={photo} className={styles.photo} {...pointer}>
             {tile.src && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={tile.id} src={tile.src} alt={tile.alt} />
+              <img
+                key={tile.id}
+                src={tile.src}
+                alt={tile.alt}
+                style={cake ? { objectPosition: tile.focus } : undefined}
+              />
             )}
           </div>
           <button
