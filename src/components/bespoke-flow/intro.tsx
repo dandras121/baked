@@ -1,0 +1,81 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { isMotionReduced } from "@/motion/reduced-motion";
+import { afterPageOpens, TILE_POP } from "./flow-motion";
+import { INTRO_TILES, tileDelay } from "./steps";
+import styles from "./flow.module.css";
+
+/**
+ * “Let's get started!” (1867:14445). As the page opens only the words and the button rise with it; the pictures then
+ * pop in one after another, round the page: down the left side, then up the right side (Bohoka 2026-12-16). The
+ * pictures are empty slots for now (grey, white frame, soft shadow) till Bohoka's photos come.
+ */
+export function Intro({ onStart }: { onStart: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tiles = [
+      ...(box.current?.querySelectorAll<HTMLElement>("[data-intro-tile]") ??
+        []),
+    ];
+    const show = () => {
+      for (const t of tiles) t.dataset.shown = "";
+    };
+    if (isMotionReduced()) return show();
+    const running: Animation[] = [];
+    const stop = afterPageOpens(() => {
+      tiles.forEach((t, i) => {
+        const a = t.animate(TILE_POP.keyframes, {
+          duration: TILE_POP.ms,
+          delay: tileDelay(i),
+          fill: "backwards",
+        });
+        running.push(a);
+      });
+      show();
+    });
+    return () => {
+      stop();
+      for (const a of running) a.cancel();
+      show();
+    };
+  }, []);
+
+  return (
+    <section className={styles.intro} aria-labelledby="bx-intro-title">
+      <div ref={box} className={styles.tiles} aria-hidden>
+        {INTRO_TILES.map((t, i) => (
+          <span
+            key={i}
+            data-intro-tile
+            className={styles.tile}
+            style={
+              {
+                "--x": t.x,
+                "--y": t.y,
+                "--size": t.size,
+                "--tilt": `${t.tilt}deg`,
+              } as React.CSSProperties
+            }
+          >
+            <span />
+          </span>
+        ))}
+      </div>
+      {/* Without the code the pictures simply show. */}
+      <noscript>
+        <style>{"[data-intro-tile]>span{opacity:1!important}"}</style>
+      </noscript>
+      <h1 id="bx-intro-title" className={styles.introTitle} tabIndex={-1}>
+        <span>Let’s get</span> <span>started !</span>
+      </h1>
+      <p className={styles.introText}>
+        we will go through all your ideas and the information I need, no worries
+        if you’re not sure in something, we will figure it out{" "}
+        <strong>step by step</strong>
+      </p>
+      <Button onClick={onStart}>Start enquiry</Button>
+    </section>
+  );
+}
