@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { formatPrice } from "@/lib/money";
 import { PAGE_SETTLED } from "@/motion/page-entrance";
+import { isMotionReduced } from "@/motion/reduced-motion";
 import { takeSteady } from "@/motion/page-reveal";
 import {
   editHref,
@@ -130,11 +131,21 @@ export function MyOrderButton() {
     setSeen({ n, pop: seen.n > 0 && n > seen.n ? seen.pop + 1 : seen.pop });
   if (!showsButton(pathname, n) && !open) return null;
 
-  const remove = (id: number) =>
+  const remove = (id: number, li: HTMLElement | null) =>
     start(async () => {
-      const next = await removeFromMyOrder(id);
-      setOrder(next);
-      if (next.lines.length === 0) setOpen(false);
+      // The box goes while the order is updated (Bohoka 2026-12-16): it swells a touch and fades, then its place
+      // closes so the cakes below move up. Reduced motion: at once.
+      const out = li && !isMotionReduced() ? vanish(li) : null;
+      try {
+        const [next] = await Promise.all([removeFromMyOrder(id), out]);
+        setOrder(next);
+        if (next.lines.some((l) => l.id === id))
+          li?.getAnimations().forEach((a) => a.cancel());
+        if (next.lines.length === 0) setOpen(false);
+      } catch (err) {
+        li?.getAnimations().forEach((a) => a.cancel());
+        throw err;
+      }
     });
 
   return (
@@ -182,7 +193,7 @@ export function MyOrderButton() {
       >
         <ul className={styles.lines} aria-busy={pending || undefined}>
           {order.lines.map((l) => (
-            <li key={l.id} className={styles.line}>
+            <li key={l.id} className={styles.line} data-line={l.id}>
               <div className={styles.text}>
                 <p className={styles.name}>{l.name}</p>
                 {l.detail && <p className={styles.detail}>{l.detail}</p>}
@@ -205,7 +216,7 @@ export function MyOrderButton() {
                     className={styles.action}
                     data-pressable
                     disabled={pending}
-                    onClick={() => remove(l.id)}
+                    onClick={(e) => remove(l.id, e.currentTarget.closest("li"))}
                   >
                     Remove<span className="visually-hidden"> {l.name}</span>
                   </button>
@@ -228,4 +239,39 @@ export function MyOrderButton() {
       </Overlay>
     </>
   );
+}
+
+const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+
+/** A cake's box leaves the order: a small swell and a fade (240 ms), then its place closes (260 ms). */
+async function vanish(li: HTMLElement) {
+  li.style.pointerEvents = "none";
+  await li.animate(
+    [
+      { opacity: 1, transform: "none" },
+      { opacity: 1, transform: "scale(1.03)", offset: 0.3 },
+      { opacity: 0, transform: "scale(0.9)" },
+    ],
+    { duration: 240, easing: EASE, fill: "forwards" },
+  ).finished;
+  const gap = parseFloat(getComputedStyle(li.parentElement ?? li).rowGap) || 0;
+  const cs = getComputedStyle(li);
+  li.style.overflow = "hidden";
+  await li.animate(
+    [
+      {
+        height: `${li.offsetHeight}px`,
+        paddingTop: cs.paddingTop,
+        paddingBottom: cs.paddingBottom,
+        marginBottom: "0px",
+      },
+      {
+        height: "0px",
+        paddingTop: "0px",
+        paddingBottom: "0px",
+        marginBottom: `${-gap}px`,
+      },
+    ],
+    { duration: 260, easing: EASE, fill: "forwards" },
+  ).finished;
 }

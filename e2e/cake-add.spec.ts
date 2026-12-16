@@ -221,7 +221,11 @@ test("the 5-cake cap: the sixth shows the notice, nothing is added, no question 
     "Five is the most one order can hold, so this cake hasn't been added.",
   );
   await expect(cap).toContainText("Nothing is charged yet.");
-  await expect(cap.locator("[data-peek]")).toHaveCount(1);
+  // The mascot with crosses for eyes: nothing was added (Bohoka 2026-12-16).
+  await expect(cap.locator("[data-peek]")).toHaveAttribute(
+    "src",
+    /logo-mark-x-peek/,
+  );
   await expect(cap.getByRole("link", { name: /enquiry/i })).toHaveCount(0);
   await cap
     .getByRole("link", { name: "Continue to date and delivery" })

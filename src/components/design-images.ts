@@ -7,6 +7,7 @@
 // the e-mails and the app icons use them there.
 import logoMark from "../../public/brand/logo-mark.svg";
 import logoMarkTickPeek from "../../public/brand/logo-mark-tick-peek.svg";
+import logoMarkXPeek from "../../public/brand/logo-mark-x-peek.svg";
 import wordmark from "../../public/brand/wordmark.svg";
 import glow1100 from "../../public/home/glow-1100.webp";
 import glow400 from "../../public/home/glow-400.webp";
@@ -23,6 +24,8 @@ const srcSet = (widths: [Picture, number][]) =>
 export const LOGO_MARK: string = (logoMark as Picture).src;
 /** The mascot with ticks for eyes, drawn to peek head-down from a corner at rotate(-150deg) (“Added to your order”). */
 export const LOGO_MARK_TICK_PEEK: string = (logoMarkTickPeek as Picture).src;
+/** The same, with crosses for eyes (“Your order is full”: nothing was added). */
+export const LOGO_MARK_X_PEEK: string = (logoMarkXPeek as Picture).src;
 /** “Baked by Linda”: the header's and the footer's. */
 export const WORDMARK: string = (wordmark as Picture).src;
 

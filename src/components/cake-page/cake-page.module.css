@@ -1028,6 +1028,10 @@
   font-variation-settings: var(--font-display-axes);
 }
 
+.keep {
+  white-space: nowrap;
+}
+
 .addedTitle:focus {
   outline: none;
 }
@@ -1072,12 +1076,21 @@ p.addedLine {
     border-radius: calc(26 * var(--u));
   }
 
+  /* Bigger on tablet and desktop, filling the card beside the mascot (Bohoka 2026-12-16); tablet = 0.8 ×. */
   .addedTitle {
-    font: var(--type-option);
+    font: 200 max(calc(50px * var(--type-scale)), min(50px, 14px)) / 1.08
+      var(--font-display);
   }
 
   .addedLine {
-    padding: calc(14 * var(--u)) calc(18 * var(--u));
-    border-radius: calc(16 * var(--u));
+    padding: calc(18 * var(--u)) calc(22 * var(--u));
+    border-radius: calc(18 * var(--u));
+    font: 400 max(calc(18px * var(--type-scale)), min(18px, 14px)) / 1.45
+      var(--font-ui);
+  }
+
+  .addedNote {
+    font: 400 max(calc(15px * var(--type-scale)), min(15px, 14px)) / normal
+      var(--font-ui);
   }
 }

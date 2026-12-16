@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { LOGO_MARK_TICK_PEEK } from "@/components/design-images";
+import {
+  LOGO_MARK_TICK_PEEK,
+  LOGO_MARK_X_PEEK,
+} from "@/components/design-images";
 import type { LineView } from "@/db/draft-repo";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -83,7 +86,9 @@ export function AddedPanel({
         tabIndex={-1}
         className={styles.addedTitle}
       >
-        Added to your order
+        {/* Two lines where it wraps: “Added” / “to your order” (Bohoka 2026-12-16). */}
+        <span className={styles.keep}>Added</span>{" "}
+        <span className={styles.keep}>to your order</span>
       </h2>
       {cleared && <Notice title={LINE_COPY.cleared} />}
       {line && (
@@ -131,7 +136,7 @@ export function CapPanel() {
       <span className={styles.peekClip} aria-hidden>
         <Image
           className={styles.peek}
-          src={LOGO_MARK_TICK_PEEK}
+          src={LOGO_MARK_X_PEEK}
           alt=""
           width={139}
           height={150}
@@ -145,7 +150,8 @@ export function CapPanel() {
         tabIndex={-1}
         className={styles.addedTitle}
       >
-        Your order is full
+        <span className={styles.keep}>Your order</span>{" "}
+        <span className={styles.keep}>is full</span>
       </h2>
       <p className={styles.addedLine}>{copy.notAdded}</p>
       <div className={styles.actions}>

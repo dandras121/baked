@@ -72,6 +72,38 @@ test("Remove takes a cake out at once; the last one hides the button", async ({
   await expect(myOrder(page)).toHaveCount(0);
 });
 
+test("Remove: the box swells a touch and fades, then its place closes; reduced motion takes it at once (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  await addLothian(page, "One");
+  await addLothian(page, "Two");
+  await page.goto("/cakes");
+  await myOrder(page).click();
+  const panel = page.getByRole("dialog", { name: "Your order" });
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  const first = panel.locator("li[data-line]").first();
+  await first.getByRole("button", { name: "Remove The Lothian" }).click();
+  // The way out is under way at once, before the order has answered.
+  const kinds = await first.evaluate((li) =>
+    li
+      .getAnimations()
+      .flatMap((a) =>
+        (a.effect as KeyframeEffect).getKeyframes().flatMap(Object.keys),
+      ),
+  );
+  expect(kinds).toEqual(expect.arrayContaining(["opacity", "transform"]));
+  await expect(panel.locator("li[data-line]")).toHaveCount(1);
+  await expect(panel.getByText("“Two”")).toBeVisible();
+  // Reduced motion: no animation on the last one, it goes as soon as the order answers.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const last = panel.locator("li[data-line]");
+  await last.getByRole("button", { name: "Remove The Lothian" }).click();
+  expect(await last.evaluate((li) => li.getAnimations().length)).toBe(0);
+  await expect(panel).toBeHidden();
+});
+
 test("Edit opens the cake in edit mode; Save goes back to step 2", async ({
   page,
 }) => {
