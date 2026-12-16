@@ -370,23 +370,18 @@
     display: none;
   }
 
-  /* As large as the column allows (520 wide), but the whole picture and the controls under it fit the screen
-     under the header (Bohoka 2026-12-16: „inkább férjen el a kép a képernyőn, és ne csak a képnek a fele”): the
-     header, the 64 above, the 20 gap and the 28 controls, 24 to spare. Never narrower than 384 px, on a very short
-     window only (Bohoka 2026-12-10: „minél nagyobbra”). The drawn 384 : 516. */
+  /* Square, as on the cake cards (Bohoka 2026-12-16: „ugyanaz a négyzet alakú kép … mint … a tortakártyákon”; it
+     was the drawn 384 : 516). As large as the column allows (560 of its 620), but the whole picture and the
+     controls under it fit the screen under the header (Bohoka 2026-12-16): the header, the 64 above, the 20 gap and
+     the 28 controls, 24 to spare. Never narrower than 384 px, on a very short window only. */
   .stage {
     position: relative;
     display: block;
     width: min(
-      calc(520 * var(--u)),
-      max(
-        384px,
-        calc(
-          (100svh - var(--header-height) - 112 * var(--u) - 24px) * 384 / 516
-        )
-      )
+      calc(560 * var(--u)),
+      max(384px, calc(100svh - var(--header-height) - 112 * var(--u) - 24px))
     );
-    aspect-ratio: 384 / 516;
+    aspect-ratio: 1;
   }
 
   .item,
@@ -933,10 +928,12 @@
     margin-top: calc(72 * var(--u));
   }
 
-  /* As large as the width allows (40 px from the sides), but the picture and the controls under it fit the first
-     screen (Bohoka 2026-12-10: „minél nagyobbra”; it was at most 680 × 0.8). The controls at their desktop size. */
+  /* Square, as on the cake cards (Bohoka 2026-12-16), with as little white beside it as can be: as wide as the
+     page less 40 px each side, and only a turned (landscape) tablet keeps it to the screen's height under the header
+     and the 58 above it, 16 to spare (Bohoka 2026-12-16: „legyen fehér hely mellette, de minél kevesebbet”); the
+     controls are then just below. The controls at their desktop size. */
   .stage {
-    width: min(calc(100vw - 80px), calc((100svh - 260px) * 384 / 516));
+    width: min(calc(100vw - 80px), calc(100svh - 151px));
   }
 
   .controls {

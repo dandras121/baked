@@ -115,10 +115,10 @@ describe("cover: the photo is placed as object-fit: cover and object-position pl
 describe("estimatePicture: where the cake page's picture will be before the page is in", () => {
   it("is exact at the measured screens", () => {
     expect(estimatePicture(1280, 800)).toEqual({
-      left: 87,
-      top: 253,
-      width: 447,
-      height: 600,
+      left: 30,
+      top: 141,
+      width: 560,
+      height: 560,
     });
     const phone = estimatePicture(402, 874);
     expect(phone.width).toBeCloseTo(384, 6);
@@ -137,8 +137,11 @@ describe("estimatePicture: where the cake page's picture will be before the page
       expect(b.left).toBeGreaterThanOrEqual(0);
       expect(b.left + b.width).toBeLessThanOrEqual(vw);
       expect(b.top).toBeGreaterThan(60);
-      expect(b.width / b.height).toBeGreaterThan(0.7);
-      expect(b.width / b.height).toBeLessThan(0.85);
+      // The phone's drawn 384 × 471; square on the tablet and desktop (Bohoka 2026-12-16).
+      if (vw < 768) {
+        expect(b.width / b.height).toBeGreaterThan(0.7);
+        expect(b.width / b.height).toBeLessThan(0.85);
+      } else expect(b.width / b.height).toBeCloseTo(1, 6);
     }
   });
 });

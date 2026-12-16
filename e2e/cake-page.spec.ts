@@ -207,7 +207,8 @@ test("a cake without photos shows the placeholder and no controls", async ({
     page.getByRole("button", { name: /photo or video/i }),
   ).toHaveCount(0);
   await expect(page.locator("[class*=placeholder]").first()).toBeAttached();
-  // The placeholder is seen at every width: the drawn picture shape, taller than wide (phone 384 × 471, §0.6).
+  // The placeholder is seen at every width in the picture's shape: the phone's drawn 384 × 471 (§0.6), square on
+  // the tablet and desktop (Bohoka 2026-12-16).
   const shown = await page
     .getByRole("region", { name: /Photos and videos of/ })
     .evaluate((media) => {
@@ -216,7 +217,8 @@ test("a cake without photos shows the placeholder and no controls", async ({
         .find((r) => r.width > 0 && r.height > 0);
       return box ? box.height / box.width : 0;
     });
-  expect(shown).toBeGreaterThan(1.2);
+  if (page.viewportSize()!.width < 768) expect(shown).toBeGreaterThan(1.2);
+  else expect(shown).toBeCloseTo(1, 2);
 });
 
 test("axe: no violations; screenshots", async ({ page }, testInfo) => {
