@@ -164,8 +164,8 @@ test("the hero keeps advancing after the page scrolls away under a still cursor"
   await noMascot(page);
   await page.goto("/");
   const slider = page.locator("[data-hero-slider]");
-  // The mouse rests on a control (the pause button), which pauses the slides.
-  const link = page.getByRole("button", { name: "Pause the slides" });
+  // The mouse rests on a control (a dash), which pauses the slides.
+  const link = page.getByRole("button", { name: "Slide 2 of 3" });
   const b = (await link.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
   await expect(slider).not.toHaveAttribute("data-autoplay");

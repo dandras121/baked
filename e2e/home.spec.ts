@@ -19,7 +19,7 @@ const activeIndex = (page: Page) =>
     els.findIndex((el) => el.getAttribute("data-state") === "active"),
   );
 
-test("the hero has three grey placeholder slides, with dashes and a pause button; the heading is read out only", async ({
+test("the hero has three grey placeholder slides, with dashes and no pause button; the heading is read out only", async ({
   page,
 }) => {
   await page.goto("/");
@@ -28,9 +28,9 @@ test("the hero has three grey placeholder slides, with dashes and a pause button
   await expect(
     page.getByRole("button", { name: "Slide 1 of 3" }),
   ).toHaveAttribute("aria-current", "true");
-  await expect(
-    page.getByRole("button", { name: "Pause the slides" }),
-  ).toBeVisible();
+  // No pause button (Bohoka 2026-12-16): the dashes are the hero's only buttons.
+  await expect(page.getByTestId("hero").getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /Pause|Play/ })).toHaveCount(0);
   // Bohoka 2026-12-16: only the grey placeholder, nothing of the designed hero (photo, words, buttons).
   const hero = page.getByTestId("hero");
   await expect(hero.locator("img, picture")).toHaveCount(0);
@@ -55,9 +55,7 @@ test("?hero=live shows the designed hero alone: no dashes, no timer", async ({
   await expect(page.getByRole("button", { name: /Slide \d of/ })).toHaveCount(
     0,
   );
-  await expect(
-    page.getByRole("button", { name: "Pause the slides" }),
-  ).toHaveCount(0);
+  await expect(page.getByTestId("hero").getByRole("button")).toHaveCount(0);
 });
 
 test("advances every 6 s and loops 1 → 2 → 3 → 1", async ({ page }) => {
@@ -120,47 +118,20 @@ test("pauses while the mouse is on a control and with keyboard focus inside", as
     ),
   ).toBe(false);
   await live(page);
-  // … a dash or the pause button does.
-  for (const control of [
-    page.getByRole("button", { name: "Slide 2 of 3" }),
-    page.getByRole("button", { name: "Pause the slides" }),
-  ]) {
-    await control.hover();
-    await expect(page.locator("[data-hero-slider]")).not.toHaveAttribute(
-      "data-autoplay",
-    );
-  }
-  await page.getByRole("button", { name: "Pause the slides" }).hover();
+  // … a dash does.
+  await page.getByRole("button", { name: "Slide 2 of 3" }).hover();
+  await expect(page.locator("[data-hero-slider]")).not.toHaveAttribute(
+    "data-autoplay",
+  );
   await page.clock.runFor(13000);
   expect(await activeIndex(page)).toBe(0);
 
   await page.mouse.move(0, 0);
-  await page.getByRole("button", { name: "Pause the slides" }).focus();
-  await page.keyboard.press("Shift+Tab"); // keyboard focus on the dashes
+  await page.getByRole("button", { name: "Slide 1 of 3" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab"); // keyboard focus on the dashes
   await page.clock.runFor(13000);
   expect(await activeIndex(page)).toBe(0);
-});
-
-/** A click outside the hero (it runs edge to edge, so below it), which takes the focus and the pointer away. */
-async function clickAway(page: Page) {
-  const h = page.viewportSize()!.height;
-  await page.locator("body").click({ position: { x: 2, y: h - 4 } });
-}
-
-test("the pause button stops and restarts the slides", async ({ page }) => {
-  await page.clock.install();
-  await page.goto("/");
-  await expect(page.getByTestId("hero")).toHaveCount(1);
-  await page.mouse.move(0, 0);
-  await live(page);
-  await page.getByRole("button", { name: "Pause the slides" }).click();
-  await clickAway(page); // focus away (below the edge-to-edge hero)
-  await page.clock.runFor(13000);
-  expect(await activeIndex(page)).toBe(0);
-  await page.getByRole("button", { name: "Play the slides" }).click();
-  await clickAway(page);
-  await page.clock.runFor(6000);
-  await expect.poll(() => activeIndex(page)).toBe(1);
 });
 
 test("with reduced motion the hero never advances", async ({ page }) => {
@@ -331,7 +302,7 @@ test("desktop hero: 20% taller (628.8 at 1280), the dashes centred under it (Boh
     const frame = (await page.locator("[class*=frame]").first().boundingBox())!;
     if (width === 1280) expect(frame.height).toBeCloseTo(628.8, 0);
     expect(frame.width, `${width}px`).toBeCloseTo(width, 0);
-    // The dashes' middle is the slide's middle; they sit 8 below it; the pause button is to their right.
+    // The dashes' middle is the slide's middle; they sit 8 below it.
     const dashes = (await page
       .getByRole("button", { name: "Slide 1 of 3" })
       .locator("xpath=..")
@@ -342,10 +313,6 @@ test("desktop hero: 20% taller (628.8 at 1280), the dashes centred under it (Boh
     ).toBeLessThan(1);
     expect(dashes.y - (frame.y + frame.height)).toBeGreaterThan(7);
     expect(dashes.y - (frame.y + frame.height)).toBeLessThan(14);
-    const pause = (await page
-      .getByRole("button", { name: "Pause the slides" })
-      .boundingBox())!;
-    expect(pause.x).toBeGreaterThan(dashes.x + dashes.width);
   }
 });
 

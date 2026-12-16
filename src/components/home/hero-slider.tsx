@@ -34,15 +34,15 @@ function subscribeReduced(onChange: () => void) {
 /**
  * The hero slider (UI-06): every N s the next slide fades in above the current one (400 ms ease); the
  * one underneath stays fully opaque and is dropped at the end. Pauses while the mouse rests on one of its
- * controls (the dashes, the pause button, a button or link on a slide; Bohoka 2026-12-11, 1A) or while
- * something inside has keyboard focus, and with the pause button; never advances with reduced motion.
+ * controls (the dashes, a button or link on a slide; Bohoka 2026-12-11, 1A) or while something inside has
+ * keyboard focus; never advances with reduced motion. No pause button (Bohoka 2026-12-16: six seconds is enough to
+ * read a slide).
  * Dashes (ANIM-10) and a swipe (touch) choose a slide and restart the timer. With one slide: no controls.
  */
 export function HeroSlider({ slides }: { slides: ReactNode[] }) {
   const count = slides.length;
   const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useSyncExternalStore(
@@ -70,7 +70,7 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
         last.y <= r.bottom
       );
     };
-    // On a control: a dash, the pause button, or a button or link on the slide (not the empty slide around them).
+    // On a control: a dash, or a button or link on the slide (not the empty slide around them).
     const onControl = (target: EventTarget | null) => {
       const box = root.current;
       if (!box || !(target instanceof Element) || !box.contains(target))
@@ -164,7 +164,7 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
     return () => fade.cancel();
   }, [active, leaving]);
 
-  const autoplay = count > 1 && playing && !hovered && !focused && !reduced;
+  const autoplay = count > 1 && !hovered && !focused && !reduced;
   useEffect(() => {
     if (!autoplay) return;
     const timer = window.setTimeout(
@@ -245,24 +245,6 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
           label={(i, n) => `Slide ${i + 1} of ${n}`}
           align="left"
         />
-        <button
-          type="button"
-          className={`${styles.pause} hit-44`}
-          data-pressable
-          aria-label={playing ? "Pause the slides" : "Play the slides"}
-          onClick={() => setPlaying((p) => !p)}
-        >
-          {playing ? (
-            <svg viewBox="0 0 10 10" aria-hidden>
-              <rect x="1.5" y="1" width="2.2" height="8" rx="0.8" />
-              <rect x="6.3" y="1" width="2.2" height="8" rx="0.8" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 10 10" aria-hidden>
-              <path d="M2.2 1.2 8.6 5 2.2 8.8Z" />
-            </svg>
-          )}
-        </button>
       </div>
     </div>
   );
