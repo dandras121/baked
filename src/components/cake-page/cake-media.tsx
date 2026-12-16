@@ -88,7 +88,8 @@ export function CakeMedia({
     );
     if (!el || shown === active) return;
     setShown(active);
-    if (isMotionReduced()) return;
+    // Stepped on in the big view: this picture stays away under the veil (lightbox.tsx), so no fade shows it.
+    if (isMotionReduced() || big) return;
     el.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: CROSSFADE,
       easing: EASE,

@@ -260,6 +260,12 @@ test("a photo is a button that opens it large in the middle of the screen; a tou
   await page.waitForFunction(() =>
     document.getAnimations().every((a) => a.playState !== "running"),
   );
+  // The photo on the page stays away under the veil while it is open (Bohoka 2026-12-16).
+  expect(
+    await open.evaluate(
+      (el) => getComputedStyle(el.closest("[data-picture-frame]")!).opacity,
+    ),
+  ).toBe("0");
   // Large, and in the middle of the screen.
   const box = (await page
     .locator("dialog[open] [class*=photo]")

@@ -69,6 +69,16 @@ export function Lightbox({
   const prev = stepPhoto(index, -1, total);
   const next = stepPhoto(index, 1, total);
 
+  // The picture on the page that is open here stays away, under the veil, until its photo has gone back into it
+  // (Bohoka 2026-12-16: „a háttérben … ne jelenjen meg megint a kép”); stepping on swaps which one is away.
+  const away = useRef<HTMLElement | null>(null);
+  const stepAside = (el: HTMLElement | null) => {
+    if (away.current === el) return;
+    if (away.current) away.current.style.opacity = "";
+    away.current = el;
+    if (el) el.style.opacity = "0";
+  };
+
   const controls = () => [
     ...(dialog.current?.querySelectorAll<HTMLElement>("[data-control]") ?? []),
   ];
@@ -79,8 +89,9 @@ export function Lightbox({
   useLayoutEffect(() => {
     const d = dialog.current!;
     if (!d.open) d.showModal();
-    if (isMotionReduced()) return;
     const frame = origin();
+    stepAside(frame);
+    if (isMotionReduced()) return;
     const p = photo.current!;
     const runs: Animation[] = [
       scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -106,10 +117,6 @@ export function Lightbox({
         ],
         { duration: OPEN_MS, easing: EASE_OPEN },
       );
-      // The tile itself steps aside while its photo travels, so it is never seen twice.
-      frame.style.opacity = "0";
-      const back = () => (frame.style.opacity = "");
-      zoom.finished.then(back, back);
       runs.push(zoom);
     } else
       runs.push(
@@ -144,6 +151,7 @@ export function Lightbox({
     const d = dialog.current;
     return () => {
       if (d?.open) d.close();
+      stepAside(null);
     };
   }, []);
 
@@ -153,6 +161,7 @@ export function Lightbox({
     const d = dialog.current!;
     const done = () => {
       d.close();
+      stepAside(null);
       onClosed();
     };
     if (isMotionReduced()) return done();
@@ -160,6 +169,7 @@ export function Lightbox({
     // Finish any open or next motion first, so the photo is measured in its place.
     for (const a of p.getAnimations()) a.finish();
     const frame = origin();
+    stepAside(frame);
     const to = frame?.getBoundingClientRect();
     for (const el of controls())
       el.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -190,9 +200,6 @@ export function Lightbox({
         ],
         { duration: L.closeMs, easing: EASE_IN, fill: "forwards" },
       );
-      frame.style.opacity = "0";
-      const back = () => (frame.style.opacity = "");
-      a.finished.then(back, back);
     } else
       a = p.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: L.closeMs,
@@ -208,7 +215,9 @@ export function Lightbox({
   useLayoutEffect(() => {
     const was = shown.current;
     shown.current = index;
-    if (was === index || isMotionReduced()) return;
+    if (was === index) return;
+    if (!closing) stepAside(origin());
+    if (isMotionReduced()) return;
     const dir = index > was ? 1 : -1;
     photo.current!.animate(
       [
@@ -217,6 +226,8 @@ export function Lightbox({
       ],
       { duration: L.nextMs, easing: EASE_OUT },
     );
+    // Only when the photo changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
 
   const go = useCallback(

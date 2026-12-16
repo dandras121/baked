@@ -445,8 +445,40 @@ test("ANIM-14 open: the photo's first frame lies exactly on the tile, the tile s
         .evaluate((el) => el.getAnimations().length),
     )
     .toBe(0);
-  // The tile comes back as the zoom's `finished` settles, a moment after its last frame.
-  await expect.poll(() => frame.evaluate((el) => el.style.opacity)).toBe("");
+  // The tile stays away under the veil while its photo is open (Bohoka 2026-12-16: no second copy behind it).
+  const away = () => frame.evaluate((el) => getComputedStyle(el).opacity);
+  await page.waitForTimeout(300);
+  expect(await away()).toBe("0");
+  // Stepping on: the photo now open is the one away; the first is back.
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [
+            ...document.querySelectorAll<HTMLElement>(
+              "[data-pressable-content]",
+            ),
+          ].filter((el) => el.style.opacity === "0").length,
+      ),
+    )
+    .toBe(1);
+  expect(await away()).toBe("1");
+  // Closed: back into its tile, then every tile is there again.
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [
+            ...document.querySelectorAll<HTMLElement>(
+              "[data-pressable-content]",
+            ),
+          ].filter((el) => el.style.opacity !== "").length,
+      ),
+    )
+    .toBe(0);
 });
 
 test("ANIM-14 reduced motion: opens and closes at once", async ({ page }) => {
