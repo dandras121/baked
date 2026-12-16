@@ -13,6 +13,7 @@ import { STATE_WORDS, type CalendarMonth } from "@/lib/capacity";
 import { HOLD_COPY } from "@/lib/hold";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import styles from "./checkout.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -238,7 +239,8 @@ export function DayPicker({
       {!anyOpen ? (
         <Notice title={HOLD_COPY.noDates}>
           <ButtonLink href="/bespoke" variant="text">
-            Start a bespoke enquiry →
+            Start a bespoke enquiry
+            <LinkArrow />
           </ButtonLink>
         </Notice>
       ) : !month.open && nextOpen > 0 ? (
@@ -249,14 +251,16 @@ export function DayPicker({
             data-pressable
             onClick={() => setShown(nextOpen)}
           >
-            Show me {months[nextOpen].label.split(" ")[0]} →
+            Show me {months[nextOpen].label.split(" ")[0]}
+            <LinkArrow />
           </button>
         </Notice>
       ) : last ? (
         <p className={styles.beyond}>
           For a date beyond {month.label}, tell me about it as a bespoke order.{" "}
           <ButtonLink href="/bespoke" variant="text">
-            Start a bespoke enquiry →
+            Start a bespoke enquiry
+            <LinkArrow />
           </ButtonLink>
         </p>
       ) : null}

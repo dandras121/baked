@@ -9,6 +9,7 @@ import { getSiteSettings } from "@/db/site-settings";
 import { londonDate } from "@/lib/london-time";
 import { FooterMascot } from "./footer-mascot";
 import styles from "./site-footer.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /** The legal pages (SITE-FLOWS §2), in reading order: the left column first, then the right one. */
 const LEGAL = [
@@ -91,7 +92,8 @@ export async function SiteFooter() {
               href="/find-my-order"
               className={`${styles.ink} ${styles.underlined} type-footer-contact`}
             >
-              Find my order →
+              Find my order
+              <LinkArrow />
             </Link>
           </p>
         </div>

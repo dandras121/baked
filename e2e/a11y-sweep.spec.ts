@@ -136,7 +136,7 @@ test("keyboard only: a whole order from the cake page to Pay, without the mouse"
   await tabTo(page, page.getByRole("button", { name: "Add to your order" }));
   await page.keyboard.press("Enter");
   const next = page.getByRole("link", {
-    name: "Continue to date and delivery →",
+    name: "Continue to date and delivery",
   });
   await expect(next).toBeVisible();
   await tabTo(page, next);

@@ -148,7 +148,7 @@ test("phone: the sticky bar shows the total and the handover, opens the order as
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await page.getByText("Collect from me").click();
-  await bar.getByRole("button", { name: "Continue →" }).click();
+  await bar.getByRole("button", { name: "Continue" }).click();
   const chip = page
     .getByRole("group", { name: "Free dates" })
     .getByRole("button")

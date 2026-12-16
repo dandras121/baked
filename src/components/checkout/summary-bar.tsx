@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Overlay } from "@/components/ui/overlay";
 import { clock } from "@/lib/hold";
 import styles from "./checkout.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /**
  * The phone's sticky summary bar on steps 2–3 (§5 Phone; 1102:9148): “£{total}” · “{n} cakes · delivery free” ·
@@ -81,7 +82,8 @@ export function SummaryBar({
             className={styles.barContinue}
             data-pressable
           >
-            Continue →
+            Continue
+            <LinkArrow />
           </button>
         )}
       </div>

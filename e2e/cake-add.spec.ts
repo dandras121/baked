@@ -159,7 +159,7 @@ test("Yes, keep it plain: added with “no message”; the cookie is httpOnly", 
     panel.getByRole("link", { name: "Add another cake" }),
   ).toHaveAttribute("href", "/cakes");
   await expect(
-    panel.getByRole("link", { name: "Continue to date and delivery →" }),
+    panel.getByRole("link", { name: "Continue to date and delivery" }),
   ).toHaveAttribute("href", "/order/when");
 });
 
@@ -181,7 +181,7 @@ test("with a draft, Continue to date and delivery opens step 2", async ({
 }) => {
   await addLothian(page);
   await page
-    .getByRole("link", { name: "Continue to date and delivery →" })
+    .getByRole("link", { name: "Continue to date and delivery" })
     .click();
   await expect(page).toHaveURL(/\/order\/when$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -304,7 +304,7 @@ test("the page stays put: the answer's first button comes where Add was, with an
   };
   const continueAt = async () =>
     (await page
-      .getByRole("link", { name: "Continue to date and delivery →" })
+      .getByRole("link", { name: "Continue to date and delivery" })
       .boundingBox())!.y;
   // With a message: no question, the answer at once.
   await page.goto("/cakes/the-lothian");

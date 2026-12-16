@@ -98,7 +98,7 @@ test("A · booked: the NEXT box, Change something, Message Linda, the D-2 line, 
     ),
   ).toBeVisible();
   await expect(
-    main(page).getByRole("link", { name: "Need to cancel instead? →" }),
+    main(page).getByRole("link", { name: "Need to cancel instead?" }),
   ).toHaveAttribute("href", `/my-order/${token}/cancel`);
   // Your order: the cake with its allergens, the handover rows, the money.
   const panel = page.getByRole("region", { name: "Your order" });

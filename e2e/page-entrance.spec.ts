@@ -349,7 +349,7 @@ test("the tab title is never empty while the new page comes in; then it is the n
       characterData: true,
     });
   });
-  await page.getByRole("link", { name: "Find my order →" }).click();
+  await page.getByRole("link", { name: "Find my order" }).click();
   await expect(page).toHaveTitle("Find my order — Baked by Linda");
   await expect
     .poll(() => page.evaluate(() => document.querySelectorAll("title").length))

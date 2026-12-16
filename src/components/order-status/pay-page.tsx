@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/money";
 import { ChangePayment } from "./change-payment";
 import change from "./change.module.css";
 import styles from "./delivery.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 type Prepared =
   | { kind: "pay"; clientSecret: string; amountPence: number; linkId: number }
@@ -71,7 +72,10 @@ export function PayPage({
           <p>{paidText}</p>
         </Notice>
         <div className={change.buttons}>
-          <ButtonLink href={statusHref}>See your order →</ButtonLink>
+          <ButtonLink href={statusHref}>
+            See your order
+            <LinkArrow />
+          </ButtonLink>
         </div>
       </div>
     );

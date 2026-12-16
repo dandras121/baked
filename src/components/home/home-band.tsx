@@ -1,6 +1,7 @@
 import NextLink from "next/link";
 import { CakeCard } from "@/components/cake-card/cake-card";
 import type { CakeCardData } from "@/lib/home-content";
+import { LinkArrow } from "@/components/ui/link-arrow";
 import { CakeCarousel } from "./cake-carousel";
 import styles from "./home-band.module.css";
 
@@ -28,19 +29,7 @@ export function CakeRowInBand({ cakes }: { cakes: CakeCardData[] }) {
         data-pressable=""
       >
         View the whole collection
-        <svg
-          viewBox="0 0 3.9 6.8"
-          className={styles.collectionArrow}
-          aria-hidden
-        >
-          <path
-            d="M0.5 0.5L3.4 3.4L0.5 6.3"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <LinkArrow />
       </NextLink>
       <CakeCarousel>
         {cakes.map((cake) => (

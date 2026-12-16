@@ -27,6 +27,7 @@ import {
 import { SearchField } from "./search-field";
 import { useResultMotion } from "./use-result-motion";
 import styles from "./catalogue.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 const noSubscription = () => () => {};
 const param = (name: string) =>
@@ -182,7 +183,10 @@ export function CatalogueGrid({ cakes }: { cakes: CatalogueCake[] }) {
               >
                 <span data-pressable-content>Show all designs</span>
               </button>
-              <Link href="/bespoke">Or start a bespoke enquiry →</Link>
+              <Link href="/bespoke">
+                Or start a bespoke enquiry
+                <LinkArrow />
+              </Link>
             </div>
           </section>
         ) : nothingFound ? (
@@ -284,7 +288,8 @@ export function CatalogueGrid({ cakes }: { cakes: CatalogueCake[] }) {
           ) : (
             (total <= CATALOGUE_PAGE || searching) && (
               <Link href="/bespoke" className={styles.bespoke}>
-                Or start a bespoke enquiry →
+                Or start a bespoke enquiry
+                <LinkArrow />
               </Link>
             )
           )}

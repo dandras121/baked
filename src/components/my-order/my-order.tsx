@@ -19,6 +19,7 @@ import {
   type MyOrder,
 } from "@/lib/my-order";
 import styles from "./my-order.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /**
  * “My order” (slice 4.2c, Bohoka 2026-11-01): once the order holds a cake, a simple floating button at the bottom
@@ -211,7 +212,8 @@ export function MyOrderButton() {
           </span>
         </p>
         <ButtonLink href="/order/when" block>
-          Continue to date and delivery →
+          Continue to date and delivery
+          <LinkArrow />
         </ButtonLink>
       </Overlay>
     </>

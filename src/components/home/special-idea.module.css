@@ -69,15 +69,9 @@
 .gallery {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
   color: var(--colour-display);
   font: var(--type-body-light);
   text-decoration: none;
-}
-
-.galleryArrow {
-  width: 3.5px;
-  height: 7px;
 }
 
 .squares {

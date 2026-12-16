@@ -205,7 +205,7 @@ test("a tile opens the lightbox: ?photo=, caption, occasion, I’d like one like
   await expect(caption(page)).toHaveText("Rosette wedding · 2025");
   await expect(dialog(page)).toContainText("Weddings");
   await expect(
-    dialog(page).getByRole("link", { name: "I’d like one like this →" }),
+    dialog(page).getByRole("link", { name: "I’d like one like this" }),
   ).toHaveAttribute("href", `/bespoke?inspired=${id}`);
   await expect(dialog(page)).toHaveAccessibleName("Rosette wedding · 2025");
 });
@@ -216,7 +216,7 @@ test("I’d like one like this → leaves no open lightbox behind: the bespoke p
   await page.goto("/gallery");
   await openTile(page, "Rosette wedding · 2025");
   await dialog(page)
-    .getByRole("link", { name: "I’d like one like this →" })
+    .getByRole("link", { name: "I’d like one like this" })
     .click();
   await expect(page).toHaveURL(/\/bespoke\?inspired=\d+/);
   await expect(page.getByText("Inspired by")).toBeVisible();

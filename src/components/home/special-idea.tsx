@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/ui/button";
 import type { GallerySquare } from "@/lib/home-content";
 import styles from "./special-idea.module.css";
 import { GLOW } from "@/components/design-images";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /**
  * “Special idea?” (desktop 1588:10482, tablet 1642:11949, phone 1443:9297; §4.1). Four gallery squares
@@ -52,13 +53,7 @@ export function SpecialIdea({
             data-pressable=""
           >
             take a look at my previous works gallery
-            <svg
-              viewBox="0 0 3.5 7"
-              className={styles.galleryArrow}
-              aria-hidden
-            >
-              <path d="M0 0L3.5 3.5L0 7" fill="currentColor" />
-            </svg>
+            <LinkArrow />
           </NextLink>
         )}
         <ul

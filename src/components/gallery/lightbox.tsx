@@ -9,6 +9,7 @@ import data from "@/motion/keyframes.json";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { coverStart, readTile, tileStart } from "@/motion/zoom-from-tile";
 import styles from "./lightbox.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 const L = data.surfaceMotion.lightbox;
 const EASE_OUT = data.surfaceMotion.easeOut;
@@ -426,7 +427,8 @@ export function Lightbox({
                 href={`/bespoke?inspired=${tile.id}`}
                 className={styles.inspired}
               >
-                I’d like one like this →
+                I’d like one like this
+                <LinkArrow />
               </ButtonLink>
             </div>
           )}

@@ -151,7 +151,7 @@ test("Find my order: from the footer; a bad address is named; the same answer wh
   const { token, number } = await make(12);
   const o = await orderOf(token);
   await page.goto("/contact");
-  await page.getByRole("link", { name: "Find my order →" }).click();
+  await page.getByRole("link", { name: "Find my order" }).click();
   await expect(page).toHaveURL(/\/find-my-order$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Track your order easily." }),

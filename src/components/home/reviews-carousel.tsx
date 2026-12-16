@@ -17,6 +17,7 @@ import {
 } from "@/lib/reviews";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import styles from "./reviews.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /** Cards kept in the page on each side of the active one (about one screen); the rest are empty slots. */
 const WINDOW = 6;
@@ -300,7 +301,8 @@ const Review = memo(function Review({
           className={styles.readMore}
           data-read-more
         >
-          Read on Google →
+          Read on Google
+          <LinkArrow />
           <span className="visually-hidden"> (opens in a new tab)</span>
         </a>
       )}

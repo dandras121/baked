@@ -51,6 +51,7 @@ import { CONTACT } from "@/lib/contact";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import styles from "./bespoke.module.css";
 import { revealProblem } from "@/motion/reveal-problem";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /** One question's heading (Fraunces, Bohoka 2026-12-11: clear titles, no numbers) and an optional hint under it. */
 function Heading({
@@ -579,7 +580,8 @@ export function BespokeForm({
                   data-pressable
                   onClick={() => send(true)}
                 >
-                  or send it anyway and I will call you →
+                  or send it anyway and I will call you
+                  <LinkArrow />
                 </button>
               ) : (
                 <p className={styles.small}>

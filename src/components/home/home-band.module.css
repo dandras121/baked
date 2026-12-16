@@ -35,19 +35,12 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
   align-self: center;
   margin-top: calc(-4.8 * var(--u));
   color: var(--colour-display);
   font: var(--type-link-sm-phone);
   font-variation-settings: var(--font-display-axes);
   text-decoration: none;
-}
-
-.collectionArrow {
-  width: 2.9px;
-  height: 5.8px;
-  overflow: visible;
 }
 
 .carousel {

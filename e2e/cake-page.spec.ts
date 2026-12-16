@@ -15,7 +15,7 @@ test("the cake's own lines: back link, name, description, From", async ({
   );
   await expect(page.getByText("From £185")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "← Back to the range" }),
+    page.getByRole("link", { name: "Back to the range" }),
   ).toHaveAttribute("href", "/cakes");
 });
 

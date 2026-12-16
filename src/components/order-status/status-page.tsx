@@ -15,6 +15,7 @@ import type {
   nobodyCopy,
   redeliveryCopy,
 } from "@/lib/delivery";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 export type StatusView = {
   token: string;
@@ -49,7 +50,7 @@ export type StatusView = {
     (ReturnType<typeof redeliveryCopy> & { day: string; times: string }) | null;
   /** “Redelivery £15 · paid” (§6.3 Money): a fee never counts in net paid. */
   feePaidPence: number;
-  /** One “Pay £… →” per open payment link (§6.3 Money). */
+  /** One “Pay £…” (with the link arrow) per open payment link (§6.3 Money). */
   payLinks: { href: string; label: string }[];
   lines: {
     name: string;
@@ -183,7 +184,10 @@ function OrderPanel({ v }: { v: StatusView }) {
       </dl>
       {v.payLinks.map((l) => (
         <p key={l.href} className={styles.payLink}>
-          <Link href={l.href}>{l.label}</Link>
+          <Link href={l.href}>
+            {l.label}
+            <LinkArrow />
+          </Link>
         </p>
       ))}
       {v.feePaidPence > 0 && (
@@ -328,7 +332,10 @@ export function StatusPage({
         )}
         {v.state === "A" && catalogue && (
           <p className={styles.cancel}>
-            <Link href={`${base}/cancel`}>Need to cancel instead? →</Link>
+            <Link href={`${base}/cancel`}>
+              Need to cancel instead?
+              <LinkArrow />
+            </Link>
           </p>
         )}
       </div>

@@ -55,13 +55,14 @@ import { OrderSummary, orderTotal } from "./order-summary";
 import { StepBody } from "./step-motion";
 import { Stepper } from "./stepper";
 import { SummaryBar } from "./summary-bar";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 type Key = "when" | "details" | "pay";
 
 const BACK: Record<Key, { label: string; href: (cake: string) => string }> = {
-  when: { label: "← Back to the cake", href: (cake) => cake },
-  details: { label: "← Back to when & where", href: () => stepPath("when") },
-  pay: { label: "← Back to your details", href: () => stepPath("details") },
+  when: { label: "Back to the cake", href: (cake) => cake },
+  details: { label: "Back to when & where", href: () => stepPath("when") },
+  pay: { label: "Back to your details", href: () => stepPath("details") },
 };
 
 /** What a step builds in its own slice (4.1 makes the frame around it). */
@@ -192,6 +193,7 @@ export async function CheckoutStep({ step }: { step: Key }) {
         <div className={styles.body} data-step={step}>
           <StepBody step={n} className={styles.main}>
             <Link href={BACK[step].href(cakeHref)} className={styles.back}>
+              <LinkArrow back />
               {BACK[step].label}
             </Link>
             {step === "when" ? (
@@ -354,7 +356,10 @@ function EmptyOrder() {
           Nothing was charged, and your details are still here if you come back.
         </p>
         <div className={styles.emptyActions}>
-          <ButtonLink href="/cakes">Back to the designs →</ButtonLink>
+          <ButtonLink href="/cakes">
+            Back to the designs
+            <LinkArrow />
+          </ButtonLink>
           <ButtonLink href="/bespoke" variant="outline">
             Start a bespoke enquiry
           </ButtonLink>

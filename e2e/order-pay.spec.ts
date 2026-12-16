@@ -101,8 +101,8 @@ test("a deposit link: the rows, then paid and already paid; the status page's Pa
   await page.goto(`/my-order/${token}`);
   await page.getByRole("textbox").fill("0358");
   await page.getByRole("button", { name: "Open my order" }).click();
-  await expect(page.getByRole("link", { name: "Pay £120 →" })).toBeVisible();
-  await page.getByRole("link", { name: "Pay £120 →" }).click();
+  await expect(page.getByRole("link", { name: "Pay £120" })).toBeVisible();
+  await page.getByRole("link", { name: "Pay £120" }).click();
   await expect(page).toHaveURL(new RegExp(`/pay/${link}$`));
   await expect(
     page.getByRole("heading", { level: 1, name: "Pay for your cake" }),
@@ -128,8 +128,8 @@ test("a deposit link: the rows, then paid and already paid; the status page's Pa
   ).toBeVisible();
   await page.goto(`/pay/${link}`);
   await expect(page.getByText("Already paid")).toBeVisible();
-  await page.getByRole("link", { name: "See your order →" }).click();
-  await expect(page.getByRole("link", { name: "Pay £120 →" })).toHaveCount(0);
+  await page.getByRole("link", { name: "See your order" }).click();
+  await expect(page.getByRole("link", { name: "Pay £120" })).toHaveCount(0);
   await expect(page.getByText("Paid so far")).toBeVisible();
   await expect(page.getByText("£260", { exact: true })).toBeVisible();
 });

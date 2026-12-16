@@ -1,0 +1,28 @@
+/* The link arrow (link-arrow.tsx). Its box is one line of the text's own font (the line's strut), so in a flex row
+   (Button, Link, the Home collection link) it is centred exactly as the words are, and inline it sits on their
+   baseline; inside it the chevron's middle is 0.3 em above the baseline — between the middle of the small letters
+   and of the capitals (Quicksand x 0.52 / caps 0.70 em, Fraunces 0.44 / 0.70 em): the text's optical middle. */
+/* 0.3 em from the words everywhere; in a Button or a standalone Link the row's own gap is taken back (--flex-gap). */
+.wrap {
+  display: inline-block;
+  flex: none;
+  margin-inline-start: calc(0.3em - var(--flex-gap, 0px));
+  line-height: inherit;
+}
+
+.wrap[data-back] {
+  margin-inline: 0 calc(0.3em - var(--flex-gap, 0px));
+}
+
+/* As drawn at Home's 12 px (2.9 × 5.8), in proportion to the text. */
+.arrow {
+  display: inline-block;
+  width: 0.24em;
+  height: 0.48em;
+  overflow: visible;
+  vertical-align: 0.06em;
+}
+
+.wrap[data-back] .arrow {
+  transform: scaleX(-1);
+}

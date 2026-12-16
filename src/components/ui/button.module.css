@@ -5,7 +5,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(10px * var(--type-scale));
+  /* Named, so the link arrow can take it back and keep its own 0.3 em from the words (link-arrow.module.css). */
+  --flex-gap: calc(10px * var(--type-scale));
+  gap: var(--flex-gap);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   text-decoration: none;

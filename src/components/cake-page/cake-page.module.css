@@ -152,6 +152,7 @@
 
 .back {
   display: inline-block;
+  --flex-gap: 0px; /* not a flex row here: the link arrow keeps its whole 0.3 em */
   color: var(--colour-accent);
   font: var(--type-social);
   line-height: 18px;

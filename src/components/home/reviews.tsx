@@ -3,6 +3,7 @@ import { getHomeReviews } from "@/db/reviews-repo";
 import { REVIEWS_PAGE } from "@/lib/reviews";
 import { ReviewsCarousel } from "./reviews-carousel";
 import styles from "./reviews.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /**
  * “Thoughts on my work.” = Linda's Google reviews (§4.1, Decided 2026-10-22; desktop 522:2731, tablet
@@ -38,7 +39,8 @@ export async function Reviews() {
           rel="noopener"
           className={`${styles.allReviews} hit-44`}
         >
-          See all reviews on Google →
+          See all reviews on Google
+          <LinkArrow />
           <span className="visually-hidden"> (opens in a new tab)</span>
         </a>
       )}

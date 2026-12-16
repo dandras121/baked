@@ -95,7 +95,7 @@ test("more than seven days ahead: the full price back, then state E", async ({
 }) => {
   const { token } = await make(12);
   await unlockAt(page, `/my-order/${token}`);
-  await page.getByRole("link", { name: "Need to cancel instead? →" }).click();
+  await page.getByRole("link", { name: "Need to cancel instead?" }).click();
   await expect(page).toHaveURL(new RegExp(`/my-order/${token}/cancel$`));
   await expect(
     page.getByRole("heading", { level: 1, name: "Cancel this order?" }),

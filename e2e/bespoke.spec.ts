@@ -234,7 +234,7 @@ test("missing answers: the summary, Take me to the first one, send it anyway wit
   await expect(page.getByText("· Your email address.")).toBeVisible();
   await page.getByRole("button", { name: "Take me to the first one" }).click();
   await page
-    .getByRole("button", { name: "or send it anyway and I will call you →" })
+    .getByRole("button", { name: "or send it anyway and I will call you" })
     .click();
   await expect(page).toHaveURL(/\/bespoke\/sent\?ref=BBL-\d{4}-E-\d{4}/);
   await expect(

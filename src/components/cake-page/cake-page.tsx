@@ -40,6 +40,7 @@ import { OptionBlock, Pill } from "./option-block";
 import { PriceFigure } from "./price-figure";
 import { revealProblem } from "@/motion/reveal-problem";
 import { isMotionReduced } from "@/motion/reduced-motion";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 const ERROR_ORDER = (cake: CakePageData) => [
   ...cake.options.map((o) => `option-${o.id}`),
@@ -211,7 +212,8 @@ export function CakePage({
         <CakeMedia items={cake.media} name={cake.name} />
         <div className={styles.content}>
           <Link href="/cakes" className={styles.back}>
-            ← Back to the range
+            <LinkArrow back />
+            Back to the range
           </Link>
           <h1 className={styles.name}>{cake.name}</h1>
           <p className={styles.whatItIs}>{cake.whatItIs}</p>
@@ -377,7 +379,8 @@ export function CakePage({
             {allergenLine(cake.allergens, cake.options, answers, kitchen)}
           </p>
           <Link href="/allergens" className={styles.allergenLink}>
-            See full allergen information →
+            See full allergen information
+            <LinkArrow />
           </Link>
         </section>
 

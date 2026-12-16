@@ -356,7 +356,7 @@ test("ANIM-18: Continue — the old step fades out 120 ms, the connector fills 8
   expect(anims).toContain("120+240"); // the tick
   expect(anims).toContain("0+120 copy"); // the old step fades out
   // Back: the new content comes down from above.
-  await page.getByRole("link", { name: "← Back to when & where" }).click();
+  await page.getByRole("link", { name: "Back to when & where" }).click();
   await expect(page).toHaveURL(/order\/when$/);
   await expect(page.locator("[data-step-body]:visible")).toHaveAttribute(
     "data-dir",

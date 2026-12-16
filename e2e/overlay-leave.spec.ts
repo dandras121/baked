@@ -47,7 +47,7 @@ test("My order → Continue: step 2 scrolls and nothing stays open", async ({
   await page.goto("/faq");
   await page.getByRole("button", { name: /^My order/ }).click();
   await page
-    .getByRole("link", { name: "Continue to date and delivery →" })
+    .getByRole("link", { name: "Continue to date and delivery" })
     .click();
   await expect(page).toHaveURL(/order\/when$/);
   await expect.poll(() => locked(page)).toEqual({ lock: false, open: 0 });

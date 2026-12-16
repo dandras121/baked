@@ -103,7 +103,7 @@ test("a pill filters in place and keeps ?occasion=; the count follows; All desig
   await expect(page.getByText("Seven designs")).toBeVisible();
   await expect(more(page)).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Or start a bespoke enquiry →" }),
+    page.getByRole("link", { name: "Or start a bespoke enquiry" }),
   ).toHaveAttribute("href", "/bespoke");
   await pill(page, "All designs").click();
   await expect(page).toHaveURL(/\/cakes$/);
@@ -378,7 +378,7 @@ test("search: live from 2 characters, after 250 ms, ?q= kept, the count names th
   await expect(page).toHaveURL(/\/cakes\?q=rose$/);
   await expect(page.getByText("1 design for “rose”")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Or start a bespoke enquiry →" }),
+    page.getByRole("link", { name: "Or start a bespoke enquiry" }),
   ).toBeVisible();
 });
 

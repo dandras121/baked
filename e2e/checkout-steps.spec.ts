@@ -107,7 +107,7 @@ test("Remove takes the cake out; the last one leaves “There is nothing in your
     page.getByRole("heading", { name: "There is nothing in your order" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Back to the designs →" }),
+    page.getByRole("link", { name: "Back to the designs" }),
   ).toHaveAttribute("href", "/cakes");
   await expect(
     page.getByRole("link", { name: "Start a bespoke enquiry" }).first(),
@@ -119,7 +119,7 @@ test("← Back to the cake opens the last cake added in edit mode", async ({
 }) => {
   await addCake(page, "the-lothian", "Back test");
   await page.goto("/order/when");
-  await page.getByRole("link", { name: "← Back to the cake" }).click();
+  await page.getByRole("link", { name: "Back to the cake" }).click();
   await expect(page).toHaveURL(/\/cakes\/the-lothian\?line=\d+&from=when/);
   await expect(page.getByRole("textbox", { name: /Inscription/ })).toHaveValue(
     "Back test",
@@ -147,7 +147,7 @@ test("step 2 has no footer (Bohoka 2026-12-15); the cake page (step 1) keeps it;
   await expect(footer).toHaveCount(1);
   // Into step 2 inside the app: the footer goes, the header and the step stay.
   await page
-    .getByRole("link", { name: "Continue to date and delivery →" })
+    .getByRole("link", { name: "Continue to date and delivery" })
     .click();
   await expect(page).toHaveURL(/\/order\/when$/);
   await expect(
@@ -157,7 +157,7 @@ test("step 2 has no footer (Bohoka 2026-12-15); the cake page (step 1) keeps it;
   await expect(page.getByRole("contentinfo")).toHaveCount(0);
   await expect(page.getByRole("banner")).toBeVisible();
   // Back to the cake: the footer is there again; Back to step 2: gone again.
-  await page.getByRole("link", { name: "← Back to the cake" }).click();
+  await page.getByRole("link", { name: "Back to the cake" }).click();
   await expect(page).toHaveURL(/\/cakes\/the-lothian\?/);
   await expect(footer).toHaveCount(1);
   await page.goBack();

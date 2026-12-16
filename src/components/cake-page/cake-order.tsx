@@ -9,6 +9,7 @@ import { TextField } from "@/components/ui/text-field";
 import { formatPrice } from "@/lib/money";
 import { capCopy, INSCRIPTION_MAX, LINE_COPY } from "@/lib/order-line";
 import styles from "./cake-page.module.css";
+import { LinkArrow } from "@/components/ui/link-arrow";
 
 /** The inscription (V2 · Inscription field 606:2895): a plain heading, the field and its counter (Bohoka 2026-11-01: no preview, no hint line). */
 export function InscriptionBlock({
@@ -84,7 +85,8 @@ export function AddedPanel({
       </div>
       <div className={styles.actions}>
         <ButtonLink href="/order/when" className={styles.grow}>
-          Continue to date and delivery →
+          Continue to date and delivery
+          <LinkArrow />
         </ButtonLink>
         <ButtonLink href="/cakes" variant="outline">
           Add another cake

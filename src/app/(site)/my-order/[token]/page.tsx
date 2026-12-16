@@ -218,7 +218,7 @@ async function statusView(db: Db, o: Order): Promise<StatusView> {
         : null,
     payLinks: (await openPayLinks(db, o, today)).map((l) => ({
       href: `/pay/${l.token}`,
-      label: `Pay ${formatPrice(l.amountPence)} →`,
+      label: `Pay ${formatPrice(l.amountPence)}`,
     })),
     // The redelivery fees paid, less any given back (§6.3 Money; never part of net paid).
     feePaidPence:

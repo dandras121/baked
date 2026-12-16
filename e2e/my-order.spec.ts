@@ -48,7 +48,7 @@ test("the panel lists every cake with its price and the total; Continue goes to 
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await panel
-    .getByRole("link", { name: "Continue to date and delivery →" })
+    .getByRole("link", { name: "Continue to date and delivery" })
     .click();
   await expect(page).toHaveURL(/order\/when$/);
 });
