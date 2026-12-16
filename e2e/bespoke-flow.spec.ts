@@ -283,7 +283,7 @@ async function toWhen(page: Page) {
 
 const sentence = (page: Page) =>
   page.getByRole("button", {
-    name: "For how many people on which day. Fill it in.",
+    name: /^For (how many|\d+) (people|person) on (which day|[\d.]+)\s?\. (Fill|Change) it/,
   });
 
 test("When and how many: the sentence button waves its question marks; a second later the hint and its arrow come", async ({
@@ -376,4 +376,132 @@ test("When and how many with reduced motion: the hint and arrow are simply there
       .locator("[class*=arrowClip]")
       .evaluate((el) => getComputedStyle(el).transform),
   ).toBe("none");
+});
+
+/** Picks the first day that can be chosen in the shown month; returns it as the sentence writes it (31.12.26). */
+async function pickDay(page: Page) {
+  const day = page
+    .getByRole("dialog", { name: "When?" })
+    .locator("[data-shown] label[data-state=available]")
+    .first();
+  const iso = await day.locator("input").getAttribute("value");
+  await day.click();
+  const [y, m, d] = iso!.split("-");
+  return `${d}.${m}.${y.slice(2)}`;
+}
+
+test("filling the sentence: For how many? (0 is no answer), then When?, written into the sentence and the indicator", async ({
+  page,
+}) => {
+  await toWhen(page);
+  await sentence(page).click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await expect(many).toBeVisible();
+  const slider = many.getByRole("slider", { name: "How many people" });
+  await expect(slider).toBeFocused();
+  await expect(slider).toHaveAttribute("max", "150");
+  // 0 is where it starts, and no answer: the button says so and keeps the popup open.
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  await expect(many.getByRole("alert")).toHaveText(
+    /Not kept yet: slide to about how many people/,
+  );
+  await expect(many).toBeVisible();
+  await slider.fill("24");
+  await expect(many.locator("output")).toHaveText("24");
+  await expect(many.locator("[role=alert]")).toBeEmpty();
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+
+  // When? follows by itself; the day takes the focus.
+  const when = page.getByRole("dialog", { name: "When?" });
+  await expect(when).toBeVisible();
+  await expect(many).toBeHidden();
+  await expect(when.locator("input:focus")).toHaveCount(1);
+  await when.getByRole("button", { name: "Dial that!" }).click();
+  await expect(when.getByRole("alert")).toHaveText(
+    /Not kept yet: pick the day in the calendar/,
+  );
+  const short = await pickDay(page);
+  // A day inside the bespoke lead time keeps the calm §7.1 line under the calendar.
+  await expect(when.locator("#calendar-caption")).toHaveText(
+    /very soon for a bespoke cake/,
+  );
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await when.getByRole("button", { name: "Dial that!" }).click();
+  await expect(when).toBeHidden();
+
+  // The answers are in the sentence; the focus is back on it; the hint has gone.
+  await expect(sentence(page)).toBeFocused();
+  await expect(sentence(page)).toHaveText(
+    `For 24 people on ${short}.. Change it.`,
+  );
+  await expect(page.locator("[data-answer]")).toHaveCount(2);
+  await expect(page.locator("[data-body='2'] > div")).not.toHaveAttribute(
+    "data-hint",
+  );
+
+  await page
+    .getByRole("button", { name: "let’s talk about your idea" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your idea" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("navigation", { name: "Enquiry steps" }),
+  ).toContainText(
+    new RegExp(`Step 2, done:\\s*24 people · ${short.replace(/\./g, "\\.")}`),
+  );
+});
+
+test("let’s talk about your idea opens the first blank still without an answer, round and round", async ({
+  page,
+}) => {
+  await toWhen(page);
+  const go = page.getByRole("button", { name: "let’s talk about your idea" });
+  await go.click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await expect(many).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(many).toBeHidden();
+  await go.click();
+  await expect(many).toBeVisible();
+  await many.getByRole("slider").fill("8");
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  const when = page.getByRole("dialog", { name: "When?" });
+  await expect(when).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(when).toBeHidden();
+  // The people are kept; the day is still missing, so the button asks for it.
+  await expect(sentence(page)).toContainText("For 8 people on");
+  await go.click();
+  await expect(when).toBeVisible();
+  await pickDay(page);
+  await when.getByRole("button", { name: "Dial that!" }).click();
+  await go.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your idea" }),
+  ).toBeFocused();
+});
+
+test("filling the sentence with reduced motion: When? follows at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toWhen(page);
+  await sentence(page).click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await many.getByRole("slider").fill("1");
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  await expect(page.getByRole("dialog", { name: "When?" })).toBeVisible({
+    timeout: 300,
+  });
+  await pickDay(page);
+  await page.getByRole("button", { name: "Dial that!" }).click();
+  await expect(sentence(page)).toContainText("For 1 person on");
 });

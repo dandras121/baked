@@ -48,6 +48,20 @@
   color: var(--colour-placeholder);
 }
 
+/* An answer in its blank's place: violet, popping in (a little past its size, back). */
+.answer {
+  display: inline-block;
+  color: var(--colour-accent);
+  animation: answer-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
 .marks {
   position: absolute;
   top: calc(20 * var(--u));
@@ -198,6 +212,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mark > span,
+  .answer,
   .step[data-hint] .hintWords {
     animation: none;
   }
@@ -209,6 +224,7 @@
 }
 
 :global(html[data-motion="reduce"]) .mark > span,
+:global(html[data-motion="reduce"]) .answer,
 :global(html[data-motion="reduce"]) .step[data-hint] .hintWords {
   animation: none;
 }

@@ -15,6 +15,7 @@ import { OccasionStep } from "./occasion";
 import { Stepper } from "./stepper";
 import { WhenStep } from "./when-step";
 import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
+import { whenAnswer } from "./when-answers";
 import styles from "./flow.module.css";
 
 type View = "intro" | "steps";
@@ -24,7 +25,7 @@ type View = "intro" | "steps";
  * indicator. “Start enquiry” slides the steps in from the right over the intro, as a page opens; from there on a
  * step changes in place, all of a piece (StepsView). Built at /bespoke/new till it can send (slice B8).
  */
-export function BespokeFlow() {
+export function BespokeFlow({ leadWeeks }: { leadWeeks: number }) {
   const [step, setStep] = useState<FlowStep>(INTRO);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
   const view: View = step === INTRO ? "intro" : "steps";
@@ -100,9 +101,11 @@ export function BespokeFlow() {
             <StepsView
               step={step}
               answers={answers}
+              leadWeeks={leadWeeks}
               onOccasion={(id) => {
                 answer(1, OCCASIONS.find((o) => o.id === id)!.answer);
               }}
+              onWhen={(w) => answer(2, whenAnswer(w))}
             />
           )}
         </div>
@@ -120,11 +123,15 @@ export function BespokeFlow() {
 function StepsView({
   step,
   answers,
+  leadWeeks,
   onOccasion,
+  onWhen,
 }: {
   step: FlowStep;
   answers: (string | null)[];
+  leadWeeks: number;
   onOccasion: (id: OccasionId) => void;
+  onWhen: (w: { people: number; date: string }) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -176,9 +183,25 @@ function StepsView({
               onOccasion(id);
             }}
           />
+        ) : body === 2 ? (
+          <WhenStep
+            occasion={answers[0] ?? ""}
+            leadWeeks={leadWeeks}
+            onDone={(w) => {
+              pressed.current = document.activeElement as HTMLElement | null;
+              onWhen(w);
+            }}
+          />
         ) : (
-          // (filling the blanks in and going on come with slice B3b)
-          <WhenStep onFill={() => {}} onNext={() => {}} />
+          // (the next steps come with slices B4 on)
+          <h1
+            id="bx-step-title"
+            className={styles.stepTitle}
+            tabIndex={-1}
+            data-pop
+          >
+            Your idea
+          </h1>
         )}
       </div>
     </section>

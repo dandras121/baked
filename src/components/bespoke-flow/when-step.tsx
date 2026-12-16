@@ -2,8 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { CalendarDate } from "@/lib/london-time";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { FillArrow } from "./fill-arrow";
+import {
+  type Blank,
+  nextBlank,
+  sentenceDate,
+  type WhenAnswers,
+} from "./when-answers";
+import { DatePopup, PeoplePopup } from "./when-popups";
 import flow from "./flow.module.css";
 import styles from "./when-step.module.css";
 
@@ -11,24 +19,49 @@ import styles from "./when-step.module.css";
 export const HINT_AFTER_MS = 1000;
 
 /** Where each blank's question marks start, from its left end (Figma 1868:14476, px at 1280). */
-const MARKS_AT = { people: 7, date: 69 } as const;
-type Blank = keyof typeof MARKS_AT;
+const MARKS_AT: Record<Blank, number> = { people: 7, date: 69 };
+
+/** The pause between “That’s my answer” closing its popup and “When?” opening (its way out, ANIM-12, and a breath). */
+const NEXT_POPUP_MS = 220;
 
 /**
  * Step 2, “For when and for how many?” (1868:14476). The sentence “For ??? people on ???.” is one button: it grows
  * as every button does (ANIM-07) and its question marks wave, each growing 5 % in reading order, over and over. A
  * second after the step has popped up, “click it to fill it in!” appears, its arrow draws itself to the sentence and
  * the words wobble now and then, like a warning. Transform and opacity only; reduced motion = all at once, still.
+ *
+ * Pressing the sentence opens “For how many?”, and its answer “When?” (B3b); each answer pops into its blank. “let’s
+ * talk about your idea” opens the first blank still without an answer, round and round (answer 4A), then goes on.
  */
 export function WhenStep({
-  onFill,
-  onNext,
+  occasion,
+  leadWeeks,
+  onDone,
 }: {
-  onFill: () => void;
-  onNext: () => void;
+  occasion: string;
+  leadWeeks: number;
+  onDone: (a: { people: number; date: CalendarDate }) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const sentence = useRef<HTMLButtonElement>(null);
   const [hint, setHint] = useState(false);
+  const [a, setA] = useState<WhenAnswers>({ people: null, date: null });
+  const [open, setOpen] = useState<Blank | null>(null);
+  /** Once the sentence has been pressed, the hint has done its job and goes. */
+  const [touched, setTouched] = useState(false);
+  const later = useRef(0);
+  useEffect(() => () => clearTimeout(later.current), []);
+
+  const fill = (b: Blank) => {
+    setTouched(true);
+    setOpen(b);
+  };
+  const next = () => {
+    const b = nextBlank(a);
+    if (b) fill(b);
+    else onDone({ people: a.people!, date: a.date! });
+  };
+  const back = () => sentence.current;
 
   useEffect(() => {
     const el = root.current;
@@ -57,7 +90,11 @@ export function WhenStep({
   }, []);
 
   return (
-    <div ref={root} className={styles.step} data-hint={hint || undefined}>
+    <div
+      ref={root}
+      className={styles.step}
+      data-hint={(hint && !touched) || undefined}
+    >
       <h1
         id="bx-step-title"
         className={flow.stepTitle}
@@ -75,21 +112,35 @@ export function WhenStep({
       </p>
       <div className={styles.row}>
         <button
+          ref={sentence}
           type="button"
           className={styles.sentence}
-          onClick={onFill}
+          onClick={() => fill(nextBlank(a) ?? "people")}
           data-pressable
           data-out
           data-pop
         >
           {/* Read out as “For how many people on which day. Fill it in.” (SPOKEN) */}
-          For <BlankSlot blank="people" first={0} /> people on{" "}
-          <BlankSlot blank="date" first={3} />
+          For{" "}
+          <BlankSlot
+            blank="people"
+            first={0}
+            answer={a.people ? String(a.people) : null}
+          />{" "}
+          {a.people === 1 ? "person" : "people"} on{" "}
+          <BlankSlot
+            blank="date"
+            first={3}
+            answer={a.date ? sentenceDate(a.date) : null}
+          />
           <span aria-hidden>.</span>
+          <span className="visually-hidden">
+            {nextBlank(a) ? ". Fill it in." : ". Change it."}
+          </span>
         </button>
       </div>
       <div className={styles.next} data-out data-pop>
-        <Button onClick={onNext}>let’s talk about your idea</Button>
+        <Button onClick={next}>let’s talk about your idea</Button>
       </div>
       <span className={styles.hint} aria-hidden data-out>
         <span className={styles.hintWords}>click it to fill it in!</span>
@@ -97,23 +148,63 @@ export function WhenStep({
       <span className={styles.arrowClip} aria-hidden data-out>
         <FillArrow className={styles.arrow} />
       </span>
+      <PeoplePopup
+        open={open === "people"}
+        start={a.people}
+        returnFocus={back}
+        onClose={() => setOpen(null)}
+        onAnswer={(people) => {
+          setA((x) => ({ ...x, people }));
+          setOpen(null);
+          if (a.date) return;
+          later.current = window.setTimeout(
+            () => setOpen("date"),
+            isMotionReduced() ? 0 : NEXT_POPUP_MS,
+          );
+        }}
+      />
+      <DatePopup
+        open={open === "date"}
+        start={a.date}
+        occasion={occasion}
+        leadWeeks={leadWeeks}
+        returnFocus={back}
+        onClose={() => setOpen(null)}
+        onAnswer={(date) => {
+          setA((x) => ({ ...x, date }));
+          setOpen(null);
+        }}
+      />
     </div>
   );
 }
 
-/** What a screen reader hears for each blank. */
-const SPOKEN: Record<Blank, string> = {
-  people: "how many",
-  // (the button ends with the blank as read out: a hidden full stop would be read apart)
-  date: "which day. Fill it in.",
-};
+/** What a screen reader hears for a blank without an answer. */
+const SPOKEN: Record<Blank, string> = { people: "how many", date: "which day" };
 
-/** A blank: the light rule of underscores, with three waving question marks over it. */
-function BlankSlot({ blank, first }: { blank: Blank; first: number }) {
+/**
+ * A blank: the light rule of underscores, with three waving question marks over it; once answered, the answer in
+ * its place (it pops in).
+ */
+function BlankSlot({
+  blank,
+  first,
+  answer,
+}: {
+  blank: Blank;
+  first: number;
+  answer: string | null;
+}) {
+  if (answer)
+    return (
+      <span className={styles.answer} data-answer={blank}>
+        {answer}
+      </span>
+    );
   return (
     <>
       <span className="visually-hidden">{SPOKEN[blank]}</span>
-      <span className={`${styles.blank} ${styles[blank]}`} aria-hidden>
+      <span className={styles.blank} aria-hidden>
         {blank === "people" ? "____" : "________"}
         <span
           className={styles.marks}

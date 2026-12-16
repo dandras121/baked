@@ -1,0 +1,209 @@
+/*
+ * Step 2's popups (Figma 1868:14742 “For how many?”, 1868:14611 “When?”): a white 530 × 653 card with the soft grey
+ * glow, the title large and violet. In px: a dialog sits in the top layer, outside the page's size container.
+ * (`dialog > .panel` outweighs the overlay's own dialog layout.)
+ */
+dialog > .panel.panel {
+  width: 530px;
+  max-height: none;
+  padding: 0;
+  border-radius: 15px;
+  box-shadow: 0 0 26px rgb(217 217 217 / 0.3);
+}
+
+dialog > .panel.people {
+  display: block;
+  height: 653px;
+}
+
+.title {
+  color: var(--colour-accent);
+  font: 400 60px / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+}
+
+/* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+.qm {
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+}
+
+.body {
+  display: contents;
+}
+
+.panel .answer {
+  width: 189px;
+  padding-inline: 0;
+  justify-self: center;
+}
+
+.problem {
+  color: var(--colour-error);
+  font: var(--type-small);
+  text-align: center;
+}
+
+.problem:empty {
+  display: none;
+}
+
+/* ---- For how many? ---- */
+.people .title {
+  position: absolute;
+  top: 29px;
+  left: 40px;
+  width: 185px;
+}
+
+.count {
+  position: absolute;
+  top: 240px;
+  left: 0;
+  width: 100%;
+  color: var(--colour-accent);
+  font: 400 250px / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  text-align: center;
+  font-variant-numeric: lining-nums;
+}
+
+/* The slider: a 320 × 5 grey track, a white 58 × 31 pill with a soft glow; 44 high to touch. */
+.slider {
+  position: absolute;
+  top: 498px;
+  left: 95px;
+  width: 320px;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--colour-placeholder);
+}
+
+.slider::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--colour-placeholder);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 58px;
+  height: 31px;
+  margin-top: -13px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--colour-white);
+  box-shadow: 0 0 5.55px rgb(217 217 217 / 0.5);
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 58px;
+  height: 31px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--colour-white);
+  box-shadow: 0 0 5.55px rgb(217 217 217 / 0.5);
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--colour-accent);
+  outline-offset: 4px;
+  border-radius: 100px;
+}
+
+.people .problem {
+  position: absolute;
+  top: 550px;
+  left: 40px;
+  right: 40px;
+}
+
+.people .answer {
+  position: absolute;
+  top: 592px;
+  left: 170.5px;
+}
+
+/* ---- When? ---- */
+dialog > .panel.when {
+  display: grid;
+  gap: 0;
+  padding: 29px 45px 11px;
+}
+
+.when .title {
+  width: 203px;
+  margin-left: -19px;
+  text-align: center;
+}
+
+/* The order's month calendar (DayPicker) as drawn in the popup: plain bordered days, 56 square, 8 apart. */
+.calendar {
+  --public-edge: rgb(36 27 51 / 0.16);
+  --public-lift: none;
+  margin-top: 25px;
+}
+
+.calendar p[aria-live] {
+  color: var(--colour-ink);
+  font: 300 34px / normal var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.calendar fieldset > div {
+  margin-top: 0;
+}
+
+.calendar fieldset > div[aria-hidden] {
+  gap: 8px;
+  margin-top: 18px;
+  font: 500 11px / 18px var(--font-ui);
+  letter-spacing: 0.66px;
+}
+
+.calendar [role="radiogroup"] {
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.calendar label[data-state] {
+  border-radius: 10px;
+  font: 400 15px / 1 var(--font-ui);
+}
+
+.calendar label[data-state="selected"] {
+  font-weight: 600;
+}
+
+.calendar #calendar-caption {
+  margin-top: 18px;
+  color: #6f6579;
+  font: 400 13px / 20px var(--font-ui);
+}
+
+/* (the popup's title names the calendar) */
+.calendar legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.when .problem {
+  margin-top: 8px;
+}
+
+.when .answer {
+  margin-top: 18px;
+}

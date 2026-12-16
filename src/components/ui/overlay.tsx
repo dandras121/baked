@@ -51,7 +51,8 @@ type OverlayProps = {
   open: boolean;
   /** Esc, scrim, swipe down or an action asked to close; the parent sets open = false. */
   onClose: () => void;
-  title: string;
+  /** Text; a node only to set a glyph apart (the bespoke popups' upright question mark). */
+  title: ReactNode;
   description?: ReactNode;
   /** A small line over the title (e.g. “BBL-2026-0203 · Mairi Sinclair”, 1607:10918). */
   eyebrow?: ReactNode;
