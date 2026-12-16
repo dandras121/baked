@@ -139,6 +139,7 @@ export function capCopy(max = MAX_CAKES) {
     count: N,
     adding: `Adding a ${next}`,
     most: `${N} is the most one order can hold.`,
+    notAdded: `${N} is the most one order can hold, so this cake hasn't been added.`,
     why: `A ${next} cake would quietly eat most of a week, so orders stop at ${n}. Send me an enquiry instead and I'll plan it by hand.`,
   };
 }

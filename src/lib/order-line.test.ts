@@ -177,6 +177,8 @@ describe("the order line", () => {
       count: "Five",
       adding: "Adding a sixth",
       most: "Five is the most one order can hold.",
+      notAdded:
+        "Five is the most one order can hold, so this cake hasn't been added.",
     });
     expect(capCopy().why).toContain("orders stop at five");
   });

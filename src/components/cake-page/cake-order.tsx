@@ -5,7 +5,6 @@ import { useEffect, useRef } from "react";
 import { LOGO_MARK_TICK_PEEK } from "@/components/design-images";
 import type { LineView } from "@/db/draft-repo";
 import { ButtonLink } from "@/components/ui/button";
-import { Link } from "@/components/ui/link";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
 import { formatPrice } from "@/lib/money";
@@ -114,44 +113,48 @@ export function AddedPanel({
   );
 }
 
-/** Over the cap (1199:9241 · C, the limit as a template): nothing was added. */
+/**
+ * Over the cap (1199:9241 · C, the limit as a template): nothing was added. Bohoka 2026-12-16: the same clean card as
+ * “Added to your order”, and the way on is the order itself (“Continue to date and delivery”), not an enquiry.
+ */
 export function CapPanel() {
   const heading = useRef<HTMLHeadingElement>(null);
-  // No scrolling to it: the page stays where it is (cake-page.tsx keeps the buttons in the place of Add).
+  // No scrolling to it: the page stays where it is (cake-page.tsx keeps the button in the place of Add).
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const copy = capCopy();
   return (
-    <section className={styles.after} aria-labelledby="cap-heading">
-      <div className={styles.panel}>
-        <h2
-          id="cap-heading"
-          ref={heading}
-          tabIndex={-1}
-          className={styles.sectionLabel}
-        >
-          Your order
-        </h2>
-        <dl className={styles.rows}>
-          <div>
-            <dt>Cakes in this order</dt>
-            <dd>{copy.count}</dd>
-          </div>
-          <div>
-            <dt>{copy.adding}</dt>
-            <dd>Not possible here</dd>
-          </div>
-        </dl>
-        <p className={styles.panelNote}>{copy.most}</p>
+    <section
+      className={styles.addedCard}
+      aria-labelledby="cap-heading"
+      data-cap-card
+    >
+      <span className={styles.peekClip} aria-hidden>
+        <Image
+          className={styles.peek}
+          src={LOGO_MARK_TICK_PEEK}
+          alt=""
+          width={139}
+          height={150}
+          unoptimized
+          data-peek
+        />
+      </span>
+      <h2
+        id="cap-heading"
+        ref={heading}
+        tabIndex={-1}
+        className={styles.addedTitle}
+      >
+        Your order is full
+      </h2>
+      <p className={styles.addedLine}>{copy.notAdded}</p>
+      <div className={styles.actions}>
+        <ButtonLink href="/order/when" className={styles.grow}>
+          Continue to date and delivery
+          <LinkArrow />
+        </ButtonLink>
       </div>
-      <Notice icon title="Nothing extra has been added">
-        {copy.why}
-      </Notice>
-      <ButtonLink href="/bespoke" block>
-        Send an enquiry
-      </ButtonLink>
-      <Link href="/order/when" className={styles.backToOrder}>
-        Back to your order
-      </Link>
+      <p className={styles.addedNote}>Nothing is charged yet.</p>
     </section>
   );
 }

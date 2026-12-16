@@ -212,15 +212,21 @@ test("the 5-cake cap: the sixth shows the notice, nothing is added, no question 
   await page.goto("/cakes/the-lothian");
   await add(page).click(); // empty inscription: the cap comes before the plain question
   await expect(sheet(page)).toHaveCount(0);
-  const cap = page.getByRole("region", { name: "Your order" });
-  await expect(cap).toContainText("Cakes in this order");
-  await expect(cap).toContainText("Five");
-  await expect(cap).toContainText("Adding a sixth");
-  await expect(cap).toContainText("Five is the most one order can hold.");
-  await expect(page.getByText("Nothing extra has been added")).toBeVisible();
+  const cap = page.getByRole("region", { name: "Your order is full" });
+  await expect(cap).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Send an enquiry" }),
-  ).toHaveAttribute("href", "/bespoke");
+    page.getByRole("heading", { name: "Your order is full" }),
+  ).toBeFocused();
+  await expect(cap).toContainText(
+    "Five is the most one order can hold, so this cake hasn't been added.",
+  );
+  await expect(cap).toContainText("Nothing is charged yet.");
+  await expect(cap.locator("[data-peek]")).toHaveCount(1);
+  await expect(cap.getByRole("link", { name: /enquiry/i })).toHaveCount(0);
+  await cap
+    .getByRole("link", { name: "Continue to date and delivery" })
+    .click();
+  await expect(page).toHaveURL(/\/order\/when$/);
 });
 
 test("axe: the form with errors, the sheet and the added panel; screenshots", async ({

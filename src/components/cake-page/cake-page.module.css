@@ -1044,6 +1044,10 @@
   font: var(--type-caption);
 }
 
+p.addedLine {
+  margin: 0;
+}
+
 .addedCard .actions {
   flex-direction: column;
 }
