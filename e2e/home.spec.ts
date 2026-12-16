@@ -43,7 +43,12 @@ test("the hero has three grey placeholder slides, with dashes and no pause butto
     .evaluateAll((els) =>
       els.map((el) => getComputedStyle(el).backgroundColor),
     );
-  expect(backgrounds).toEqual(Array(3).fill("rgb(217, 217, 217)"));
+  // Each its own grey, so a slide change shows (Bohoka 2026-12-16).
+  expect(backgrounds).toEqual([
+    "rgb(217, 217, 217)",
+    "rgb(198, 198, 198)",
+    "rgb(232, 232, 232)",
+  ]);
 });
 
 test("?hero=live shows the designed hero alone: no dashes, no timer", async ({
@@ -257,9 +262,7 @@ test("no horizontal scroll and no axe violations", async ({ page }) => {
   expect(axe.violations).toEqual([]);
 });
 
-test("phone hero: 402 × 600 at 402, the dashes at the left under it", async ({
-  page,
-}, info) => {
+test("phone hero: 402 × 600 at 402", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "phone layout");
   await page.goto("/?hero=live");
   await expect(page.getByTestId("hero")).toHaveCount(1);
@@ -487,4 +490,60 @@ test("cake row: the slider indicator follows the row, a dash moves it (Bohoka 20
       .locator("[aria-label^='Cakes, position']:not([data-state='hidden'])")
       .count(),
   ).toBeLessThanOrEqual(5);
+});
+
+test("the dashes are centred under the hero on every screen (Bohoka 2026-12-16)", async ({
+  page,
+}, info) => {
+  const sizes: [number, number][] =
+    info.project.name === "phone"
+      ? [
+          [402, 902],
+          [360, 780],
+        ]
+      : info.project.name === "tablet"
+        ? [
+            [1024, 1366],
+            [768, 1024],
+            [1180, 820],
+          ]
+        : [[1280, 800]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await live(page);
+    const frame = (await page.locator("[class*=frame]").first().boundingBox())!;
+    const dashes = (await page
+      .getByRole("button", { name: "Slide 1 of 3" })
+      .locator("xpath=..")
+      .boundingBox())!;
+    expect(
+      Math.abs(dashes.x + dashes.width / 2 - (frame.x + frame.width / 2)),
+      `${width}px`,
+    ).toBeLessThan(1);
+  }
+});
+
+test("Home's ‹ › beside the dashes have the newer look: white, no edge, a soft shadow, as on the cake page (Bohoka 2026-12-16)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "the arrows are for a mouse");
+  await page.goto("/");
+  for (const name of ["Next cakes", "Next review"]) {
+    const arrow = page.getByRole("button", { name });
+    await arrow.scrollIntoViewIfNeeded();
+    const look = await arrow.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        edge: s.borderTopColor,
+        fill: s.backgroundColor,
+        shadow: s.boxShadow,
+        blur: s.backdropFilter,
+      };
+    });
+    expect(look.edge, name).toBe("rgba(0, 0, 0, 0)");
+    expect(look.fill, name).toBe("rgb(255, 255, 255)");
+    expect(look.shadow, name).not.toBe("none");
+    expect(look.blur, name).toBe("none");
+  }
 });

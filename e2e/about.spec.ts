@@ -152,5 +152,62 @@ test("the three sections sit as far apart as each other, from the last line (or 
     expect(Math.abs(gap1 - gap2), `${width}px: ${gap1} / ${gap2}`).toBeLessThan(
       5,
     );
+    // Desktop: 10% closer than the first 90 px (Bohoka 2026-12-16).
+    if (width === 1280) expect(gap1).toBeCloseTo(81, -1);
+  }
+});
+
+test("every section in the same centred column: 53 design px from both sides (Bohoka 2026-12-16)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === "phone", "the side-by-side layout");
+  for (const width of info.project.name === "desktop" ? [1280, 1920] : [1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/about");
+    await page.evaluate(() => document.fonts.ready);
+    const e = await page.evaluate(() => {
+      const box = (s: string) =>
+        document.querySelector(s)!.getBoundingClientRect();
+      const lines = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return [...range.getClientRects()].filter((r) => r.width > 0);
+      };
+      const titles = [
+        ...document.querySelectorAll(
+          "section[aria-labelledby=what-we-offer] [class*=cardTitle]",
+        ),
+      ].map((t) => lines(t)[0]);
+      const u =
+        innerWidth >= 1281
+          ? Math.min(innerWidth, 2560) / 1280
+          : innerWidth / 1280;
+      return {
+        u,
+        width: innerWidth,
+        introLeft: lines(document.querySelector("[class*=introText]")!)[0].left,
+        portraitRight: box("[class*=portrait]").right,
+        firstCard: titles[0].left,
+        // The last card ends where its title or its text does, whichever is wider.
+        lastCard: [
+          ...document.querySelectorAll(
+            "section[aria-labelledby=what-we-offer] [class*=card]:not([class*=cardT]):not([class*=cards])",
+          ),
+        ]
+          .at(-1)!
+          .getBoundingClientRect().right,
+        lefts: titles.map((t) => t.left),
+        rights: titles.map((t) => t.right),
+        localLeft: lines(document.querySelector("#local-community")!)[0].left,
+        photoRight: box("[class*=community]").right,
+      };
+    });
+    const side = 53 * e.u;
+    expect(e.introLeft, `${width}`).toBeCloseTo(side, 0);
+    expect(e.localLeft, `${width}`).toBeCloseTo(side, 0);
+    expect(e.firstCard, `${width}`).toBeCloseTo(side, 0);
+    expect(e.width - e.portraitRight, `${width}`).toBeCloseTo(side, 0);
+    expect(e.width - e.photoRight, `${width}`).toBeCloseTo(side, 0);
+    expect(e.width - e.lastCard, `${width}`).toBeCloseTo(side, 0);
   }
 });

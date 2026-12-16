@@ -1,9 +1,9 @@
 /*
  * Home hero (§4.1, UI-06). Every slide is an empty grey placeholder (Bohoka 2026-12-16: the designed hero is not
  * shown anywhere until the real slides come). Edge to edge, no frame or rounded corners (Bohoka 2026-10-31).
- * Phone: 402 × 600, dashes 9.8 below at the left. Tablet portrait: as tall as it is wide. Wide (tablet landscape
- * and desktop, × 0.8 at 1024 through --u): 628.8 tall, 20% taller than the drawn 524 (Bohoka 2026-12-16), with
- * the dashes centred 8 below it.
+ * Phone: 402 × 600, dashes 9.8 below. Tablet portrait: as tall as it is wide. Wide (tablet landscape and desktop,
+ * × 0.8 at 1024 through --u): 628.8 tall, 20% taller than the drawn 524 (Bohoka 2026-12-16), the dashes 8 below.
+ * The dashes are always centred under the slide (Bohoka 2026-12-16).
  */
 .hero {
   width: calc(402 * var(--u));
@@ -42,19 +42,28 @@
   background: var(--colour-placeholder);
 }
 
+.frame[data-shade="1"] {
+  background: var(--colour-placeholder-dark);
+}
+
+.frame[data-shade="2"] {
+  background: var(--colour-placeholder-light);
+}
+
 .picture,
 .layer {
   position: absolute;
   inset: 0;
 }
 
-/* The dashes under the slide (no pause button: Bohoka 2026-12-16). The row is as tall as a dash. */
+/* The dashes in the middle under the slide on every screen, however many slides (no pause button: Bohoka
+   2026-12-16). The row is as tall as a dash. */
 .controls {
   display: flex;
+  justify-content: center;
   align-items: center;
   height: 5px;
   margin-top: calc(9.8 * var(--u));
-  padding-left: calc(22 * var(--u));
 }
 
 @media (min-width: 768px) {
@@ -68,19 +77,12 @@
     height: calc(628.8 * var(--u));
   }
 
-  /* The dashes in the middle under the slide. */
   .controls {
-    justify-content: center;
     margin-top: calc(8 * var(--u));
-    padding-left: 0;
-  }
-
-  .controls > :first-child {
-    margin-left: 0;
   }
 }
 
-/* Tablet portrait (768–1119 px, Bohoka 2026-10-30): the slide is as tall as it is wide, the dashes at the left. */
+/* Tablet portrait (768–1119 px, Bohoka 2026-10-30): the slide is as tall as it is wide. */
 @media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
   .hero {
     padding-bottom: calc(88 * var(--u));
@@ -89,14 +91,5 @@
   .frame {
     height: auto;
     aspect-ratio: 1;
-  }
-
-  .controls {
-    justify-content: flex-start;
-    padding-left: calc(54.76 * var(--u));
-  }
-
-  .controls > :first-child {
-    margin-left: -3px;
   }
 }

@@ -179,6 +179,9 @@
   margin: calc(13 * var(--u)) 0 0 calc(31 * var(--u));
 }
 
+/* Tablet and desktop: every section in the same centred column, 53 design px from both sides (Bohoka 2026-12-16:
+   „mindegyik középre legyen igazítva”): the intro's words and the titles start at 53, the portrait, the three
+   cards and the community photo end at 1227. */
 @media (min-width: 768px) {
   .intro {
     width: calc(1280 * var(--u));
@@ -213,7 +216,7 @@
 
   .portrait {
     top: calc(57 * var(--u));
-    left: calc(794 * var(--u));
+    left: calc(803 * var(--u));
     width: calc(424 * var(--u));
     height: calc(601 * var(--u));
   }
@@ -225,7 +228,8 @@
 
   .offerSection {
     width: calc(1280 * var(--u));
-    margin-top: calc(68 * var(--u));
+    /* 10% closer than the 90 px at 1280 (Bohoka 2026-12-16), the same as the next gap. */
+    margin-top: calc(59 * var(--u));
   }
 
   .offerTitle {
@@ -238,13 +242,15 @@
     margin-top: calc(16 * var(--u));
   }
 
-  /* Side by side, not pressable (§4.3). */
+  /* Side by side, not pressable (§4.3): each card as wide as its title or its text, the first starting at 53, the
+     last ending at 1227, the room between them alike (Bohoka 2026-12-16). */
   .cards {
     display: grid;
-    grid-template-columns: calc(476 * var(--u)) calc(393 * var(--u)) 1fr;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
     gap: 0;
     margin: 0;
-    padding: 0 0 0 calc(36 * var(--u));
+    padding: 0 calc(53 * var(--u));
     overflow: visible;
   }
 
@@ -267,8 +273,8 @@
     /* The photo (343 tall, from the top) keeps its 68 below it before the footer, also where the text is shorter
        than the photo — wide screens, where type does not grow (Bohoka 2026-11-04). */
     min-height: calc((343 + 68) * var(--u));
-    /* As far below the cards as “What do we offer?” is below the intro (Bohoka 2026-12-16; was 12). */
-    margin-top: calc(55 * var(--u));
+    /* As far below the cards as “What do we offer?” is below the intro (Bohoka 2026-12-16; was 12): 81 px at 1280. */
+    margin-top: calc(46 * var(--u));
     padding: calc(25 * var(--u)) 0 calc(68 * var(--u));
   }
 
@@ -284,7 +290,7 @@
   .community {
     position: absolute;
     top: 0;
-    left: calc(533 * var(--u));
+    left: calc(542 * var(--u));
     width: calc(685 * var(--u));
     height: calc(343 * var(--u));
     margin: 0;

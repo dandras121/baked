@@ -11,8 +11,6 @@ type SliderIndicatorProps = {
   /** “Slide 3 of 8”, “Testimonial 3 of 5”, “Photo 3 of 30” … (ANIM-10). */
   label: (index: number, count: number) => string;
   surface?: "light" | "dark";
-  /** The hero keeps its left edge; everywhere else the row is centred (ANIM-10 Alignment). */
-  align?: "centre" | "left";
 };
 
 /** Rendered around the window so a jump of up to five keeps the dashes' grow and fade (a longer jump just appears). */
@@ -29,7 +27,6 @@ export function SliderIndicator({
   onSelect,
   label,
   surface = "light",
-  align = "centre",
 }: SliderIndicatorProps) {
   const row = useRef<HTMLDivElement>(null);
   if (count < 2) return null;
@@ -66,7 +63,7 @@ export function SliderIndicator({
   return (
     <div
       ref={row}
-      className={`${styles.row} ${styles[surface]} ${styles[align]}`}
+      className={`${styles.row} ${styles[surface]}`}
       role="group"
       aria-label="Choose a slide"
       onKeyDown={onKeyDown}

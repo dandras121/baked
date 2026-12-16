@@ -9,12 +9,15 @@ import styles from "./hero.module.css";
 export function HeroSlide({
   picture,
   children,
+  shade = 0,
 }: {
   picture?: ReactNode;
   children?: ReactNode;
+  /** The grey of an empty slide: each placeholder its own, so a slide change shows (Bohoka 2026-12-16). */
+  shade?: number;
 }) {
   return (
-    <div className={styles.frame}>
+    <div className={styles.frame} data-shade={shade % 3}>
       {picture && <div className={styles.picture}>{picture}</div>}
       {children && <div className={styles.layer}>{children}</div>}
     </div>
@@ -28,7 +31,7 @@ export function HeroSlide({
  */
 export function Hero({ placeholders }: { placeholders: boolean }) {
   const slides = Array.from({ length: placeholders ? 3 : 1 }, (_, i) => (
-    <HeroSlide key={i} />
+    <HeroSlide key={i} shade={i} />
   ));
   return (
     <section

@@ -243,7 +243,6 @@ export function HeroSlider({ slides }: { slides: ReactNode[] }) {
           active={active}
           onSelect={show}
           label={(i, n) => `Slide ${i + 1} of ${n}`}
-          align="left"
         />
       </div>
     </div>

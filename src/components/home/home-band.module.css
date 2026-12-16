@@ -174,12 +174,14 @@
     width: calc(49.36 * var(--u));
     height: calc(27.33 * var(--u));
     padding: 0;
-    border: 1px solid var(--colour-display);
+    /* The site's newer white surface (no edge, a soft shadow; Bohoka 2026-12-10), as the cake page's ‹ › (Bohoka
+       2026-12-16: „a slider indikátor gombjai legyenek az új dizájn”). */
+    border: 1px solid var(--public-edge, var(--colour-display));
     border-radius: var(--radius-pill);
-    background: var(--colour-arrow-wash);
+    background: var(--public-fill, var(--colour-arrow-wash));
+    box-shadow: var(--public-lift, none);
     color: var(--colour-display);
     cursor: pointer;
-    backdrop-filter: blur(0.35px);
   }
 
   .arrow[aria-disabled="true"] {
