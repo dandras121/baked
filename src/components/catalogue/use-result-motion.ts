@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { copyOf } from "@/motion/copy";
 import data from "@/motion/keyframes.json";
 import { isMotionReduced } from "@/motion/reduced-motion";
 
@@ -92,7 +93,7 @@ export function useResultMotion(
         `[data-key="${CSS.escape(key)}"]`,
       );
       if (!source) continue;
-      const ghost = source.cloneNode(true) as HTMLElement;
+      const ghost = copyOf(source);
       ghost.removeAttribute("data-hidden");
       ghost.removeAttribute("data-key");
       ghost.setAttribute("aria-hidden", "true");

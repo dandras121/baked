@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { copyOf } from "@/motion/copy";
 import { isMotionReduced } from "@/motion/reduced-motion";
 
 /**
@@ -127,7 +128,7 @@ export function StepBody({
       const seen = pressedRect;
       pressedRect = null;
       if (!seen || Date.now() - seen.at > 15_000 || isMotionReduced()) return;
-      const copy = el.cloneNode(true) as HTMLElement;
+      const copy = copyOf(el);
       copy.removeAttribute("data-step-body");
       copy.setAttribute("aria-hidden", "true");
       copy.inert = true;

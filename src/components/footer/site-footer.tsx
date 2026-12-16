@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { WORDMARK } from "@/components/design-images";
 import { Ombre } from "@/components/ui/ombre";
 import NextLink from "next/link";
 import { cacheLife } from "next/cache";
@@ -46,7 +47,7 @@ export async function SiteFooter() {
         <div className={styles.about}>
           <NextLink href="/" className={styles.wordmark} data-pressable="">
             <Image
-              src="/brand/wordmark.svg"
+              src={WORDMARK}
               alt="Baked by Linda"
               width={337}
               height={51}

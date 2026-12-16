@@ -5,7 +5,7 @@ import { telHref } from "@/components/contact/contact-page";
 import { CatalogueGrid } from "./catalogue-grid";
 import { ClearedNotice } from "./cleared-notice";
 import styles from "./catalogue.module.css";
-import { GLOW_SRCSET } from "@/components/home/glow";
+import { GLOW } from "@/components/design-images";
 
 /** The six “cake from above” slots of the header (§0.6): empty circles until Bohoka's pictures arrive. */
 const SLOTS = [1, 2, 3, 4, 5, 6];
@@ -26,8 +26,8 @@ export function CataloguePage({
       <header className={styles.header}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/home/glow.webp"
-          srcSet={GLOW_SRCSET}
+          src={GLOW.src}
+          srcSet={GLOW.srcSet}
           sizes="61vw"
           alt=""
           className={styles.glow}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { HERO } from "@/components/design-images";
 import { HeroSlider } from "./hero-slider";
 import styles from "./hero.module.css";
 
@@ -31,18 +32,18 @@ function DesignedHeroPhoto() {
       {/* Tablet portrait: a square crop of the phone photo (Bohoka 2026-10-30, Figma 1852:14415). */}
       <source
         media="(min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait)"
-        srcSet="/home/hero-square-600.webp 600w, /home/hero-square-904.webp 904w"
+        srcSet={HERO.square}
         sizes="94vw"
       />
       <source
         media="(min-width: 768px)"
-        srcSet="/home/hero-wide-1200.webp 1200w, /home/hero-wide-1960.webp 1960w"
+        srcSet={HERO.wide}
         sizes="(min-width: 1280px) 1202px, 94vw"
       />
       <img
         className={styles.photo}
-        src="/home/hero-phone-452.webp"
-        srcSet="/home/hero-phone-452.webp 452w, /home/hero-phone-720.webp 720w, /home/hero-phone-904.webp 904w"
+        src={HERO.phone.src}
+        srcSet={HERO.phone.srcSet}
         sizes="100vw"
         width={904}
         height={1740}

@@ -3,7 +3,7 @@ import { Ombre } from "@/components/ui/ombre";
 import { FacebookIcon, InstagramIcon } from "@/components/ui/social-icons";
 import type { Settings } from "@/lib/settings";
 import styles from "./home-sections.module.css";
-import { GLOW_SRCSET } from "@/components/home/glow";
+import { GLOW, WEST_LOTHIAN } from "@/components/design-images";
 
 /** The hand-drawn flourish under the cake slot (Vector 5 / Vector 6); decorative. */
 function Flourish() {
@@ -32,8 +32,8 @@ export function WeGotYou() {
       {/* eslint-disable-next-line @next/next/no-img-element -- a fixed decorative asset */}
       <img
         className={styles.glow}
-        src="/home/glow.webp"
-        srcSet={GLOW_SRCSET}
+        src={GLOW.src}
+        srcSet={GLOW.srcSet}
         sizes="(min-width: 768px) 61vw, 86vw"
         alt=""
         width={1540}
@@ -90,8 +90,8 @@ export function LocalHomeBaked({
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed decorative asset */}
         <img
           className={styles.map}
-          src="/home/west-lothian.webp"
-          srcSet="/home/west-lothian-400.webp 400w, /home/west-lothian.webp 800w"
+          src={WEST_LOTHIAN.src}
+          srcSet={WEST_LOTHIAN.srcSet}
           sizes="(min-width: 768px) 32vw, 44vw"
           alt=""
           width={800}

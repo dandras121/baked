@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { LOGO_MARK, WORDMARK } from "@/components/design-images";
 import { Ombre } from "@/components/ui/ombre";
 import Link from "next/link";
 import { getSiteSettings } from "@/db/site-settings";
@@ -46,7 +47,7 @@ export async function SiteHeader() {
           {/* Decorative emblem, cut by the bar as drawn; it slides in on the first load (ANIM-04, slice 1.3). */}
           <Image
             className={`${styles.mark} logo-mark`}
-            src="/brand/logo-mark.svg"
+            src={LOGO_MARK}
             alt=""
             width={139}
             height={150}
@@ -60,7 +61,7 @@ export async function SiteHeader() {
             data-home-link
           >
             <Image
-              src="/brand/wordmark.svg"
+              src={WORDMARK}
               alt="Baked by Linda"
               width={337}
               height={51}

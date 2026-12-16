@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { LOGO_MARK } from "@/components/design-images";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import styles from "./site-footer.module.css";
@@ -45,7 +46,7 @@ export function FooterMascot() {
       <Image
         ref={mark}
         className={`${styles.mascot} footer-mascot`}
-        src="/brand/logo-mark.svg"
+        src={LOGO_MARK}
         alt=""
         aria-hidden
         width={139}

@@ -11,6 +11,7 @@
 // The page change itself waits under the white (page-change.ts; Bohoka's iPad video 2026-12-14 18:30: the cake page
 // showed for a moment before the old page came back over it): the click is held till the white has covered the old
 // page; then the page goes to its top under it and the cake page is put in, unseen, and comes up around the picture.
+import { copyOf } from "./copy";
 import {
   afterFrames,
   forgetPlace,
@@ -578,13 +579,11 @@ function takeOff(
     backgroundImage: getComputedStyle(media).backgroundImage,
   });
   const base = cover({ left: 0, top: 0, ...size }, aspect, start.fx, start.fy);
-  const picture = photo
-    ? (photo.cloneNode() as HTMLImageElement)
-    : document.createElement("div");
+  // (drawn from its first frame: copy.ts)
+  const picture = photo ? copyOf(photo, false) : document.createElement("div");
   picture.removeAttribute("loading");
   picture.removeAttribute("alt");
   picture.className = "";
-  if (picture instanceof HTMLImageElement) picture.decoding = "sync";
   Object.assign(picture.style, {
     position: "absolute",
     left: "0",

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { LOGO_MARK } from "@/components/design-images";
 import { useLayoutEffect, useRef } from "react";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import styles from "./confirmed.module.css";
@@ -46,7 +47,7 @@ export function GreetingMascot({ orderNumber }: { orderNumber: string }) {
       <Image
         ref={mark}
         className={styles.mascot}
-        src="/brand/logo-mark.svg"
+        src={LOGO_MARK}
         alt=""
         width={139}
         height={150}

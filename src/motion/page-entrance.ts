@@ -16,6 +16,7 @@
 // - a cake card opening its cake page (card-to-page.ts);
 // - the first load of a visit, a reload, or the same page with another query or #hash.
 import { cardOpens } from "./card-to-page";
+import { copyOf, whenPicturesIn } from "./copy";
 import {
   afterHold,
   fetchAhead,
@@ -158,7 +159,8 @@ export function copyOldPage(
   hide?: Element,
 ) {
   const box = content.getBoundingClientRect();
-  const copy = content.cloneNode(true) as HTMLElement;
+  // (its pictures drawn from its first frame, as on the page: copy.ts)
+  const copy = copyOf(content);
   const from = [content, ...content.querySelectorAll<HTMLElement>("*")];
   const to = [copy, ...copy.querySelectorAll<HTMLElement>("*")];
   const index = new Map<Element, number>(from.map((el, i) => [el, i]));
@@ -206,6 +208,23 @@ export function copyOldPage(
     if (el.scrollLeft || el.scrollTop)
       scrolled.push({ i, left: el.scrollLeft, top: el.scrollTop });
   });
+  // The pictures the visitor sees (drawn, on screen under the header): the copy is seen once it can draw them (hold).
+  const seen: number[] = [];
+  from.forEach((el, i) => {
+    if (!(el instanceof HTMLImageElement) || !el.complete || !el.naturalWidth)
+      return;
+    if (hide && (el === hide || hide.contains(el))) return;
+    const r = el.getBoundingClientRect();
+    if (
+      r.width > 0 &&
+      r.height > 0 &&
+      r.bottom > headerBottom &&
+      r.top < innerHeight &&
+      r.right > 0 &&
+      r.left < innerWidth
+    )
+      seen.push(i);
+  });
   to.forEach((el, i) => {
     const was = from[i];
     el.removeAttribute("id");
@@ -217,14 +236,7 @@ export function copyOldPage(
       el.removeAttribute("open");
       el.style.display = "block";
     }
-    if (el instanceof HTMLImageElement) {
-      // Drawn at once from what is already loaded, never blank for a frame.
-      el.decoding = "sync";
-      el.loading = "eager";
-    } else if (
-      el instanceof HTMLInputElement &&
-      was instanceof HTMLInputElement
-    ) {
+    if (el instanceof HTMLInputElement && was instanceof HTMLInputElement) {
       el.value = was.value;
       el.checked = was.checked;
     } else if (
@@ -289,8 +301,14 @@ export function copyOldPage(
   copy.inert = true;
   copy.setAttribute("aria-hidden", "true");
 
-  /** Puts the copy on screen (in `frame`, under the header) and finishes it there. Returns the copy. */
-  return function show(frame: HTMLElement): HTMLElement {
+  /**
+   * Puts the copy on screen (in `frame`, under the header) and finishes it there. Returns the copy, and the pictures
+   * the visitor sees that it cannot draw yet (copy.ts).
+   */
+  return function show(frame: HTMLElement): {
+    copy: HTMLElement;
+    coming: HTMLImageElement[];
+  } {
     frame.style.clipPath = `inset(${Math.max(0, headerBottom)}px 0 0 0)`;
     frame.append(copy);
     // Its motions going on from where they stand. A CSS animation the page had finished starts anew in the copy:
@@ -346,7 +364,13 @@ export function copyOldPage(
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
         to[i].style.translate = `${dx}px ${dy}px`;
     }
-    return copy;
+    const coming = seen
+      .map((i) => to[i])
+      .filter(
+        (el): el is HTMLImageElement =>
+          el instanceof HTMLImageElement && !el.complete,
+      );
+    return { copy, coming };
   };
 }
 
@@ -373,7 +397,10 @@ const LOOK = [
   "filter",
 ] as const;
 
-/** The longest the entrance waits for the new page's first screen of pictures to be drawable (ms). */
+/**
+ * The longest a page change waits for pictures to be drawable (ms): the old page's copy for the ones it shows (hold),
+ * the new page for its first screen's (firstScreenPictures).
+ */
 const PICTURES_MS = 250;
 
 /**
@@ -659,7 +686,8 @@ function entersTo(path: string) {
 
 /**
  * Holds a page change: the old page's copy goes on screen, exactly over the old page (Safari may draw it a frame or
- * more later: the old page under it looks the same). Once it is surely drawn (page-change.ts whenDrawn) the page goes
+ * more later: the old page under it looks the same), seen once the pictures it shows are in (copy.ts; PICTURES_MS at
+ * the most). Once it is surely drawn (page-change.ts whenDrawn) the page goes
  * to its top under it (glideTo: smoothly on an iPhone or iPad; the header, the copy and the bars held to the screen
  * stay exactly as they are) and `go` asks for the new page (at `to`): as the page sets off on an iPhone or iPad
  * scrolled down (the new page then rises as the page glides on: glideUnder), else once it is there (at once
@@ -679,10 +707,11 @@ function hold(to: string, go: () => void): boolean {
   }
   holdHeader();
   holdFocus();
+  const { copy, coming } = show(frame);
   const h: Held = {
     to,
     frame,
-    copy: show(frame),
+    copy,
     x: scrollX,
     y: scrollY,
     moved: false,
@@ -691,20 +720,31 @@ function hold(to: string, go: () => void): boolean {
     timer: 0,
   };
   held = h;
-  h.stop = whenDrawn(() => {
+  const seen = () => {
     if (held !== h) return;
-    keepPlace(); // Back shows this page where it is now
-    h.moved = true;
-    const ask = () => {
+    frame.style.opacity = "";
+    h.stop = whenDrawn(() => {
       if (held !== h) return;
-      h.stop = () => {};
-      h.asked = true;
-      go();
-      h.timer = window.setTimeout(() => dropHeld(h), GIVE_UP_MS);
-    };
-    if (glideUnder(content)) ask();
-    else h.stop = glideTo(ask);
-  });
+      keepPlace(); // Back shows this page where it is now
+      h.moved = true;
+      const ask = () => {
+        if (held !== h) return;
+        h.stop = () => {};
+        h.asked = true;
+        go();
+        h.timer = window.setTimeout(() => dropHeld(h), GIVE_UP_MS);
+      };
+      if (glideUnder(content)) ask();
+      else h.stop = glideTo(ask);
+    });
+  };
+  // A picture the visitor sees that the copy cannot draw yet (copy.ts): the copy stays unseen till it can — the page
+  // under it looks just the same, and nothing moves meanwhile — PICTURES_MS at the most.
+  if (!coming.length) seen();
+  else {
+    frame.style.opacity = "0";
+    h.stop = whenPicturesIn(coming, seen, PICTURES_MS);
+  }
   return true;
 }
 
@@ -785,6 +825,7 @@ export function dropHeld(h: Held | null = held, back = false) {
   endGlide(); // (its glide to the top, should it still be on its way: stopped where it is)
   const clear = () => {
     h.copy.remove();
+    h.frame.style.opacity = ""; // (let go while it waited for its pictures: hold)
     if (!h.frame.childElementCount) h.frame.style.clipPath = "";
     settleHeader();
     pageChangeOver();

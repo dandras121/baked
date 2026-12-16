@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { SliderIndicator } from "@/components/ui/slider-indicator";
 import { stepPhoto, type GalleryTile } from "@/lib/gallery";
+import { copyOf } from "@/motion/copy";
 import data from "@/motion/keyframes.json";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { readTile, tileStart } from "@/motion/zoom-from-tile";
@@ -213,7 +214,7 @@ export function Lightbox({
       // The leaving photo: a copy that slides out over the new one.
       const p = photo.current;
       if (p && stage.current && !isMotionReduced()) {
-        const ghost = p.cloneNode(true) as HTMLElement;
+        const ghost = copyOf(p);
         const r = from ?? p.getBoundingClientRect();
         const s = stage.current.getBoundingClientRect();
         ghost.removeAttribute("id");

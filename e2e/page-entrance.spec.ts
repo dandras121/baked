@@ -152,10 +152,15 @@ async function openAnotherPage(page: Page, isDesktop: boolean) {
   else await page.locator('footer a[href="/allergens"]').first().click();
   await expect(page).toHaveURL(isDesktop ? /\/about$/ : /\/allergens$/);
 }
+/** The entrance is over and the old page's copy gone (data-entering is set empty: not a test of its value). */
 const settledPage = (page: Page) =>
-  page.waitForFunction(() => !document.documentElement.dataset.entering, {
-    timeout: 2000,
-  });
+  page.waitForFunction(
+    () =>
+      document.documentElement.dataset.entering === undefined &&
+      !document.querySelector("[data-entrance-old] > *"),
+    undefined,
+    { timeout: 4000 },
+  );
 
 test("a new page rises over the old one at once, bounces off the header and settles in under 1 s", async ({
   page,
@@ -427,6 +432,110 @@ test("a link from a page scrolled down: held till the old page's copy is surely 
     expect(l.slice(2, 6)).toEqual([1, frame, ...header]);
   // All as before after.
   expect(log.at(-1)!.slice(0, 6)).toEqual([to, 0, 0, frame, ...header]);
+});
+
+test("the old page's copy is seen only with its pictures in: the footer's wordmark and mascot never blink; the page's own pictures keep their settings", async ({
+  page,
+}, testInfo) => {
+  // Bohoka's iPad video 2026-12-16: at a page change the footer's wordmark and mascot vanished for a few frames. WebKit
+  // (every iPhone and iPad browser) left a copied picture blank while it looked it up again or asked the server about
+  // it (copy.ts). As there, here every picture of the copy comes 120 ms after it is put on screen: the copy (its frame)
+  // is not seen till they are in, and the page change goes on then.
+  await page.addInitScript(() => {
+    const LATE_MS = 120;
+    const proto = HTMLImageElement.prototype;
+    const complete = Object.getOwnPropertyDescriptor(proto, "complete")!;
+    const decode = proto.decode;
+    const since = new WeakMap<HTMLImageElement, number>();
+    const late = (img: HTMLImageElement) => {
+      if (!img.closest("[data-entrance-old]")) return 0;
+      if (!since.has(img)) since.set(img, performance.now());
+      return Math.max(0, LATE_MS - (performance.now() - since.get(img)!));
+    };
+    Object.defineProperty(proto, "complete", {
+      configurable: true,
+      get(this: HTMLImageElement) {
+        return late(this) === 0 && complete.get!.call(this);
+      },
+    });
+    proto.decode = function (this: HTMLImageElement) {
+      const ms = late(this);
+      if (!ms) return decode.call(this);
+      return new Promise<void>((done) => setTimeout(done, ms + 1)).then(() =>
+        decode.call(this),
+      );
+    };
+    // Each frame from the click on: whether the copy is seen, its pictures in view, how many are in, and the page's
+    // scroll.
+    const w = window as unknown as { frames: number[][]; t0: number };
+    w.frames = [];
+    document.addEventListener(
+      "click",
+      () => {
+        w.t0 = performance.now();
+        const look = () => {
+          const frame = document.querySelector<HTMLElement>(
+            "[data-entrance-old]",
+          )!;
+          const copy = frame.firstElementChild;
+          if (copy) {
+            const inView = [...copy.querySelectorAll("img")].filter((img) => {
+              const b = img.getBoundingClientRect();
+              return b.width > 0 && b.bottom > 0 && b.top < innerHeight;
+            });
+            w.frames.push([
+              Number(getComputedStyle(frame).opacity),
+              inView.length,
+              inView.filter((i) => i.complete && i.naturalWidth > 0).length,
+              scrollY,
+              performance.now() - w.t0,
+            ]);
+          }
+          if (performance.now() - w.t0 < 1500) requestAnimationFrame(look);
+        };
+        look(); // in the click itself, after the page's own handlers
+        requestAnimationFrame(look);
+      },
+      false,
+    );
+  });
+  await page.goto("/bespoke");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(400);
+  const settings = () =>
+    page
+      .locator("footer img")
+      .evaluateAll((imgs) =>
+        imgs.map(
+          (i) =>
+            `${i.getAttribute("loading")} ${(i as HTMLImageElement).decoding}`,
+        ),
+      );
+  const before = await settings();
+  await openAnotherPage(page, testInfo.project.name === "desktop");
+  await settledPage(page);
+  const frames = await page.evaluate(
+    () => (window as unknown as { frames: number[][] }).frames,
+  );
+  // In the click itself: the copy is on screen, unseen, its pictures in view (the footer's) not in yet. (Where the
+  // page was at the click: the click itself may have scrolled it a little to the link.)
+  const [opacity, inView, drawn, from] = frames[0];
+  expect(from).toBeGreaterThan(300);
+  expect(inView).toBeGreaterThan(0);
+  expect(drawn).toBe(0);
+  expect(opacity).toBe(0);
+  // Never seen without its pictures: every frame it is seen in, they are all in.
+  const seen = frames.filter(([o]) => o > 0);
+  expect(seen.length).toBeGreaterThan(0);
+  for (const [, all, ready] of seen) expect(ready).toBe(all);
+  // Seen once they are in (120 ms, well before the 250 ms at the most), and nothing moves before: the page leaves
+  // where it was only once the copy is seen.
+  const first = frames.findIndex(([o]) => o > 0);
+  expect(frames[first][4]).toBeGreaterThanOrEqual(120);
+  expect(frames[first][4]).toBeLessThan(250);
+  for (const f of frames.slice(0, first)) expect(f[3]).toBe(from);
+  expect(await settings()).toEqual(before);
 });
 
 /** A plain click on the footer's link to `path`, where it is (the page not scrolled to it first). */
