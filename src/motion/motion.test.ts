@@ -152,6 +152,19 @@ describe("catalogue cake cards (Bohoka 2026-12-10)", () => {
   });
 });
 
+describe("the cake page's picture (Bohoka 2026-12-16: icipici)", () => {
+  it("grows a fifth as much as a button with a cursor (1.02), presses a quarter as deep under a finger", () => {
+    expect(rowsFor("picture", "hoverIn", "mouse")!.at(-1)![1]).toBeCloseTo(
+      1.02,
+    );
+    expect(rowsFor("picture", "press", "touch")!.at(-1)![1]).toBeCloseTo(0.975);
+    const button = rowsFor("button", "release", "mouse")!;
+    expect(rowsFor("picture", "release", "mouse")!.map(([t]) => t)).toEqual(
+      button.map(([t]) => t),
+    );
+  });
+});
+
 describe("fold-out rows (FAQ, Bohoka 2026-11-05)", () => {
   it("grow a quarter as much as a button, in the same time", () => {
     for (const part of ["hoverIn", "press", "release"] as const) {

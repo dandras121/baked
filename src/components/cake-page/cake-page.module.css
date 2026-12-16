@@ -49,6 +49,24 @@
   margin-inline: auto;
 }
 
+/* A photo is a button that opens it large (Bohoka 2026-12-16); it fills its frame. Keyboard focus: a ring inside the
+   frame's rounded corners (the frame clips anything outside). */
+.open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--colour-focus-ring);
+  outline-offset: -4px;
+}
+
 .placeholder {
   width: 100%;
   height: 100%;

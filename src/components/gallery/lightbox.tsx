@@ -31,6 +31,11 @@ type LightboxProps = {
   requestClose: () => void;
   /** Set by the parent when the close should now run (after Back, or after requestClose). */
   closing: boolean;
+  /**
+   * The cake page's photos (Bohoka 2026-12-16: „lehessen őket megnyitni nagyban a képernyő közepén”): the same
+   * lightbox without the caption bar and its button; the cake's name is its (hidden) title, and ‹ › step photos.
+   */
+  cake?: { name: string };
 };
 
 const onScreen = (r: DOMRect) =>
@@ -51,7 +56,9 @@ export function Lightbox({
   onClosed,
   requestClose,
   closing,
+  cake,
 }: LightboxProps) {
+  const thing = cake ? "photo" : "cake";
   const dialog = useRef<HTMLDialogElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const photo = useRef<HTMLDivElement>(null);
@@ -279,6 +286,7 @@ export function Lightbox({
     <dialog
       ref={dialog}
       className={styles.dialog}
+      data-variant={cake ? "cake" : undefined}
       aria-labelledby="lightbox-caption"
       aria-describedby="lightbox-position"
       onCancel={(e) => {
@@ -316,7 +324,7 @@ export function Lightbox({
           <button
             type="button"
             className={`${styles.arrow} ${styles.prev} slider-arrow`}
-            aria-label="Previous cake"
+            aria-label={`Previous ${thing}`}
             disabled={prev === null}
             onClick={() => go(prev)}
             data-control
@@ -329,7 +337,7 @@ export function Lightbox({
           <button
             type="button"
             className={`${styles.arrow} ${styles.next} slider-arrow`}
-            aria-label="Next cake"
+            aria-label={`Next ${thing}`}
             disabled={next === null}
             onClick={() => go(next)}
             data-control
@@ -358,7 +366,7 @@ export function Lightbox({
               <button
                 type="button"
                 className={`${styles.hintArrow} slider-arrow`}
-                aria-label="Previous cake"
+                aria-label={`Previous ${thing}`}
                 disabled={prev === null}
                 onClick={() => go(prev)}
               >
@@ -366,11 +374,11 @@ export function Lightbox({
                   <path d="M8.5 3 4.5 7l4 4" />
                 </svg>
               </button>
-              <span>Swipe for the next cake</span>
+              <span>Swipe for the next {thing}</span>
               <button
                 type="button"
                 className={`${styles.hintArrow} slider-arrow`}
-                aria-label="Next cake"
+                aria-label={`Next ${thing}`}
                 disabled={next === null}
                 onClick={() => go(next)}
               >
@@ -380,22 +388,28 @@ export function Lightbox({
               </button>
             </div>
           </div>
-          <div className={styles.captionBar} data-control>
-            <div className={styles.text}>
-              <h2 id="lightbox-caption" className={styles.caption}>
-                {tile.caption}
-              </h2>
-              {tile.occasion && (
-                <p className={styles.occasion}>{tile.occasion}</p>
-              )}
+          {cake ? (
+            <h2 id="lightbox-caption" className="visually-hidden">
+              {cake.name}
+            </h2>
+          ) : (
+            <div className={styles.captionBar} data-control>
+              <div className={styles.text}>
+                <h2 id="lightbox-caption" className={styles.caption}>
+                  {tile.caption}
+                </h2>
+                {tile.occasion && (
+                  <p className={styles.occasion}>{tile.occasion}</p>
+                )}
+              </div>
+              <ButtonLink
+                href={`/bespoke?inspired=${tile.id}`}
+                className={styles.inspired}
+              >
+                I’d like one like this →
+              </ButtonLink>
             </div>
-            <ButtonLink
-              href={`/bespoke?inspired=${tile.id}`}
-              className={styles.inspired}
-            >
-              I’d like one like this →
-            </ButtonLink>
-          </div>
+          )}
         </div>
       </div>
     </dialog>

@@ -1,5 +1,5 @@
 // ANIM-07 (pressables) and ANIM-05 (writable fields) for the whole public site, by one delegated listener.
-// Mark elements in markup: data-pressable (= button), "nav", "row", "fold", "card"; fields: data-writable on the field box.
+// Mark elements in markup: data-pressable (= button), "nav", "row", "fold", "card", "picture"; fields: data-writable on the field box.
 // For "nav", "row" and "fold" only the child [data-pressable-content] scales (§7E). Actions stay on the native click,
 // which browsers fire on release inside the element.
 import {
@@ -30,7 +30,11 @@ const FIT_MARGIN = 2;
 function kindOf(el: HTMLElement): Kind {
   if (el.hasAttribute("data-writable")) return "field";
   const v = el.dataset.pressable;
-  return v === "nav" || v === "row" || v === "fold" || v === "card"
+  return v === "nav" ||
+    v === "row" ||
+    v === "fold" ||
+    v === "card" ||
+    v === "picture"
     ? v
     : "button";
 }
@@ -38,6 +42,9 @@ function kindOf(el: HTMLElement): Kind {
 function targetOf(el: HTMLElement): HTMLElement {
   // A pressable card scales itself, never the content of a button inside it.
   if (el.dataset.pressable === "card") return el;
+  // The cake page's picture: its frame grows, not the photo inside it (which the frame would clip).
+  if (el.dataset.pressable === "picture")
+    return el.closest<HTMLElement>("[data-picture-frame]") ?? el;
   return el.querySelector<HTMLElement>("[data-pressable-content]") ?? el;
 }
 
@@ -315,6 +322,20 @@ export function installInteractions(doc: Document = document): () => void {
     if (el.contains(e.relatedTarget as Node | null)) return;
     if (press?.el === el) return;
     if (kindOf(el) === "field" && el.matches(":focus-within")) return;
+    // A picture grows only when the cursor really moves onto it, not when a new page appears under a still
+    // cursor (the card's picture has just landed there, card-to-page).
+    if (kindOf(el) === "picture") return;
+    runPart(el, "hoverIn", "mouse");
+  };
+
+  let cursor: { x: number; y: number } | null = null;
+  const onPictureMove = (e: PointerEvent) => {
+    const moved = !cursor || cursor.x !== e.clientX || cursor.y !== e.clientY;
+    cursor = { x: e.clientX, y: e.clientY };
+    if (!moved || !isHoverInput(e) || press) return;
+    const el = closest(e.target);
+    if (!el || kindOf(el) !== "picture" || isDisabled(el)) return;
+    if (grown.has(targetOf(el))) return;
     runPart(el, "hoverIn", "mouse");
   };
 
@@ -433,6 +454,7 @@ export function installInteractions(doc: Document = document): () => void {
     ["pointerdown", onPointerAny, true],
     ["pointerdown", onPointerDown as EventListener, false],
     ["pointermove", onPointerMove as EventListener, false],
+    ["pointermove", onPictureMove as EventListener, false],
     ["pointerup", onPointerUp as EventListener, false],
     ["pointercancel", onPointerCancel, false],
     ["scroll", onPointerCancel, true],

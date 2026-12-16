@@ -71,9 +71,7 @@ test.describe("with a mouse and keyboard", () => {
     const pop = await page.waitForFunction(() => {
       const a = document
         .getAnimations()
-        .find(
-          (x) => (x.effect as KeyframeEffect).getTiming().duration === 480,
-        );
+        .find((x) => (x.effect as KeyframeEffect).getTiming().duration === 480);
       if (!a) return null;
       const k = (a.effect as KeyframeEffect).getKeyframes();
       return k.map((f) => String(f.transform));
@@ -288,7 +286,8 @@ test.describe("with touch (phone)", () => {
     for (let i = 1; i < frames.length; i++) {
       if (i <= peak)
         expect(frames[i].top).toBeLessThanOrEqual(frames[i - 1].top + 0.5);
-      else expect(frames[i].top).toBeGreaterThanOrEqual(frames[i - 1].top - 0.5);
+      else
+        expect(frames[i].top).toBeGreaterThanOrEqual(frames[i - 1].top - 0.5);
       // The veil always covers the whole screen.
       expect(Math.round(frames[i].veilBottom)).toBe(height);
     }

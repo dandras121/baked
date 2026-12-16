@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Lightbox } from "@/components/gallery/lightbox";
 import { SliderIndicator } from "@/components/ui/slider-indicator";
 import { mediaLabel, type MediaItem } from "@/lib/cake-page";
 import data from "@/motion/keyframes.json";
@@ -33,6 +34,20 @@ export function CakeMedia({
   const stage = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const several = items.length > 1;
+  // The big view (Bohoka 2026-12-16): a photo is a button that opens it in the middle of the screen — the gallery's
+  // lightbox, without its caption. Only photos: a video plays in place.
+  const photos = items.flatMap((item, i) =>
+    item.kind === "photo" ? [{ item, i }] : [],
+  );
+  const [big, setBig] = useState<{ at: number; closing: boolean } | null>(null);
+  /** The picture on the page that the big view grows from and shrinks back into: the one showing now. */
+  const frameOf = (i: number) => {
+    const s = stage.current;
+    const onStage = s && getComputedStyle(s).display !== "none";
+    return (
+      onStage ? s.querySelector(`[data-item="${i}"]`) : row.current?.children[i]
+    ) as HTMLElement | null;
+  };
 
   const go = (i: number) => {
     if (i < 0 || i >= items.length || i === active) return;
@@ -110,16 +125,28 @@ export function CakeMedia({
       );
     if (item.kind === "photo")
       return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.src}
-          alt={item.alt}
-          className={styles.photo}
-          style={{
-            objectPosition: `${item.focalX * 100}% ${item.focalY * 100}%`,
-          }}
-          loading={i === 0 ? "eager" : "lazy"}
-        />
+        <button
+          type="button"
+          className={styles.open}
+          // A touch of growth under a cursor, about 2 % (Bohoka 2026-12-16: „icipici növekedős hoverrel”).
+          data-pressable="picture"
+          aria-haspopup="dialog"
+          aria-label={`${item.alt} — open large`}
+          onClick={() =>
+            setBig({ at: photos.findIndex((p) => p.i === i), closing: false })
+          }
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={item.src}
+            alt={item.alt}
+            className={styles.photo}
+            style={{
+              objectPosition: `${item.focalX * 100}% ${item.focalY * 100}%`,
+            }}
+            loading={i === 0 ? "eager" : "lazy"}
+          />
+        </button>
       );
     return (
       <MediaVideo
@@ -150,6 +177,7 @@ export function CakeMedia({
                 key={i}
                 className={styles.item}
                 data-item={i}
+                data-picture-frame
                 data-card-landing={i === 0 ? "" : undefined}
                 hidden={i !== active}
                 aria-hidden={i !== active || undefined}
@@ -211,6 +239,7 @@ export function CakeMedia({
               key={i}
               className={styles.slide}
               data-slide
+              data-picture-frame
               data-card-landing={i === 0 ? "" : undefined}
               inert={i !== active}
             >
@@ -231,6 +260,35 @@ export function CakeMedia({
             Swipe left or right for more photos and videos
           </p>
         </div>
+      )}
+      {big && photos.length > 0 && (
+        <Lightbox
+          cake={{ name }}
+          tiles={photos.map(({ item, i }) => ({
+            id: i,
+            caption: name,
+            alt: item.alt,
+            src: item.src,
+            occasion: null,
+            focus: `${item.focalX * 100}% ${item.focalY * 100}%`,
+          }))}
+          index={big.at}
+          origin={() => frameOf(photos[big.at].i)}
+          onIndex={(at) => {
+            // The page follows, so the big view closes back into the photo it shows.
+            setBig((b) => b && { ...b, at });
+            setActive(photos[at].i);
+          }}
+          requestClose={() => setBig((b) => b && { ...b, closing: true })}
+          closing={big.closing}
+          onClosed={() => {
+            const at = big.at;
+            setBig(null);
+            frameOf(photos[at].i)
+              ?.querySelector<HTMLElement>("button")
+              ?.focus({ preventScroll: true });
+          }}
+        />
       )}
     </div>
   );

@@ -230,3 +230,55 @@ test("axe: no violations; screenshots", async ({ page }, testInfo) => {
     fullPage: true,
   });
 });
+
+test("a photo is a button that opens it large in the middle of the screen; a touch of growth under a cursor; ‹ › and the arrow keys step; Esc closes and the focus comes back (Bohoka 2026-12-16)", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/cakes/the-lothian");
+  const open = page
+    .getByRole("button", { name: /open large/ })
+    .filter({ visible: true })
+    .first();
+  await expect(open).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    await open.hover();
+    await expect
+      .poll(() =>
+        open.evaluate(
+          (el) =>
+            getComputedStyle(el.closest("[data-picture-frame]")!).transform,
+        ),
+      )
+      .toBe("matrix(1.02, 0, 0, 1.02, 0, 0)");
+  }
+  const touch = testInfo.project.name !== "desktop";
+  await (touch ? open.tap() : open.click());
+  const big = page.getByRole("dialog", { name: "The Lothian" });
+  await expect(big).toBeVisible();
+  // No caption bar or gallery button here.
+  await expect(big.getByRole("link")).toHaveCount(0);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  // Large, and in the middle of the screen.
+  const box = (await page
+    .locator("dialog[open] [class*=photo]")
+    .first()
+    .boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBeGreaterThan(Math.min(vp.width - 40, 360));
+  expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(2);
+  await expect(big.getByText("Photo 1 of 3")).toBeAttached();
+  await page.keyboard.press("ArrowRight");
+  await expect(big.getByText("Photo 2 of 3")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(big).toHaveCount(0);
+  // The page followed: photo 2 shows, and its button has the focus.
+  await expect(
+    page
+      .getByRole("button", {
+        name: /Sample photo 2 of The Lothian — open large/,
+      })
+      .filter({ visible: true }),
+  ).toBeFocused();
+});
