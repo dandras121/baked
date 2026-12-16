@@ -38,6 +38,7 @@ import { CakeMedia } from "./cake-media";
 import styles from "./cake-page.module.css";
 import { OptionBlock, Pill } from "./option-block";
 import { PriceFigure } from "./price-figure";
+import { revealProblem } from "@/motion/reveal-problem";
 
 const ERROR_ORDER = (cake: CakePageData) => [
   ...cake.options.map((o) => `option-${o.id}`),
@@ -136,11 +137,12 @@ export function CakePage({
   useEffect(() => {
     if (!focusFirst) return;
     const first = ERROR_ORDER(cake).find((f) => errors[f]);
-    formRef.current
-      ?.querySelector<HTMLElement>(
+    // The page glides to it, then the focus goes in (Bohoka 2026-12-16, src/motion/reveal-problem.ts).
+    revealProblem(
+      formRef.current?.querySelector<HTMLElement>(
         `[data-field="${first}"] input:not([type=hidden]), [data-field="${first}"] textarea`,
-      )
-      ?.focus();
+      ),
+    );
     // Only when a failed Add asks for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusFirst]);

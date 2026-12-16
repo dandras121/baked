@@ -50,6 +50,7 @@ import {
 import { CONTACT } from "@/lib/contact";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import styles from "./bespoke.module.css";
+import { revealProblem } from "@/motion/reveal-problem";
 
 /** One question's heading (Fraunces, Bohoka 2026-12-11: clear titles, no numbers) and an optional hint under it. */
 function Heading({
@@ -228,11 +229,12 @@ export function BespokeForm({
   }
 
   const focusField = (name: string) => {
-    const el = document.querySelector<HTMLElement>(`[data-field="${name}"]`);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    el?.querySelector<HTMLElement>("input, textarea, button")?.focus({
-      preventScroll: true,
-    });
+    // The page glides to it, then the focus goes in (Bohoka 2026-12-16, src/motion/reveal-problem.ts).
+    revealProblem(
+      document
+        .querySelector(`[data-field="${name}"]`)
+        ?.querySelector<HTMLElement>("input, textarea, button"),
+    );
   };
 
   function send(anyway: boolean) {

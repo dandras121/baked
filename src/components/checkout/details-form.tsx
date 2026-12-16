@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/choice";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import { CAKE_FOR_MAX, DETAILS_COPY, NAME_MAX, NOTE_MAX } from "@/lib/details";
 import styles from "./checkout.module.css";
+import { revealProblem } from "@/motion/reveal-problem";
 
 export type DetailsInitial = {
   name: string;
@@ -63,7 +64,7 @@ export function DetailsForm({
     const first = formRef.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"]',
     );
-    first?.focus();
+    revealProblem(first); // the page glides to it (Bohoka 2026-12-16)
   }, [state]);
 
   const saveAsTyped = () => {

@@ -66,6 +66,61 @@ test("a required option missing: “Choose a sponge.”, focus on it, nothing ad
   await expect(added(page)).toHaveCount(0);
 });
 
+test("a missing choice out of sight: the page glides up to it (not a jump), then the focus goes in; reduced motion: at once (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  // A short window, so the sponge choice is out of sight once Add is in view at every size.
+  const { width } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: 520 });
+  const run = async () => {
+    await page.goto("/cakes/bramble-and-cream");
+    await field(page).fill("Isla");
+    // Add at the window's bottom edge, the choices above, out of sight.
+    await add(page).evaluate((el) => el.scrollIntoView({ block: "end" }));
+    const sponge = page.getByRole("radio", { name: /Vanilla/ });
+    const startY = await page.evaluate(() => window.scrollY);
+    await page.evaluate(() => {
+      const w = window as unknown as { ys: number[] };
+      w.ys = [];
+      const tick = () => {
+        w.ys.push(window.scrollY);
+        if (w.ys.length < 90) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await add(page).click();
+    await expect(page.getByText("Choose a sponge.")).toBeVisible();
+    await expect(sponge).toBeFocused();
+    await page.waitForTimeout(400);
+    const ys = await page.evaluate(
+      () => (window as unknown as { ys: number[] }).ys,
+    );
+    // The choice and its message are in view under the header.
+    const box = (await page.getByText("Choose a sponge.").boundingBox())!;
+    expect(box.y).toBeGreaterThan(40);
+    expect(box.y + box.height).toBeLessThan(520);
+    return { startY, ys };
+  };
+  const { startY, ys } = await run();
+  const moving = ys.filter((y) => y < startY - 1);
+  const steps = new Set(moving.map((y) => Math.round(y))).size;
+  expect(steps).toBeGreaterThan(8); // many frames on the way: a glide
+  // Only ever up (a few pixels of give while the messages appear and the page keeps its place).
+  for (let i = 1; i < ys.length; i++)
+    expect(ys[i]).toBeLessThanOrEqual(ys[i - 1] + 10);
+  // No single frame jumps more than a fifth of the way.
+  const way = startY - ys[ys.length - 1];
+  for (let i = 1; i < ys.length; i++)
+    expect(ys[i - 1] - ys[i]).toBeLessThan(way / 5);
+  // Reduced motion: one step.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const still = await run();
+  const between = new Set(
+    still.ys.filter((y) => y < still.startY - 1).map((y) => Math.round(y)),
+  ).size;
+  expect(between).toBeLessThanOrEqual(1);
+});
+
 test("empty inscription: “Leave the cake plain?”; Add a message and Esc go back to the field", async ({
   page,
 }) => {

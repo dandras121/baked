@@ -18,6 +18,7 @@ import styles from "./checkout.module.css";
 import { DateChips } from "./date-chips";
 import { DayPicker } from "./day-picker";
 import { HandoverFields, type HandoverPlace } from "./handover-fields";
+import { revealProblem } from "@/motion/reveal-problem";
 
 /**
  * Step 2's calendar (§5.2; 637:3207, phone 828:6169; day states 636:3143). One month at a time with ‹ › (back
@@ -70,7 +71,7 @@ export function WhenCalendar({
         : f?.querySelector<HTMLElement>(
             '[aria-invalid="true"], [data-invalid]',
           );
-    first?.focus();
+    revealProblem(first); // the page glides to it (Bohoka 2026-12-16)
   }, [state]);
   const errors = state.kind === "pick" ? (state.errors ?? {}) : {};
 

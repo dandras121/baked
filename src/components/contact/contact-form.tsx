@@ -23,6 +23,7 @@ import {
   type ContactInput,
 } from "@/lib/contact";
 import styles from "./contact.module.css";
+import { revealProblem } from "@/motion/reveal-problem";
 
 const EMPTY: ContactInput = { name: "", email: "", phone: "", message: "" };
 
@@ -73,7 +74,9 @@ export function ContactForm({ action }: { action: Action }) {
     if (!focusFirst) return;
     const first = CONTACT_FIELDS.find((f) => errors[f]);
     if (first)
-      formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      revealProblem(
+        formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`),
+      );
     // Only when a failed send asks for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusFirst]);

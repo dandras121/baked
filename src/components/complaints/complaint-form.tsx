@@ -22,6 +22,7 @@ import { CONTACT } from "@/lib/contact";
 import type { BlobMode } from "@/lib/storage";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import styles from "./complaint-form.module.css";
+import { revealProblem } from "@/motion/reveal-problem";
 
 const ORDER: (keyof Complaint)[] = ["orderNumber", "name", "email", "body"];
 
@@ -68,7 +69,7 @@ export function ComplaintForm({
     setErrors(e);
     const first = ORDER.find((k) => e[k]);
     if (first) {
-      document.getElementById(`complaint-${first}`)?.focus();
+      revealProblem(document.getElementById(`complaint-${first}`));
       return;
     }
     if (picturesNow.current.pending) {
