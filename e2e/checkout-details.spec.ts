@@ -19,6 +19,15 @@ const cont = (page: Page) =>
 const terms = (page: Page) =>
   page.getByRole("checkbox", { name: /I have read and agree to the terms/ });
 
+/** Tick the terms box by its first words, as a person does (the 1 px input itself can sit under the phone's order
+ * bar, where a forced click lands on the bar). */
+async function tickTerms(page: Page) {
+  await page
+    .getByText(/^I have read and agree to the/)
+    .click({ position: { x: 4, y: 6 } });
+  await expect(terms(page)).toBeChecked();
+}
+
 /** One cake, a held day (collection), step 3. */
 async function stepThree(page: Page) {
   await page.goto("/cakes/the-lothian");
@@ -102,7 +111,7 @@ test("right then: a foreign mobile is fine, the e-mail box is not ticked for you
   });
   await expect(marketing).not.toBeChecked();
   await expect(terms(page)).not.toBeChecked();
-  await terms(page).check({ force: true });
+  await tickTerms(page);
   await cont(page).click();
   await expect(page).toHaveURL(/order\/pay$/);
   const d = await draftRow(page);
@@ -130,7 +139,7 @@ test("D16: the consent box shows with an allergy note, goes when the note is emp
   await expect(consent).toHaveCount(0);
   await note.fill("One guest cannot have nuts.");
   await fillRight(page);
-  await terms(page).check({ force: true });
+  await tickTerms(page);
   await cont(page).click();
   await expect(
     page.getByText("Please tick this so I can use your allergy note."),
@@ -193,5 +202,35 @@ test("axe: step 3 with its messages and the consent box; screenshots", async ({
   await page.screenshot({
     path: testInfo.outputPath(`${testInfo.project.name}_details.png`),
     fullPage: true,
+  });
+});
+
+test("under the contact fields: How I look after your details — Privacy policy, in a new tab (Bohoka 2026-12-16)", async ({
+  page,
+}, testInfo) => {
+  await stepThree(page);
+  const line = page.getByText(/^How I look after your details —/);
+  await expect(line).toBeVisible();
+  const link = line.getByRole("link", { name: /^Privacy policy/ });
+  await expect(link).toHaveAttribute("href", "/privacy");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAccessibleName(
+    "Privacy policy (opens in a new tab)",
+  );
+  // It sits under the phone field, above the next part of the form.
+  const phone = await field(page, "Phone").boundingBox();
+  const box = await line.boundingBox();
+  expect(box!.y).toBeGreaterThan(phone!.y + phone!.height);
+  const [tab] = await Promise.all([
+    page.context().waitForEvent("page"),
+    link.click(),
+  ]);
+  await tab.waitForLoadState();
+  expect(new URL(tab.url()).pathname).toBe("/privacy");
+  await tab.close();
+  await expect(page).toHaveURL(/order\/details$/);
+  await line.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: `.shots/privacy-line/step3-${testInfo.project.name}.png`,
   });
 });

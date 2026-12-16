@@ -84,16 +84,6 @@ html[data-motion="reduce"] ::after {
   border: 0;
 }
 
-/* Mouse and trackpad screens: every pressable stays on its own compositing layer, so growing and shrinking on
-   hover (ANIM-07) never paints into the page, which left trails of the edges on some Windows GPUs in Chrome and
-   Edge (Bohoka 2026-11-04). Touch screens have no hover and keep their memory. */
-@media (hover: hover) and (pointer: fine) {
-  [data-pressable]:not(
-    [data-pressable="nav"],
-    [data-pressable="row"],
-    [data-pressable="fold"]
-  ),
-  [data-pressable-content] {
-    will-change: transform;
-  }
-}
+/* No pressable is drawn on its own layer at rest: kept there for good (on mouse screens, 2026-11-04) its words lost
+   the screen's sharp text smoothing and looked blurred on Windows screens (Bohoka 2026-12-16). While it grows or
+   shrinks it is (src/motion/interactions.ts keepLayer). */

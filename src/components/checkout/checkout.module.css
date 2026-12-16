@@ -1111,6 +1111,19 @@
   text-underline-offset: 2px;
 }
 
+/* Under the contact fields: where the Privacy policy is (Bohoka 2026-12-16), quiet as the hints are. */
+.privacyLine {
+  margin: 12px 0 0;
+  color: var(--colour-meta);
+  font: var(--type-meta);
+}
+
+.privacyLine a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .boxesNote {
   margin: 0;
   color: var(--colour-meta);

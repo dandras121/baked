@@ -60,6 +60,54 @@ test.describe("with a mouse (desktop)", () => {
     expect(await scaleOf(button)).toBeCloseTo(1, 2);
   });
 
+  test("at rest no text is on a layer of its own (blurred words on Windows: Bohoka 2026-12-16); grown it is, and leaves it after", async ({
+    page,
+  }) => {
+    // Texts in an element drawn on its own layer: will-change or a transform on it or an ancestor.
+    const layered = () =>
+      page.evaluate(() => {
+        const found: string[] = [];
+        const walker = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT,
+        );
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (
+            !n.textContent?.trim() ||
+            !n.parentElement?.getClientRects().length
+          )
+            continue;
+          for (
+            let a: Element | null = n.parentElement;
+            a;
+            a = a.parentElement
+          ) {
+            if (a.matches("[data-skip-link]")) break; // off screen till focused
+            const cs = getComputedStyle(a);
+            if (cs.willChange !== "auto" || cs.transform !== "none") {
+              found.push(n.textContent.trim().slice(0, 30));
+              break;
+            }
+          }
+        }
+        return found;
+      });
+    for (const path of ["/faq", "/cakes", "/contact"]) {
+      await page.goto(path);
+      await page.waitForTimeout(1500);
+      expect(await layered(), path).toEqual([]);
+    }
+    const link = page.locator("[data-pressable=nav]").first();
+    const label = link.locator("[data-pressable-content]");
+    await link.hover();
+    await settle(page);
+    expect(await label.evaluate((el) => el.style.willChange)).toBe("transform");
+    await page.mouse.move(5, 400);
+    await settle(page, 1000);
+    expect(await scaleOf(label)).toBe(1);
+    expect(await label.evaluate((el) => el.style.willChange)).toBe("");
+  });
+
   test("ANIM-07 cancel: pressing, then releasing outside does nothing", async ({
     page,
   }) => {

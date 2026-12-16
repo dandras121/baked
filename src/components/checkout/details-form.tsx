@@ -131,6 +131,14 @@ export function DetailsForm({
               error={e.phone}
             />
           </div>
+          {/* Bohoka 2026-12-16 (2A): where the visitor can read what happens to these details. */}
+          <p className={styles.privacyLine}>
+            How I look after your details —{" "}
+            <a href="/privacy" target="_blank" rel="noopener">
+              Privacy policy
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          </p>
         </fieldset>
 
         <div className={styles.group}>

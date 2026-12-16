@@ -50,6 +50,14 @@
   background: var(--colour-paper);
 }
 
+/* Wider than 1280 the ground beside the page's column is white, as the pages are (RESPONSIVE §4 with Bohoka
+   2026-11-04): the paper showed as grey strips down both sides (Bohoka 2026-12-16). */
+@media (min-width: 1281px) {
+  .pageBody {
+    background: var(--colour-white);
+  }
+}
+
 .pageWidth {
   width: 100%;
   max-width: var(--page-max);

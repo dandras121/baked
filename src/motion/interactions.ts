@@ -52,16 +52,41 @@ function isDisabled(el: HTMLElement): boolean {
   return el.matches(":disabled, [aria-disabled='true'], [aria-busy='true']");
 }
 
+/**
+ * While it grows, shrinks or stays grown, an element is drawn on its own layer: painted into the page in between, it
+ * left trails of its edges on some desktop GPUs (Bohoka 2026-11-04). Back at its size it returns to the page a moment
+ * later: kept on its own layer for good, its words lost the screen's sharp text smoothing and sat between pixels, and
+ * looked blurred on Windows screens (Bohoka 2026-12-16).
+ */
+const LAYER_LINGER_MS = 400;
+const lingering = new WeakMap<HTMLElement, number>();
+
+function keepLayer(target: HTMLElement) {
+  clearTimeout(lingering.get(target));
+  lingering.delete(target);
+  target.style.willChange = "transform";
+}
+
+function dropLayerSoon(target: HTMLElement) {
+  clearTimeout(lingering.get(target));
+  lingering.set(
+    target,
+    window.setTimeout(() => {
+      lingering.delete(target);
+      if (running.has(target) || target.style.transform) return;
+      target.style.willChange = "";
+    }, LAYER_LINGER_MS),
+  );
+}
+
 function settle(target: HTMLElement, scale: number) {
   const resting = Math.abs(scale - 1) < 1e-3;
   target.style.transform = resting ? "" : `scale(${scale})`;
   if (resting) {
     fits.delete(target);
     target.style.transformOrigin = "";
-  }
-  // While grown, the element stays on its own layer; on mouse screens it always does (interaction.css), as moving
-  // it between its layer and the page left trails on some desktop GPUs (Bohoka 2026-11-04).
-  target.style.willChange = resting ? "" : "transform";
+    dropLayerSoon(target);
+  } else keepLayer(target);
   if (scale > 1) target.setAttribute("data-raised", "");
   else target.removeAttribute("data-raised");
 }
@@ -79,7 +104,7 @@ function play(
     settle(target, 1);
     return;
   }
-  target.style.willChange = "transform";
+  keepLayer(target);
   target.setAttribute("data-raised", "");
   const animation = target.animate(keyframes, { fill: "forwards", ...options });
   running.set(target, animation);
