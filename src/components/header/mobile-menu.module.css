@@ -64,6 +64,15 @@
   inset: 0;
 }
 
+/* On the iPhone the overlay ends at the top of Safari's bottom bar; the circles reach on down behind it (the large
+   viewport, the bar at its smallest), so no strip of the page's ground shows under the bar while the menu opens,
+   shows or closes (Bohoka 2026-12-16: „a menü animáció is fusson végig … a kereső mező mögött is legyen fehér”). */
+.pink,
+.white {
+  bottom: auto;
+  height: max(100%, 100lvh);
+}
+
 /* The header texture stays fixed to the viewport while its circle grows (A§4.3). */
 /* The ombre is drawn by <Ombre name="menu"> (src/styles/ombre.css); the noise below stays on top of it. */
 .pink {

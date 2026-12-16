@@ -36,7 +36,8 @@
   height: 100lvh;
   z-index: 7;
   overflow: hidden;
-  background: var(--colour-paper);
+  /* White below the copied page, behind Safari's bottom bar (Bohoka 2026-12-16: no strip under the bar). */
+  background: var(--colour-white);
   will-change: transform;
 }
 

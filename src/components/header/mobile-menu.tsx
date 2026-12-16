@@ -43,6 +43,15 @@ const isPlainClick = (e: MouseEvent) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /**
+ * The screen the circles must cover: the window, or the layers' own height when taller — on the iPhone they reach
+ * down behind Safari's bottom bar (100lvh), so the white never stops at its top edge (Bohoka 2026-12-16).
+ */
+const screenOf = (layer: HTMLElement | null) => ({
+  width: window.innerWidth,
+  height: Math.max(window.innerHeight, layer?.offsetHeight ?? 0),
+});
+
+/**
  * Phone and tablet menu (< 1120 px): the “menu” button and the overlay with the two circles
  * (ANIMATIONS §4, ANIM-01 open, ANIM-02 close, ANIM-03 select and navigate).
  * The overlay is fixed to the screen under the header bar; the page behind is inert while it shows.
@@ -131,7 +140,7 @@ export function MobileMenu({
     if (!btn || isMotionReduced()) return Promise.resolve();
     const g = menuGeometry(
       { right: btn.right, top: btn.top },
-      { width: window.innerWidth, height: window.innerHeight },
+      screenOf(white.current),
     );
     const landscape = window.matchMedia(LANDSCAPE_QUERY).matches;
     const tracks = menuTracks(menuRows(part, landscape), g);
@@ -292,7 +301,7 @@ export function MobileMenu({
         if (phaseRef.current !== "selecting" || !btn) return null;
         const g = menuGeometry(
           { right: btn.right, top: btn.top },
-          { width: window.innerWidth, height: window.innerHeight },
+          screenOf(white.current),
         );
         const landscape = window.matchMedia(LANDSCAPE_QUERY).matches;
         const t = menuTracks(menuRows("selectReverse", landscape), g);

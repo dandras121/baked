@@ -504,3 +504,20 @@ test("A§7.2 the current page's item, from a page scrolled down: the page reload
     await expect(page).toHaveURL(/\/gallery$/);
   }
 });
+
+test("no strip under Safari's bottom bar: the ground is white and the circles' layers are at least the screen tall (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    ),
+  ).toBe("rgb(255, 255, 255)");
+  await openMenu(page);
+  const [layer, screen] = await white(page).evaluate((el) => [
+    el.getBoundingClientRect().height,
+    window.innerHeight,
+  ]);
+  expect(layer).toBeGreaterThanOrEqual(screen);
+});

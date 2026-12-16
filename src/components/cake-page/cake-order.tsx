@@ -47,7 +47,8 @@ export function AddedPanel({
   cleared?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  // No scrolling to it: the page stays where it is (cake-page.tsx keeps the buttons in the place of Add).
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
     <section className={styles.after} aria-labelledby="added-heading">
       <h2
@@ -100,7 +101,8 @@ export function AddedPanel({
 /** Over the cap (1199:9241 · C, the limit as a template): nothing was added. */
 export function CapPanel() {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  // No scrolling to it: the page stays where it is (cake-page.tsx keeps the buttons in the place of Add).
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const copy = capCopy();
   return (
     <section className={styles.after} aria-labelledby="cap-heading">

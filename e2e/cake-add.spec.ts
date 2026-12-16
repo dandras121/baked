@@ -289,3 +289,37 @@ test("Leave the cake plain?: both buttons are the usual button height at every w
     );
   else expect(yes).toBeGreaterThanOrEqual(40);
 });
+
+test("the page stays put: the answer's first button comes where Add was, with and without the plain question (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  const place = async () => {
+    await add(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    return (await add(page).boundingBox())!.y;
+  };
+  // Pressed where it is: Playwright's own click may scroll the button to the top before pressing it.
+  const press = async () => {
+    const b = (await add(page).boundingBox())!;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  const continueAt = async () =>
+    (await page
+      .getByRole("link", { name: "Continue to date and delivery →" })
+      .boundingBox())!.y;
+  // With a message: no question, the answer at once.
+  await page.goto("/cakes/the-lothian");
+  await field(page).fill("Happy 30th, Mairi");
+  let at = await place();
+  await press();
+  await expect(added(page)).toBeFocused();
+  expect(Math.abs((await continueAt()) - at)).toBeLessThan(2);
+  // Plain: the question closes and the answer comes in the same place.
+  await page.goto("/cakes/bramble-and-cream");
+  await page.getByText("Chocolate", { exact: true }).click();
+  at = await place();
+  await press();
+  await page.getByRole("button", { name: "Yes, keep it plain" }).click();
+  await expect(added(page)).toBeFocused();
+  await expect(sheet(page)).toHaveCount(0);
+  expect(Math.abs((await continueAt()) - at)).toBeLessThan(2);
+});

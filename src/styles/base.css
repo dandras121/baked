@@ -2,7 +2,10 @@
 
 html {
   color: var(--colour-ink);
-  background: var(--colour-paper);
+  /* The ground under everything: white. Safari shows it behind its bottom bar while the page is held still (the menu,
+     a dialog, a page change), and in the bounce past either end; the paper drew a grey-lilac strip there (Bohoka's
+     iPhone video 2026-12-16: „sosem akarom látni a sávot”). The pages keep their own ground (page-shell). */
+  background: var(--colour-white);
   font: var(--type-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

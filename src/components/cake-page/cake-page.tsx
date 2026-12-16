@@ -4,6 +4,7 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -38,6 +39,7 @@ import styles from "./cake-page.module.css";
 import { OptionBlock, Pill } from "./option-block";
 import { PriceFigure } from "./price-figure";
 import { revealProblem } from "@/motion/reveal-problem";
+import { isMotionReduced } from "@/motion/reduced-motion";
 
 const ERROR_ORDER = (cake: CakePageData) => [
   ...cake.options.map((o) => `option-${o.id}`),
@@ -161,15 +163,40 @@ export function CakePage({
     setErrors(now);
   };
 
+  // Where “Add to your order” is on screen when it is pressed: the answer's first button comes to that very place,
+  // so the page does not move when the form gives way to “Added to your order” (Bohoka 2026-12-16: „ne ugorjon az
+  // oldal sehova … smooth”).
+  const addAt = useRef<number | null>(null);
   const submit = (plain: boolean) => {
     const form = formRef.current;
     if (!form || pending) return;
+    addAt.current =
+      form.querySelector(`.${styles.add}`)?.getBoundingClientRect().top ?? null;
     if (plainRef.current) plainRef.current.value = plain ? "1" : "";
     const data = new FormData(form);
     startTransition(() => formAction(data));
   };
 
   const done = state.kind === "added" || state.kind === "cap";
+  useLayoutEffect(() => {
+    const at = addAt.current;
+    addAt.current = null;
+    if (!done || at === null) return;
+    const panel = document.querySelector<HTMLElement>(
+      'section[aria-labelledby="added-heading"], section[aria-labelledby="cap-heading"]',
+    );
+    if (!panel) return;
+    const first = panel.querySelector<HTMLElement>("a[href], button") ?? panel;
+    const shift = first.getBoundingClientRect().top - at;
+    // Before the first paint of the answer: the swap is never seen as a jump.
+    if (Math.abs(shift) > 0.5)
+      window.scrollTo({ top: window.scrollY + shift, behavior: "instant" });
+    if (!isMotionReduced())
+      panel.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 320,
+        easing: "cubic-bezier(0.2, 0, 0, 1)",
+      });
+  }, [state, done]);
   // The “My order” button reads the order again once a cake was added (slice 4.2c).
   useEffect(() => {
     if (state.kind === "added")
