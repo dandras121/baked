@@ -71,6 +71,13 @@
   }
 }
 
+/* Wider than 1280 the column is the page's composition: the full width, Home's narrower (responsive.css). */
+@media (min-width: 1281px) {
+  .pageWidth {
+    max-width: calc(1280 * var(--u));
+  }
+}
+
 /* Skip link: hidden until it gets keyboard focus, then shown at the top left above the header. */
 .skip {
   position: fixed;

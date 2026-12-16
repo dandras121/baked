@@ -63,7 +63,7 @@ test("R§3.2 tablet type = max(0.8 × desktop, min(desktop, 14)); fixed at every
   }
 });
 
-test("R§2–4 horizontal sizes: 355 design px = 284 at 1024, fluid between, 355 at 1280; above, half of the extra width (Bohoka 2026-11-04)", async ({
+test("R§2–4 horizontal sizes: 355 design px = 284 at 1024, fluid between, 355 at 1280; above, with the full width (Bohoka 2026-12-16)", async ({
   page,
 }) => {
   const cases: [number, number][] = [
@@ -71,8 +71,8 @@ test("R§2–4 horizontal sizes: 355 design px = 284 at 1024, fluid between, 355
     [1024, 284],
     [1200, 355 * (1200 / 1280)],
     [1280, 355],
-    // Above 1280 the layout grows by half of the extra width: 1600 → a 1440 composition.
-    [1600, 355 * (1440 / 1280)],
+    // Above 1280 the pages fill the width (Bohoka 2026-12-16, 2 B): 1600 → a 1600 composition.
+    [1600, 355 * (1600 / 1280)],
   ];
   for (const [width, expected] of cases) {
     await page.setViewportSize({ width, height: 900 });
@@ -92,16 +92,50 @@ test("R§2–4 horizontal sizes: 355 design px = 284 at 1024, fluid between, 355
   ).toBeCloseTo((274 * 360) / 402, 0);
 });
 
-test("R§4 above 1280 the content column takes half of the extra width, centred; the band runs edge to edge (Bohoka 2026-11-04)", async ({
+test("R§4 above 1280 the pages fill the width (Bohoka 2026-12-16, 2 B); Home keeps its column, half of the extra width (2026-11-04)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/dev/layout");
   const content = await page.locator("h1").locator("..").boundingBox();
   const band = await page.locator("h1").locator("../..").boundingBox();
-  expect(content!.width).toBeCloseTo(1440, 0);
-  expect(content!.x).toBeCloseTo(80, 0);
+  expect(content!.width).toBeCloseTo(1600, 0);
+  expect(content!.x).toBeCloseTo(0, 0);
   expect(band!.width).toBe(1600);
+  /** The width of 1280 design px on the page, read where the page's content is. */
+  const composition = () =>
+    page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.width = "calc(1280 * var(--u))";
+      document.querySelector("main")!.append(probe);
+      const w = probe.getBoundingClientRect().width;
+      probe.remove();
+      return w;
+    });
+  for (const [width, home] of [
+    [1600, 1440],
+    [1920, 1600],
+    [2560, 1920],
+    [3000, 1920],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/faq");
+    expect(await composition(), `/faq at ${width}`).toBeCloseTo(
+      Math.min(width, 2560),
+      0,
+    );
+    await page.goto("/");
+    expect(await composition(), `Home at ${width}`).toBeCloseTo(home, 0);
+  }
+  // Inside the site too: Next.js keeps a page left in the document (hidden), and that must not count.
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/");
+  await page.locator("header").getByRole("link", { name: "FAQ" }).click();
+  await page.waitForURL("**/faq");
+  await expect.poll(composition).toBeCloseTo(1920, 0);
+  await page.goBack();
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect.poll(composition).toBeCloseTo(1600, 0);
 });
 
 test("R§1 the header slot is sticky on every band", async ({ page }) => {

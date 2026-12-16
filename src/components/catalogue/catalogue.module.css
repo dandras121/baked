@@ -544,6 +544,27 @@
   }
 }
 
+/* Large screens (Bohoka 2026-12-16): the cards keep their 1280 size; the extra width goes evenly into the gaps and
+   the sides, and a fourth card comes into the row as soon as it fits with the drawn 28 px gaps and 40 px sides
+   (4 × 381.33 + 3 × 28 + 2 × 40 = 1689.33): one more, no more, so a page of 12 fills its rows. Measured on the page's
+   own width (the size container .shell), not the window's, which counts a scrollbar. */
+@media (min-width: 1281px) {
+  .grid {
+    --u: 1px;
+    grid-template-columns: repeat(3, 381.33px);
+    justify-content: space-evenly;
+    gap: 36px 28px;
+    width: auto;
+    margin-inline: 40px;
+  }
+
+  @container (min-width: 1689.33px) {
+    .grid {
+      grid-template-columns: repeat(4, 381.33px);
+    }
+  }
+}
+
 /* Tablet: two big cards in a row across the page, 40 px from its sides (Bohoka 2026-12-10). The pills and the search
    are laid out as on the desktop, at their 1280 size: one design px is one CSS px there, and the type scale is 1. */
 @media (min-width: 768px) and (max-width: 1119.98px) {

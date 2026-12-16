@@ -512,3 +512,42 @@ test("axe: no violations while searching and when nothing is found", async ({
     path: testInfo.outputPath(`${testInfo.project.name}_none.png`),
   });
 });
+
+test("large screens: the cards keep their 1280 size, spread evenly, and a fourth comes in once it fits with 28 px gaps (Bohoka 2026-12-16)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "sets its own viewport");
+  for (const [width, columns] of [
+    [1280, 3],
+    [1440, 3],
+    [1680, 3],
+    [1700, 4],
+    [1920, 4],
+    [2560, 4],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/cakes");
+    await expect(page.locator("[data-cake-card]").first()).toBeVisible();
+    const row = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll("[data-cake-card]")].map(
+        (c) => c.getBoundingClientRect(),
+      );
+      const first = cards.filter((c) => Math.abs(c.top - cards[0].top) < 2);
+      return {
+        count: first.length,
+        widths: first.map((c) => c.width),
+        gaps: first.slice(1).map((c, i) => c.left - first[i].right),
+        left: first[0].left,
+        right: document.documentElement.clientWidth - first.at(-1)!.right,
+      };
+    });
+    expect(row.count, `${width}px`).toBe(columns);
+    for (const w of row.widths) expect(w, `${width}px`).toBeCloseTo(381.33, 0);
+    for (const g of row.gaps)
+      expect(g, `${width}px`).toBeGreaterThanOrEqual(27.5);
+    expect(row.left, `${width}px`).toBeGreaterThanOrEqual(39.5);
+    // Evenly: the gaps all alike, the sides as wide as each other.
+    expect(Math.max(...row.gaps) - Math.min(...row.gaps)).toBeLessThan(1.5);
+    expect(Math.abs(row.left - row.right)).toBeLessThan(1.5);
+  }
+});

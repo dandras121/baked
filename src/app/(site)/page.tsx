@@ -48,7 +48,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     getHomeSquares(),
   ]);
   return (
-    <div className={styles.home}>
+    <div className={styles.home} data-wide="column">
       {settings && (
         // LocalBusiness for search engines (§10.12), from Settings.
         <script

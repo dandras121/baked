@@ -38,12 +38,20 @@
 
 /* Large screens: more room, the same words. */
 @media (min-width: 1281px) {
-  /* Gently: of every pixel beyond 1280 the layout takes half (1920 → a 1600 composition, 2560 → 1920); type,
-     buttons and the header keep their drawn size (Bohoka 2026-11-04). Backgrounds still run edge to edge. */
+  /* The pages fill the screen's width (up to 2560): the layout grows with it, type, buttons and the header keep
+     their drawn size (Bohoka 2026-12-16, 2 B: no empty bands beside the page). */
   .shell {
-    --u: calc((1280px + (min(100cqw, 2560px) - 1280px) * 0.5) / 1280);
+    --u: calc(min(100cqw, 2560px) / 1280);
     /* Decorations may reach past the content column; the screen edge is where they stop. */
     overflow-x: clip;
+  }
+
+  /* Home keeps its column (Bohoka 2026-12-16: „a homepage ez maradjon így”): of every pixel beyond 1280 its layout
+     takes half (1920 → a 1600 composition; Bohoka 2026-11-04). A page marks this with data-wide="column"; only the
+     page on show counts (Next.js keeps pages left in the document, hidden with an inline display: none); a copy of
+     the old page (page-entrance.ts) carries its own mark, so it keeps its look while the new page comes. */
+  .shell:has(> main > :not([style*="display: none"]) [data-wide="column"]) {
+    --u: calc((1280px + (min(100cqw, 2560px) - 1280px) * 0.5) / 1280);
   }
 
   :root {
