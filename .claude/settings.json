@@ -1,6 +1,9 @@
 {
   "permissions": {
     "allow": [
+      "Bash",
+      "WebFetch",
+      "WebSearch",
       "mcp__Figma__create_session",
       "mcp__Figma__whoami",
       "mcp__Figma__get_figma_skill",
@@ -11,7 +14,22 @@
       "mcp__Figma__get_motion_context",
       "mcp__Figma__get_libraries",
       "mcp__Figma__search_design_system",
-      "mcp__Figma__download_assets"
+      "mcp__Figma__download_assets",
+      "mcp__Figma__use_figma",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__claude-code-remote__get_environment",
+      "mcp__claude-code-remote__get_session"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git push * main)",
+      "Bash(git reset --hard*)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(rm -rf /*)",
+      "Bash(npx playwright install*)"
     ]
   },
   "hooks": {
