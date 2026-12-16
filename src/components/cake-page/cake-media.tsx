@@ -98,8 +98,16 @@ export function CakeMedia({
     };
   }, []);
 
-  const view = (item: MediaItem | undefined, i: number) => {
-    if (!item) return <div className={styles.placeholder} aria-hidden />;
+  // `landing`: where a card's picture lands when the whole page loads (layout.tsx PAGE_REVEAL; landCardOpen above).
+  const view = (item: MediaItem | undefined, i: number, landing = false) => {
+    if (!item)
+      return (
+        <div
+          className={styles.placeholder}
+          aria-hidden
+          data-card-landing={landing ? "" : undefined}
+        />
+      );
     if (item.kind === "photo")
       return (
         // eslint-disable-next-line @next/next/no-img-element
@@ -136,12 +144,13 @@ export function CakeMedia({
       {/* Desktop and tablet: one main item. */}
       <div className={styles.stage} ref={stage}>
         {items.length === 0
-          ? view(undefined, 0)
+          ? view(undefined, 0, true)
           : items.map((item, i) => (
               <div
                 key={i}
                 className={styles.item}
                 data-item={i}
+                data-card-landing={i === 0 ? "" : undefined}
                 hidden={i !== active}
                 aria-hidden={i !== active || undefined}
               >
@@ -193,7 +202,7 @@ export function CakeMedia({
       >
         {items.length === 0 ? (
           // No photo yet: the placeholder in the drawn 384 × 471 shape (bare, it had no height on the phone).
-          <div className={styles.slide} data-slide>
+          <div className={styles.slide} data-slide data-card-landing>
             {view(undefined, 0)}
           </div>
         ) : (
@@ -202,6 +211,7 @@ export function CakeMedia({
               key={i}
               className={styles.slide}
               data-slide
+              data-card-landing={i === 0 ? "" : undefined}
               inert={i !== active}
             >
               {view(item, i)}

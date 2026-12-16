@@ -4,6 +4,7 @@ import { Ombre } from "@/components/ui/ombre";
 import { usePathname, useRouter } from "next/navigation";
 import { skipNextEntrance } from "@/motion/page-entrance";
 import { afterFrames, glideTo } from "@/motion/page-change";
+import { provideReveal } from "@/motion/page-reveal";
 import {
   useCallback,
   useEffect,
@@ -281,6 +282,50 @@ export function MobileMenu({
       }
     });
   };
+
+  // A page change that loads the whole page while the menu shows its choice (page-reveal.ts): the new page opens
+  // under the menu's circles, and they shrink back to the button as they do here (the reveal below).
+  useEffect(
+    () =>
+      provideReveal(() => {
+        const btn = button.current?.getBoundingClientRect();
+        if (phaseRef.current !== "selecting" || !btn) return null;
+        const g = menuGeometry(
+          { right: btn.right, top: btn.top },
+          { width: window.innerWidth, height: window.innerHeight },
+        );
+        const landscape = window.matchMedia(LANDSCAPE_QUERY).matches;
+        const t = menuTracks(menuRows("selectReverse", landscape), g);
+        // The reveal may have set off here already (the router put the new page in before it found it must load the
+        // whole page): it goes on from where it is.
+        const at = Math.max(0, Number(running.current[0]?.currentTime ?? 0));
+        const track = (name: string, keyframes: Keyframe[]) => ({
+          pseudo: `::view-transition-old(${name})`,
+          keyframes,
+          duration: t.duration,
+          delay: -at,
+        });
+        return {
+          kind: "menu",
+          names: [
+            [pink.current, "bbl-menu-pink"],
+            [white.current, "bbl-menu-white"],
+            [items.current, "bbl-menu-items"],
+            [social.current, "bbl-menu-social"],
+            [document.querySelector("[data-header-bar]"), "bbl-header-bar"],
+            [button.current, "bbl-menu-button"],
+          ],
+          tracks: [
+            track("bbl-menu-pink", t.pink),
+            track("bbl-menu-white", t.white),
+            track("bbl-menu-items", t.menu),
+            track("bbl-menu-social", t.social),
+          ],
+          arrow: { keyframes: t.arrow, duration: t.duration, delay: -at },
+        };
+      }),
+    [],
+  );
 
   // The reveal starts at 300 ms, or as soon as the new route has rendered if that takes longer.
   useEffect(() => {

@@ -1,0 +1,186 @@
+/* A page change that loads the whole page (src/motion/page-reveal.ts; Bohoka's video 2026-12-16): the old page is gone,
+   so the browser's pictures of it (a cross-document view transition) show it while the new page opens as it would
+   inside the app. The old page names its parts as it is left; the new page sets html[data-page-reveal] to the kind
+   before its first frame (layout.tsx PAGE_REVEAL) and the rules below play it. Public pages only (this file is the
+   site layout's; the admin has no motion). With reduced motion there is none: the new page simply shows; nor
+   without JavaScript (every page change and every form's send loads the whole page then: the browser's own
+   cross-fade would run on each, and a tap during it would be lost). */
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* The new page checks for this before it plays a kind (an admin page has none of these rules). */
+:root {
+  --bbl-page-reveal: 1;
+}
+
+/* Every kind: the pictures stand still unless a kind moves them (no cross-fade of the whole page). */
+html[data-page-reveal]::view-transition-group(root) {
+  animation: none;
+}
+
+html[data-page-reveal]::view-transition-old(root),
+html[data-page-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The cookie bar and “My order” stay where they were, over the coming page, till it is in (then they are the new
+   page's own, shown at once: page-reveal.ts takeSteady). As inside the app, they are over the rising page. */
+html[data-page-reveal]::view-transition-group(bbl-cookie-bar),
+html[data-page-reveal]::view-transition-group(bbl-my-order) {
+  z-index: 1;
+  animation: none;
+}
+
+html[data-page-reveal]::view-transition-old(bbl-cookie-bar),
+html[data-page-reveal]::view-transition-old(bbl-my-order) {
+  animation: none;
+}
+
+/* Rise (as page-entrance.css): the new page's content rises from the bottom of the screen over the old page (its
+   picture, which stays as it was left), reaches the header at 480 ms and bounces off it; from then the new page's own
+   white shows in the gaps of the bounces. Only what fits on the screen is drawn (a long page would be one huge
+   picture); the header stays put. */
+html[data-page-reveal="rise"] [data-page-content] {
+  max-height: var(--entrance-from);
+  overflow: clip;
+  background: var(--colour-white);
+  view-transition-name: bbl-page;
+}
+
+html[data-page-reveal="rise"] :has(> [data-page-content]) {
+  background: var(--colour-white);
+}
+
+html[data-page-reveal="rise"]::view-transition-new(root) {
+  animation: bbl-reveal-under 940ms both;
+}
+
+html[data-page-reveal="rise"]::view-transition-group(bbl-page) {
+  animation: none;
+}
+
+html[data-page-reveal="rise"]::view-transition-new(bbl-page) {
+  animation: bbl-reveal-rise 940ms both;
+}
+
+@keyframes bbl-reveal-under {
+  0%,
+  51.06% {
+    opacity: 0;
+  }
+  51.07%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* page-entrance.css bbl-page-entrance's motion (its offsets doubled: that run rests for as long again after it). */
+@keyframes bbl-reveal-rise {
+  0% {
+    translate: 0 var(--entrance-from);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
+  }
+  51.06% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  63.83% {
+    translate: 0 var(--entrance-bounce);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  76.6% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  84.04% {
+    translate: 0 calc(var(--entrance-bounce) * 0.36);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  91.49% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  95.74% {
+    translate: 0 calc(var(--entrance-bounce) * 0.12);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* Menu (ANIM-03): the new page is under the menu at once; the menu's circles, items and social links (pictures of
+   the old page's menu) go as they go inside the app (page-reveal.ts plays their tracks on them, 620 ms). The header
+   bar and the “menu” button are the new page's own, live, over the circles; the button's arrow turns back. */
+html[data-page-reveal="menu"] [data-header-bar] {
+  view-transition-name: bbl-header-bar;
+}
+
+html[data-page-reveal="menu"] [data-menu-button] {
+  view-transition-name: bbl-menu-button;
+}
+
+html[data-page-reveal="menu"]::view-transition-group(*),
+html[data-page-reveal="menu"]::view-transition-old(*),
+html[data-page-reveal="menu"]::view-transition-new(*) {
+  animation: none;
+}
+
+html[data-page-reveal="menu"]::view-transition-old(root),
+html[data-page-reveal="menu"]::view-transition-old(bbl-header-bar),
+html[data-page-reveal="menu"]::view-transition-old(bbl-menu-button) {
+  opacity: 0;
+}
+
+/* As long as inside the app (ANIM-03: 300–920 ms). */
+html[data-page-reveal="menu"]::view-transition-group(root) {
+  animation: bbl-reveal-hold 620ms;
+}
+
+@keyframes bbl-reveal-hold {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+/* Card (card-to-page.ts): the picture on its way out of the card goes on to the cake page's main picture (the same
+   way's last part, 360 ms) and the cake page comes up around it from the white (380 ms), as inside the app. */
+html[data-page-reveal="card"]::view-transition-new(root) {
+  animation: bbl-reveal-in 380ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+
+html[data-page-reveal="card"]::view-transition-group(bbl-card-photo) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.32, 0.12, 0.08, 1);
+}
+
+html[data-page-reveal="card"]::view-transition-image-pair(bbl-card-photo) {
+  isolation: auto;
+}
+
+html[data-page-reveal="card"]::view-transition-old(bbl-card-photo),
+html[data-page-reveal="card"]::view-transition-new(bbl-card-photo) {
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+
+html[data-page-reveal="card"]::view-transition-old(bbl-card-photo) {
+  animation: none;
+}
+
+html[data-page-reveal="card"]::view-transition-new(bbl-card-photo) {
+  animation: bbl-reveal-in 140ms linear 220ms both;
+}
+
+@keyframes bbl-reveal-in {
+  from {
+    opacity: 0;
+  }
+}

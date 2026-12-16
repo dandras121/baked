@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { formatPrice } from "@/lib/money";
 import { PAGE_SETTLED } from "@/motion/page-entrance";
+import { takeSteady } from "@/motion/page-reveal";
 import {
   editHref,
   EMPTY_ORDER,
@@ -35,6 +36,18 @@ export function MyOrderButton() {
   const [seen, setSeen] = useState({ n: 0, pop: 0 });
   const [pending, start] = useTransition();
 
+  // The page before showed the button and the whole page loaded since (page-reveal.ts): the button the first answer
+  // brings shows at once, as it was (no pop: it stayed on screen through the page change).
+  const steady = useRef(false);
+  useEffect(() => {
+    if (takeSteady("order")) steady.current = true;
+  }, []);
+  const holdStill = useCallback((el: HTMLButtonElement | null) => {
+    if (!el || !steady.current) return;
+    steady.current = false;
+    el.dataset.steady = "";
+  }, []);
+
   // Only the newest answer counts: an older, slower one never overwrites it.
   const asked = useRef(0);
   const load = useCallback(async () => {
@@ -42,9 +55,13 @@ export function MyOrderButton() {
     try {
       const r = await fetch("/api/order", { cache: "no-store" });
       const next = (await r.json()) as MyOrder;
-      if (r.ok && mine === asked.current) setOrder(next);
+      if (r.ok && mine === asked.current) {
+        if (!next.lines.length) steady.current = false; // a later first cake pops as usual
+        setOrder(next);
+      }
     } catch {
       // Offline or the server did not answer: the button keeps what it showed.
+      steady.current = false;
     }
   }, []);
 
@@ -120,6 +137,7 @@ export function MyOrderButton() {
       {showsButton(pathname, n) && (
         <button
           key={seen.pop}
+          ref={holdStill}
           type="button"
           className={styles.button}
           aria-haspopup="dialog"

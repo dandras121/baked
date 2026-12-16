@@ -177,8 +177,10 @@ export function PageEntrance() {
         enters={enters}
         onCopy={(show) => (copied.current = show)}
       />
-      {/* The old page's still copy, while a page change is held and the new page rises over it (empty otherwise). */}
-      <div ref={frame} data-entrance-old="" aria-hidden="true" />
+      {/* The old page's still copy, while a page change is held and the new page rises over it (empty otherwise).
+          The page shell's last part: a page that a whole page load opens with a motion is first drawn once the page
+          has come up to here (layout.tsx PAGE_REVEAL). */}
+      <div ref={frame} id="page-end" data-entrance-old="" aria-hidden="true" />
     </>
   );
 }

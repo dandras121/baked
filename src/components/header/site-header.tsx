@@ -41,7 +41,7 @@ export async function SiteHeader() {
           </nav>
         </details>
       </noscript>
-      <div className={`shell ${styles.bar}`}>
+      <div className={`shell ${styles.bar}`} data-header-bar>
         <Ombre name="header" />
         <div className={styles.inner}>
           {/* Decorative emblem, cut by the bar as drawn; it slides in on the first load (ANIM-04, slice 1.3). */}

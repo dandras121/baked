@@ -68,6 +68,12 @@
   animation: my-order-violet 560ms;
 }
 
+/* Kept on screen through a page change that loaded the whole page (src/motion/page-reveal.ts): no pop. */
+.button[data-steady],
+.button[data-steady]::after {
+  animation: none;
+}
+
 @keyframes my-order-violet {
   0%,
   57% {

@@ -17,9 +17,11 @@ import {
   forgetPlace,
   goTo,
   keepPlace,
+  putInPlace,
   toTopHeld,
   type pageLink,
 } from "./page-change";
+import { revealClock, type RevealPart, type RevealPhoto } from "./page-reveal";
 import { isMotionReduced } from "./reduced-motion";
 
 /** The way from the card to the cake page's picture, from the tap (ms). */
@@ -688,6 +690,53 @@ function begin(
     () => {},
   );
   watch(f);
+}
+
+/**
+ * The page came back from the browser's memory (Back) with a card's picture still on its way: the whole cake page had
+ * loaded instead (page-reveal.ts). The cards show as they were, where they were (keepPlace at the hold).
+ */
+export function cardCameBack() {
+  const f = flight;
+  if (!f) return;
+  finish(f, false);
+  if (f.asked) putInPlace();
+}
+
+/**
+ * A page change that loads the whole cake page while a card's picture is on its way (page-reveal.ts): the picture (a
+ * picture of it) goes on to the cake page's main picture there, and the page comes up around it.
+ */
+export function cardReveal(): RevealPart | null {
+  const f = flight;
+  if (!f || f.over || !f.asked) return null;
+  return {
+    kind: "card",
+    names: [[f.fly, "bbl-card-photo"]],
+    photo: wayLeft(f),
+  };
+}
+
+/** The rest of the picture's way, where it is on screen (page-reveal.ts RevealPhoto), in this many steps a second. */
+const NOTE_RATE = 60;
+
+function wayLeft(f: Flight): RevealPhoto {
+  // The layer's own place (it may have been set in the page for the jump to the top).
+  const o = f.layer.getBoundingClientRect();
+  const end = f.way.end;
+  const from = Math.min(
+    end,
+    Math.max(0, Number(f.moves[0]?.currentTime ?? end)),
+  );
+  const ms = end - from;
+  const steps = Math.max(1, Math.ceil((ms / 1000) * NOTE_RATE));
+  const r = (v: number) => Math.round(v * 100) / 100;
+  const boxes: number[][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const p = f.way.at(from + (ms * i) / steps);
+    boxes.push([r(o.left + p.left), r(o.top + p.top), r(p.width), r(p.height)]);
+  }
+  return { zero: revealClock(), ms: r(ms), boxes };
 }
 
 /**

@@ -7,6 +7,7 @@ import { Overlay } from "@/components/ui/overlay";
 import { applyAnalyticsConsent } from "@/lib/analytics";
 import { consentCookie, readConsent, type Consent } from "@/lib/consent";
 import data from "@/motion/keyframes.json";
+import { takeSteady } from "@/motion/page-reveal";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { CookieSwitch, LockIcon } from "./cookie-switch";
 import styles from "./cookie-consent.module.css";
@@ -32,18 +33,21 @@ export function CookieConsent() {
   );
   const [analytics, setAnalytics] = useState(false);
   const barRef = useRef<HTMLElement>(null);
+  /** The page before showed the bar and the whole page loaded since: it is shown at once, as it was (page-reveal.ts). */
+  const steady = useRef(false);
   const descId = useId();
 
   // First paint: read the stored choice; without a valid one the bar comes in after 700 ms (ANIM-15).
   useEffect(() => {
     const stored = readConsent(document.cookie);
+    if (takeSteady("cookie") && !stored) steady.current = true;
     const timer = window.setTimeout(
       () => {
         setConsent(stored);
         if (stored) applyAnalyticsConsent(stored.analytics);
         else setBarState("shown");
       },
-      stored || isMotionReduced() ? 0 : bar.delayMs,
+      stored || isMotionReduced() || steady.current ? 0 : bar.delayMs,
     );
     return () => window.clearTimeout(timer);
   }, []);
@@ -51,7 +55,12 @@ export function CookieConsent() {
   // ANIM-15 in: 24 px up and fade in, 320 ms ease-out. Never takes the focus.
   useEffect(() => {
     const el = barRef.current;
-    if (barState !== "shown" || !el || isMotionReduced()) return;
+    if (barState !== "shown" || !el) return;
+    if (steady.current) {
+      steady.current = false;
+      return;
+    }
+    if (isMotionReduced()) return;
     el.animate(
       [
         { transform: `translateY(${bar.offsetPx}px)`, opacity: 0 },

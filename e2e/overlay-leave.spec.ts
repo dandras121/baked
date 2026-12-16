@@ -26,6 +26,12 @@ async function addLothian(page: Page) {
 }
 
 async function scrolls(page: Page) {
+  // Since the order's steps have no footer (Bohoka 2026-12-15), step 2 fits a 1024 × 1366 window whole:
+  // a lower window gives it something to scroll.
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  const size = page.viewportSize();
+  if (size && tall <= size.height)
+    await page.setViewportSize({ width: size.width, height: tall - 300 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.mouse.move(200, 400);
   await page.mouse.wheel(0, 600);

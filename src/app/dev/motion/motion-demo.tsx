@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { createInputLock } from "@/motion/input-lock";
+import { newVersionSimOn, setNewVersionSim } from "@/motion/new-version-sim";
 import styles from "./motion-page.module.css";
 
 const ACTION_MS = 600;
@@ -137,6 +139,51 @@ export function MotionDemo() {
           Also follows the device setting (Reduce motion).
         </p>
       </section>
+
+      <NewVersionSwitch />
     </div>
+  );
+}
+
+/**
+ * A page left open while a new version went live loads the whole page on its next page change; it opens with the same
+ * motion as inside the site (src/motion/page-reveal.ts). The switch makes every page change in this tab do that.
+ */
+function NewVersionSwitch() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the tab's switch is only readable in the browser
+    setOn(newVersionSimOn());
+  }, []);
+  const toggle = () => {
+    setNewVersionSim(!on);
+    setOn(!on);
+  };
+  return (
+    <section className={styles.row} aria-labelledby="version-h">
+      <h2 id="version-h" className="type-heading-sm">
+        A new version went live (whole-page loads)
+      </h2>
+      <button
+        type="button"
+        className={styles.outline}
+        data-pressable
+        aria-pressed={on}
+        data-testid="new-version"
+        onClick={toggle}
+      >
+        {on ? "New version on every page change: on" : "New version: off"}
+      </button>
+      <p className="type-meta">
+        While it is on, in this tab, every page change loads the whole new page,
+        as on a page left open while a new version went live. It should open
+        just as usual: rising from the bottom, the menu&apos;s circles closing,
+        or a cake card&apos;s picture going on to its page. Turn it off here
+        again, or close the tab.
+      </p>
+      <Link href="/" className={styles.nav} data-pressable="nav">
+        <span data-pressable-content>Go to Home</span>
+      </Link>
+    </section>
   );
 }

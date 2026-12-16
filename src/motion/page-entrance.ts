@@ -31,6 +31,7 @@ import {
   type pageLink,
   whenDrawn,
 } from "./page-change";
+import type { RevealPart } from "./page-reveal";
 import { isMotionReduced } from "./reduced-motion";
 
 export const ENTRANCE_MS = 940;
@@ -661,6 +662,15 @@ function changing() {
 }
 
 /**
+ * The whole new page loads while a page change is on its way or opening here (page-reveal.ts): it opens with the rise
+ * too. (The address may already be the new page's then: the router puts it in before it finds it must load the whole
+ * page.)
+ */
+export function riseReveal(): RevealPart | null {
+  return changing() ? { kind: "rise" } : null;
+}
+
+/**
  * The page change is over (its copy gone, the page at its top): focus scrolls the page again as usual, and the one
  * clicked meanwhile, if any, goes now.
  */
@@ -838,6 +848,28 @@ export function dropHeld(h: Held | null = held, back = false) {
   forgetPlace();
   if (h.asked) late = h.to;
   glideTo(() => afterHold(clear), h.x, h.y);
+}
+
+/**
+ * The page came back from the browser's memory (Back, Forward) with a page change still held on it: the whole new
+ * page had loaded instead (page-reveal.ts). It shows as it was left, where it was (its copy, which looks just the
+ * same, goes); nothing clicked meanwhile follows.
+ */
+export function heldCameBack() {
+  const h = held;
+  if (!h) return;
+  held = null;
+  next = null;
+  h.stop();
+  clearTimeout(h.timer);
+  endGlide();
+  goToTop(h.x, h.y);
+  forgetPlace();
+  h.copy.remove();
+  h.frame.style.opacity = "";
+  if (!h.frame.childElementCount) h.frame.style.clipPath = "";
+  settleHeader();
+  pageChangeOver();
 }
 
 /**
