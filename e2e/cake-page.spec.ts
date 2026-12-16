@@ -281,4 +281,17 @@ test("a photo is a button that opens it large in the middle of the screen; a tou
       })
       .filter({ visible: true }),
   ).toBeFocused();
+  // Opened by a click or a tap: the focus comes back without the ring (Bohoka 2026-12-16).
+  const back = page
+    .getByRole("button", { name: /Sample photo 2 of The Lothian — open large/ })
+    .filter({ visible: true });
+  const ring = () => back.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(await ring()).toBe("none");
+  // Opened with the keyboard: the ring shows when it comes back.
+  await back.press("Enter");
+  await expect(page.getByRole("dialog", { name: "The Lothian" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(back).toBeFocused();
+  expect(await ring()).not.toBe("none");
 });

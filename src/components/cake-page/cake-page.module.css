@@ -62,7 +62,7 @@
   cursor: pointer;
 }
 
-.open:focus-visible {
+.open:focus-visible:not([data-quiet]) {
   outline: 2px solid var(--colour-focus-ring);
   outline-offset: -4px;
 }

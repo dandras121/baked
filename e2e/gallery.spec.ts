@@ -445,7 +445,8 @@ test("ANIM-14 open: the photo's first frame lies exactly on the tile, the tile s
         .evaluate((el) => el.getAnimations().length),
     )
     .toBe(0);
-  expect(await frame.evaluate((el) => el.style.opacity)).toBe("");
+  // The tile comes back as the zoom's `finished` settles, a moment after its last frame.
+  await expect.poll(() => frame.evaluate((el) => el.style.opacity)).toBe("");
 });
 
 test("ANIM-14 reduced motion: opens and closes at once", async ({ page }) => {

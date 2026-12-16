@@ -39,7 +39,12 @@ export function CakeMedia({
   const photos = items.flatMap((item, i) =>
     item.kind === "photo" ? [{ item, i }] : [],
   );
-  const [big, setBig] = useState<{ at: number; closing: boolean } | null>(null);
+  const [big, setBig] = useState<{
+    at: number;
+    closing: boolean;
+    /** Opened with Enter or Space: the focus ring shows when the photo gets the focus back. */
+    keys: boolean;
+  } | null>(null);
   /** The picture on the page that the big view grows from and shrinks back into: the one showing now. */
   const frameOf = (i: number) => {
     const s = stage.current;
@@ -132,9 +137,16 @@ export function CakeMedia({
           data-pressable="picture"
           aria-haspopup="dialog"
           aria-label={`${item.alt} — open large`}
-          onClick={() =>
-            setBig({ at: photos.findIndex((p) => p.i === i), closing: false })
+          onClick={(e) =>
+            setBig({
+              at: photos.findIndex((p) => p.i === i),
+              closing: false,
+              keys: e.detail === 0,
+            })
           }
+          // Back from the big view opened by a click or a tap: the focus returns without its ring (Bohoka
+          // 2026-12-16: „mikor bezárom egy lila keret lesz rajta … ne legyen”); the next Tab shows it again.
+          onBlur={(e) => delete e.currentTarget.dataset.quiet}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -282,11 +294,14 @@ export function CakeMedia({
           requestClose={() => setBig((b) => b && { ...b, closing: true })}
           closing={big.closing}
           onClosed={() => {
-            const at = big.at;
+            const { at, keys } = big;
             setBig(null);
-            frameOf(photos[at].i)
-              ?.querySelector<HTMLElement>("button")
-              ?.focus({ preventScroll: true });
+            const button = frameOf(photos[at].i)?.querySelector<HTMLElement>(
+              "button",
+            );
+            if (!button) return;
+            if (!keys) button.dataset.quiet = "";
+            button.focus({ preventScroll: true });
           }}
         />
       )}
