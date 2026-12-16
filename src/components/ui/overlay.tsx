@@ -345,9 +345,11 @@ export function Overlay({
         e.preventDefault(); // Esc: run our own close
         onClose();
       }}
-      // A link inside goes to another page: the panel closes on the way, so it is not found open on Back.
+      // A link inside goes to another page: the panel closes on the way, so it is not found open on Back. A link
+      // marked data-close-late closes it itself, once its press has played (My order's Continue).
       onClickCapture={(e) => {
         const a = (e.target as Element).closest?.("a[href]");
+        if (a?.hasAttribute("data-close-late")) return;
         if (a && !e.defaultPrevented && e.button === 0) onClose();
       }}
     >

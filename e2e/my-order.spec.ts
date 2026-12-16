@@ -53,6 +53,32 @@ test("the panel lists every cake with its price and the total; Continue goes to 
   await expect(page).toHaveURL(/order\/when$/);
 });
 
+test("Continue: its press plays out first, then the panel closes and the page changes", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "a mouse press");
+  await addLothian(page);
+  await page.goto("/gallery");
+  await myOrder(page).click();
+  const panel = page.getByRole("dialog", { name: "Your order" });
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  const link = panel.getByRole("link", {
+    name: "Continue to date and delivery",
+  });
+  await link.click();
+  // Bohoka 2026-12-16 (B): right after the click the press is still playing and the panel is still open.
+  const right = await link.evaluate((a) => ({
+    pressing: a.getAnimations().some((x) => x.playState === "running"),
+    open: !!a.closest("dialog")?.open,
+    path: location.pathname,
+  }));
+  expect(right).toEqual({ pressing: true, open: true, path: "/gallery" });
+  await expect(page).toHaveURL(/order\/when$/);
+  await expect(panel).toHaveCount(0);
+});
+
 test("Remove takes a cake out at once; the last one hides the button", async ({
   page,
 }) => {

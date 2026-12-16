@@ -1,7 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -12,10 +12,10 @@ import {
 } from "react";
 import type { LineView } from "@/db/draft-repo";
 import { removeFromMyOrder } from "@/app/(site)/order/actions";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { formatPrice } from "@/lib/money";
-import { PAGE_SETTLED } from "@/motion/page-entrance";
+import { changePage, PAGE_SETTLED } from "@/motion/page-entrance";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { takeSteady } from "@/motion/page-reveal";
 import {
@@ -260,12 +260,54 @@ export function MyOrderButton() {
             {formatPrice(order.totalPence)}
           </span>
         </p>
-        <ButtonLink href="/order/when" block>
-          Continue to date and delivery
-          <LinkArrow />
-        </ButtonLink>
+        <ContinueLink onGo={() => setOpen(false)} />
       </Overlay>
     </>
+  );
+}
+
+/** The longest the press of Continue is waited for (ms). */
+const PRESS_WAIT_MS = 600;
+
+/**
+ * “Continue to date and delivery”: its press plays to the end first, then the panel closes and the page changes
+ * (Bohoka 2026-12-16, answer B: about 0.3 s later than closing at once). A click with a modifier key (a new tab) is
+ * left to the browser; reduced motion goes at once.
+ */
+function ContinueLink({ onGo }: { onGo: () => void }) {
+  const router = useRouter();
+  const going = useRef(false);
+  return (
+    <NextLink
+      href="/order/when"
+      className={buttonClasses({ block: true })}
+      data-pressable
+      data-close-late
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+          return;
+        e.preventDefault();
+        if (going.current) return;
+        going.current = true;
+        const a = e.currentTarget;
+        const go = () => {
+          going.current = false;
+          onGo();
+          changePage(router, "/order/when");
+        };
+        const running = isMotionReduced()
+          ? []
+          : a.getAnimations().filter((x) => x.playState === "running");
+        if (!running.length) return go();
+        void Promise.race([
+          Promise.all(running.map((x) => x.finished.catch(() => {}))),
+          new Promise((r) => setTimeout(r, PRESS_WAIT_MS)),
+        ]).then(go);
+      }}
+    >
+      Continue to date and delivery
+      <LinkArrow />
+    </NextLink>
   );
 }
 
