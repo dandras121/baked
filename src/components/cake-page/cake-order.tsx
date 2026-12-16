@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef } from "react";
+import { LOGO_MARK_TICK_PEEK } from "@/components/design-images";
 import type { LineView } from "@/db/draft-repo";
 import { ButtonLink } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
@@ -38,51 +40,66 @@ export function InscriptionBlock({
   );
 }
 
-/** “Added to your order” (1096:9111 · A): the draft so far and the two ways on. Focus goes to its heading. */
+/**
+ * “Added to your order” (1096:9111 · A), as a clean white card (Bohoka 2026-12-16: „modern és letisztult, ne legyen
+ * rajta túl sok fölösleges szöveg”): the heading, the cake just added, the two ways on and one short line. The rest of
+ * the order is behind “My order”. The tick-eyed mascot peeks in head-down from the top-right corner, its plate always
+ * outside the card. Focus goes to the heading.
+ */
 export function AddedPanel({
   lines,
+  lineId,
   cleared = false,
 }: {
   lines: LineView[];
+  /** The line this cake became; without it, the newest line. */
+  lineId?: number;
   /** The old order had been cleared after a day without changes (§10.2); this cake started a new one. */
   cleared?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // No scrolling to it: the page stays where it is (cake-page.tsx keeps the buttons in the place of Add).
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  const line = lines.find((l) => l.id === lineId) ?? lines.at(-1);
   return (
-    <section className={styles.after} aria-labelledby="added-heading">
+    <section
+      className={styles.addedCard}
+      aria-labelledby="added-heading"
+      data-added-card
+    >
+      <span className={styles.peekClip} aria-hidden>
+        <Image
+          className={styles.peek}
+          src={LOGO_MARK_TICK_PEEK}
+          alt=""
+          width={139}
+          height={150}
+          unoptimized
+          data-peek
+        />
+      </span>
       <h2
         id="added-heading"
         ref={heading}
         tabIndex={-1}
-        className={styles.afterTitle}
+        className={styles.addedTitle}
       >
         Added to your order
       </h2>
       {cleared && <Notice title={LINE_COPY.cleared} />}
-      <div className={styles.panel}>
-        <h3 className={styles.sectionLabel}>Your order so far</h3>
-        <ul className={styles.lines}>
-          {lines.map((l) => (
-            <li key={l.id} className={styles.line} data-line={l.id}>
-              <span className={styles.lineTitle}>
-                {l.title}
-                {l.options && (
-                  <span className={styles.lineOptions}>{l.options}</span>
-                )}
-              </span>
-              <span className={styles.linePrice}>
-                {formatPrice(l.pricePence)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className={styles.panelNote}>
-          One date and one delivery for the whole order, however many cakes are
-          in it.
-        </p>
-      </div>
+      {line && (
+        <div className={styles.addedLine} data-line={line.id}>
+          <span className={styles.addedName}>
+            {line.title}
+            {line.options && (
+              <span className={styles.lineOptions}>{line.options}</span>
+            )}
+          </span>
+          <span className={styles.linePrice}>
+            {formatPrice(line.pricePence)}
+          </span>
+        </div>
+      )}
       <div className={styles.actions}>
         <ButtonLink href="/order/when" className={styles.grow}>
           Continue to date and delivery
@@ -92,10 +109,7 @@ export function AddedPanel({
           Add another cake
         </ButtonLink>
       </div>
-      <p className={styles.note}>
-        Nothing is charged yet. You pick a date once the order is complete, and
-        pay at the last step.
-      </p>
+      <p className={styles.addedNote}>Nothing is charged yet.</p>
     </section>
   );
 }

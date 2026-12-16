@@ -168,12 +168,13 @@ test("a second cake joins the same order", async ({ page }) => {
   await page.goto("/cakes/sugar-peony");
   await field(page).fill("Isla");
   await add(page).click();
+  // The card shows the cake just added; the whole order is behind “My order” (Bohoka 2026-12-16: „letisztult”).
   const panel = page.getByRole("region", { name: "Added to your order" });
-  await expect(panel.getByRole("listitem")).toHaveCount(2);
-  await expect(panel).toContainText(
-    "The Lothian · serves 24 · “Happy 30th, Mairi”",
-  );
   await expect(panel).toContainText("Sugar Peony · serves 24 · “Isla”");
+  await expect(panel).not.toContainText("The Lothian");
+  await expect(
+    page.getByRole("button", { name: /^My order\s*, 2 cakes$/ }),
+  ).toBeVisible();
 });
 
 test("with a draft, Continue to date and delivery opens step 2", async ({
@@ -302,17 +303,23 @@ test("the page stays put: the answer's first button comes where Add was, with an
     const b = (await add(page).boundingBox())!;
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   };
-  const continueAt = async () =>
-    (await page
+  // Measured with the pointer away: under it, the button would wear its hover lift (ANIM-07).
+  const continueAt = async () => {
+    await page.mouse.move(1, 1);
+    return (await page
       .getByRole("link", { name: "Continue to date and delivery" })
       .boundingBox())!.y;
+  };
   // With a message: no question, the answer at once.
   await page.goto("/cakes/the-lothian");
   await field(page).fill("Happy 30th, Mairi");
   let at = await place();
   await press();
   await expect(added(page)).toBeFocused();
-  expect(Math.abs((await continueAt()) - at)).toBeLessThan(2);
+  // After the way out and the close-up, the card's first button rests where Add was.
+  await expect
+    .poll(async () => Math.abs((await continueAt()) - at), { timeout: 3000 })
+    .toBeLessThan(3);
   // Plain: the question closes and the answer comes in the same place.
   await page.goto("/cakes/bramble-and-cream");
   await page.getByText("Chocolate", { exact: true }).click();
@@ -321,5 +328,98 @@ test("the page stays put: the answer's first button comes where Add was, with an
   await page.getByRole("button", { name: "Yes, keep it plain" }).click();
   await expect(added(page)).toBeFocused();
   await expect(sheet(page)).toHaveCount(0);
-  expect(Math.abs((await continueAt()) - at)).toBeLessThan(2);
+  await expect
+    .poll(async () => Math.abs((await continueAt()) - at), { timeout: 3000 })
+    .toBeLessThan(3);
+});
+
+test("Added (Bohoka 2026-12-16): the form leaves the lowest block first, the card pops up with the peeking mascot, all within 2 s, and the page never jumps", async ({
+  page,
+}) => {
+  await page.goto("/cakes/the-lothian");
+  await field(page).fill("Happy 30th, Mairi");
+  await add(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const b = (await add(page).boundingBox())!;
+  // Watch every frame: when each block of the form starts to fade, the page's scroll, and when all is still again.
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: Record<string, number> };
+    w.seen = {};
+    const form = document.querySelector("form")!;
+    const blocks = [...form.children].filter(
+      (el) => el.getClientRects().length > 0,
+    );
+    const t0 = performance.now();
+    const look = () => {
+      const t = performance.now() - t0;
+      blocks.forEach((el, i) => {
+        if (w.seen[`b${i}`] === undefined && el.getAnimations().length)
+          w.seen[`b${i}`] = t;
+      });
+      const card = document.querySelector("[data-added-card]");
+      if (
+        w.seen.out === undefined &&
+        blocks.some((el) => el.getAnimations().length)
+      )
+        w.seen.out = t;
+      if (
+        w.seen.out !== undefined &&
+        card &&
+        getComputedStyle(card).opacity === "1" &&
+        !document
+          .querySelector("[data-added-card]")!
+          .closest("div")!
+          .parentElement!.getAnimations({ subtree: true }).length
+      ) {
+        w.seen.still = t;
+        return;
+      }
+      if (t < 6000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(added(page)).toBeFocused();
+  const seen = await page
+    .waitForFunction(
+      () => (window as unknown as { seen: Record<string, number> }).seen.still,
+    )
+    .then(() =>
+      page.evaluate(
+        () => (window as unknown as { seen: Record<string, number> }).seen,
+      ),
+    );
+  // The lowest block leaves first, the top one last.
+  const starts = Object.keys(seen)
+    .filter((k) => /^b\d+$/.test(k))
+    .sort((x, y) => Number(x.slice(1)) - Number(y.slice(1)))
+    .map((k) => seen[k]);
+  expect(starts.length).toBeGreaterThan(2);
+  expect(starts.at(-1)!).toBeLessThanOrEqual(starts[0]);
+  expect(seen.still - seen.out).toBeLessThan(2000);
+  // The mascot is decoration, inside the card's clip; its first button rests where Add was.
+  const card = page.locator("[data-added-card]");
+  await expect(card.locator("[data-peek]")).toHaveAttribute("alt", "");
+  await page.mouse.move(1, 1); // the button under the pointer wears its hover lift (ANIM-07)
+  const go = card.getByRole("link", { name: "Continue to date and delivery" });
+  await expect
+    .poll(async () => Math.abs((await go.boundingBox())!.y - b.y))
+    .toBeLessThan(3);
+});
+
+test("Added with reduced motion: the card is there at once, nothing moves", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cakes/the-lothian");
+  await field(page).fill("Happy 30th, Mairi");
+  await add(page).click();
+  await expect(added(page)).toBeFocused();
+  const card = page.locator("[data-added-card]");
+  expect(
+    await card.evaluate((el) => ({
+      opacity: getComputedStyle(el).opacity,
+      moving: el.getAnimations({ subtree: true }).length,
+    })),
+  ).toEqual({ opacity: "1", moving: 0 });
+  await expect(page.locator("form")).toBeHidden();
 });

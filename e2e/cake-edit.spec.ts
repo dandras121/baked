@@ -17,6 +17,15 @@ async function addLothian(page: Page, text: string) {
   return Number(await item.getAttribute("data-line"));
 }
 
+/** The order's lines, read from the “My order” panel once the last cake has arrived. */
+async function orderLines(page: Page, cakes: number) {
+  const button = page.getByRole("button", {
+    name: new RegExp(`^My order\\s*, ${cakes} cakes?$`),
+  });
+  await button.click();
+  return page.getByRole("dialog").getByRole("listitem");
+}
+
 test("edit mode loads the line, says Save this cake, saves in place and returns to the step", async ({
   page,
 }) => {
@@ -35,10 +44,11 @@ test("edit mode loads the line, says Save this cake, saves in place and returns 
   // The order still has two cakes, the edited one in its place.
   const third = await addLothian(page, "Third");
   expect(third).toBeGreaterThan(first);
-  await expect(page.locator("[data-line]")).toHaveText([
-    /The Lothian · serves 40 · “First, changed”/,
-    /The Lothian · serves 24 · “Second”/,
-    /The Lothian · serves 24 · “Third”/,
+  // The card shows the cake just added; the whole order is in “My order” (Bohoka 2026-12-16).
+  await expect(await orderLines(page, 3)).toHaveText([
+    /^The Lothian.*serves 40“First, changed”/,
+    /^The Lothian.*serves 24“Second”/,
+    /^The Lothian.*serves 24“Third”/,
   ]);
 });
 
@@ -50,7 +60,7 @@ test("leaving edit mode without saving changes nothing", async ({ page }) => {
   await page.goto("/cakes/sugar-peony");
   await field(page).fill("Peony");
   await page.getByRole("button", { name: "Add to your order" }).click();
-  await expect(page.locator("[data-line]").first()).toContainText("“Keep me”");
+  await expect((await orderLines(page, 2)).first()).toContainText("“Keep me”");
 });
 
 test("a line that is not in this visitor's order: the page is the normal Add page", async ({

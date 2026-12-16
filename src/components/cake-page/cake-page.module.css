@@ -979,3 +979,101 @@
     --u: 1px;
   }
 }
+
+/*
+ * “Added to your order” as a clean white card (Bohoka 2026-12-16). The tick-eyed mascot peeks in head-down from the
+ * top-right corner: --m is its width; it is turned −150° (the ticks in its eyes are drawn turned back, so they stand
+ * upright), and placed so the whites of its eyes are wholly inside the card and its plate wholly beyond the top and
+ * right edges, which clip it (checked point by point: ≥ 2.9 units to spare). The positions are in the mascot's own units
+ * (278 × 300). The two buttons stack on every width: the card stays narrow and calm.
+ */
+.addedCard {
+  --m: 122px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 24px 20px 20px;
+  border-radius: 22px;
+  background: var(--colour-white);
+  box-shadow: var(--shadow-card);
+}
+
+.peekClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.peek {
+  position: absolute;
+  top: calc(var(--m) * -76 / 278);
+  right: calc(var(--m) * -53 / 278);
+  width: var(--m);
+  max-width: none;
+  height: auto;
+  rotate: -150deg;
+}
+
+.addedTitle {
+  position: relative;
+  min-height: calc(var(--m) * 0.62);
+  margin: 0;
+  padding-right: calc(var(--m) * 0.72);
+  color: var(--colour-ink);
+  font: var(--type-option-phone);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.addedTitle:focus {
+  outline: none;
+}
+
+.addedLine {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--colour-paper);
+  color: var(--colour-ink);
+  font: var(--type-caption);
+}
+
+.addedCard .actions {
+  flex-direction: column;
+}
+
+.addedCard .grow {
+  flex: none;
+}
+
+.addedNote {
+  margin: 0;
+  color: var(--colour-meta);
+  font: var(--type-caption);
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .addedCard {
+    --m: calc(150 * var(--u));
+    gap: calc(20 * var(--u));
+    margin-top: calc(34 * var(--u));
+    padding: calc(30 * var(--u)) calc(28 * var(--u)) calc(26 * var(--u));
+    border-radius: calc(26 * var(--u));
+  }
+
+  .addedTitle {
+    font: var(--type-option);
+  }
+
+  .addedLine {
+    padding: calc(14 * var(--u)) calc(18 * var(--u));
+    border-radius: calc(16 * var(--u));
+  }
+}

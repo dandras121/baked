@@ -6,6 +6,7 @@
 // iPad video 2026-12-16; copy.ts), and a new page's pictures came late. The files stay in /public too: the admin,
 // the e-mails and the app icons use them there.
 import logoMark from "../../public/brand/logo-mark.svg";
+import logoMarkTickPeek from "../../public/brand/logo-mark-tick-peek.svg";
 import wordmark from "../../public/brand/wordmark.svg";
 import glow1100 from "../../public/home/glow-1100.webp";
 import glow400 from "../../public/home/glow-400.webp";
@@ -20,6 +21,8 @@ const srcSet = (widths: [Picture, number][]) =>
 
 /** The emblem: the header's (ANIM-04), the footer's mascot and the order greeting's. */
 export const LOGO_MARK: string = (logoMark as Picture).src;
+/** The mascot with ticks for eyes, drawn to peek head-down from a corner at rotate(-150deg) (“Added to your order”). */
+export const LOGO_MARK_TICK_PEEK: string = (logoMarkTickPeek as Picture).src;
 /** “Baked by Linda”: the header's and the footer's. */
 export const WORDMARK: string = (wordmark as Picture).src;
 

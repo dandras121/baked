@@ -41,6 +41,8 @@ export type AddState = {
   values: AddValues;
   /** The cookie's draft had been cleared after a day without changes, so this cake started a new order (§10.2). */
   cleared?: boolean;
+  /** Added: the line this cake became (the “Added to your order” card shows it alone, Bohoka 2026-12-16). */
+  lineId?: number;
 };
 
 export type LoadedLine = {
@@ -175,6 +177,7 @@ export async function addToOrder(
       ...base,
       kind: "added",
       cleared,
+      lineId: result.lineId,
       lines: await draftLineViews(db, result.draftId),
     };
   } finally {
