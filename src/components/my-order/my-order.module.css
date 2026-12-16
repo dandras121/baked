@@ -171,11 +171,16 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  /* Scrolled by wheel, trackpad or finger only: no scroll bar (Bohoka 2026-12-16). */
+  scrollbar-width: none;
   list-style: none;
 }
 
 /* Each cake in its own white box with the soft shadow, no rule between them (Bohoka 2026-12-11). */
+.lines::-webkit-scrollbar {
+  display: none;
+}
+
 .line {
   display: flex;
   flex-shrink: 0;

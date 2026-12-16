@@ -222,3 +222,17 @@ test("each cake sits in its own white box with the soft shadow, no rule between 
   });
   expect(Math.round(gap)).toBe(12);
 });
+
+test("the list scrolls without a scroll bar (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  await addLothian(page, "One");
+  await page.goto("/cakes");
+  await myOrder(page).click();
+  const list = page.getByRole("dialog", { name: "Your order" }).locator("ul");
+  await expect(list).toHaveCSS("scrollbar-width", "none");
+  // Chromium and WebKit draw their own bar unless it is hidden by the pseudo-element too: no room is taken by one.
+  expect(
+    await list.evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth),
+  ).toBe(0);
+});

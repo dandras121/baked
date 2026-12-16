@@ -33,6 +33,7 @@ import {
 } from "./page-change";
 import type { RevealPart } from "./page-reveal";
 import { isMotionReduced } from "./reduced-motion";
+import { CANCEL_EASING, CANCEL_MS } from "./scale-rows";
 
 export const ENTRANCE_MS = 940;
 
@@ -353,6 +354,11 @@ export function copyOldPage(
         // a motion the copy cannot take: it shows where the style puts it
       }
     }
+    // A pressable caught growing, pressed or grown under the pointer (ANIM-07, marked data-raised) plays its motion to
+    // the end and then goes back to rest: nothing points at the copy, so it never stays grown while the new page comes
+    // (Bohoka 2026-12-16: „soha ne fagyjon be”).
+    for (const el of copy.querySelectorAll<HTMLElement>("[data-raised]"))
+      toRest(el);
     for (const { i, left, top } of scrolled) {
       to[i].scrollLeft = left;
       to[i].scrollTop = top;
@@ -373,6 +379,30 @@ export function copyOldPage(
       );
     return { copy, coming };
   };
+}
+
+/** A pressable in the old page's copy: once its own motions are over, back to its resting size (copyOldPage). */
+function toRest(el: HTMLElement) {
+  const settle = () => {
+    if (!el.isConnected) return;
+    const from = getComputedStyle(el).transform;
+    const rest = () => {
+      for (const a of el.getAnimations()) a.cancel();
+      el.style.transform = "";
+    };
+    if (from === "none" || from === "matrix(1, 0, 0, 1, 0, 0)") return rest();
+    if (isMotionReduced()) return rest();
+    for (const a of el.getAnimations()) a.cancel();
+    el.style.transform = from;
+    el.animate([{ transform: from }, { transform: "none" }], {
+      duration: CANCEL_MS,
+      easing: CANCEL_EASING,
+      fill: "forwards",
+    });
+  };
+  const going = el.getAnimations().filter((a) => a.playState === "running");
+  if (!going.length) return settle();
+  void Promise.all(going.map((a) => a.finished)).then(settle, () => {});
 }
 
 /** The look of what is pointed at, pressed or focused, taken over by the copy (copyOldPage). */

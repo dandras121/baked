@@ -779,3 +779,62 @@ test("on an iPhone or iPad, from a page scrolled down: the page glides to its to
   await expect(page).toHaveURL(/\/terms$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(from);
 });
+
+test("a pressed button never stays grown in the old page's copy: its click plays through, then it rests (Bohoka 2026-12-16)", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, "hover needs a mouse");
+  await page.goto("/cakes/the-lothian");
+  await page.getByRole("textbox", { name: /Inscription/ }).fill("Hi");
+  await page.getByRole("button", { name: /^Add to your order/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Added to your order" }),
+  ).toBeVisible();
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  const link = page
+    .locator("[data-added-card]")
+    .getByRole("link", { name: "Continue to date and delivery" });
+  const box = (await link.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x - 200, y);
+  await page.mouse.move(x, y, { steps: 5 });
+  await page.waitForTimeout(500);
+  // The copy's button, sampled every frame: [ms since the release, its scale].
+  await page.evaluate(() => {
+    const w = window as unknown as { __scales: [number, number][] };
+    w.__scales = [];
+    const t0 = performance.now();
+    const tick = () => {
+      const a = [...document.querySelectorAll("[inert] a")].find((el) =>
+        el.textContent?.includes("Continue to date and delivery"),
+      );
+      if (a) {
+        const m = getComputedStyle(a).transform;
+        const k = m === "none" ? 1 : parseFloat(/matrix\(([^,]+)/.exec(m)![1]);
+        w.__scales.push([performance.now() - t0, k]);
+      }
+      if (performance.now() - t0 < 3000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.mouse.down();
+  await page.waitForTimeout(90);
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/order\/when$/);
+  await page.waitForTimeout(1500);
+  const scales = await page.evaluate(
+    () => (window as unknown as { __scales: [number, number][] }).__scales,
+  );
+  expect(scales.length).toBeGreaterThan(0);
+  // The release played on in the copy (it grew back past its pressed size) …
+  expect(Math.max(...scales.map(([, k]) => k))).toBeGreaterThan(1.05);
+  // … and it came back to rest well before the copy went: never left grown.
+  const last = scales.at(-1)!;
+  if (last[0] > 800) expect(last[1]).toBeLessThan(1.002);
+  const late = scales.filter(([t]) => t > 800);
+  for (const [, k] of late) expect(k).toBeLessThan(1.002);
+});
