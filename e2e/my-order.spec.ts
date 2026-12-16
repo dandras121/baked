@@ -236,3 +236,35 @@ test("the list scrolls without a scroll bar (Bohoka 2026-12-16)", async ({
     await list.evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth),
   ).toBe(0);
 });
+
+test("a list that scrolls shows a part of the next cake at its foot, so it is clear there is more (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  test.slow();
+  for (let i = 1; i <= 5; i++) await addLothian(page, `Cake ${i}`);
+  await page.goto("/cakes");
+  await myOrder(page).click();
+  const list = page.getByRole("dialog", { name: "Your order" }).locator("ul");
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  const cut = await list.evaluate((ul: HTMLElement) => {
+    const bottom = ul.getBoundingClientRect().bottom;
+    const boxes = [...ul.children].map((li) => li.getBoundingClientRect());
+    const half = boxes.find((r) => r.top < bottom && r.bottom > bottom);
+    return {
+      scrolls: ul.scrollHeight > ul.clientHeight + 1,
+      more: ul.hasAttribute("data-more"),
+      shown: half ? (bottom - half.top) / half.height : null,
+    };
+  });
+  if (!cut.scrolls) return; // everything fits (a tall screen): nothing to hint at
+  expect(cut.more).toBe(true);
+  // A part of the next box shows: not none, not most of it.
+  expect(cut.shown).not.toBeNull();
+  expect(cut.shown!).toBeGreaterThan(0.15);
+  expect(cut.shown!).toBeLessThan(0.5);
+  // Scrolled to the end, the foot no longer fades.
+  await list.evaluate((ul) => ul.scrollTo(0, ul.scrollHeight));
+  await expect(list).toHaveAttribute("data-end", "");
+});

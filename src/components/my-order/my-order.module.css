@@ -174,6 +174,16 @@
   /* Scrolled by wheel, trackpad or finger only: no scroll bar (Bohoka 2026-12-16). */
   scrollbar-width: none;
   list-style: none;
+  position: relative; /* (the boxes are measured from it: fitList) */
+}
+
+/* A part of the next cake shows at the foot and fades out, so it is clear the list goes on (fitList). */
+.lines[data-more]:not([data-end]) {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--peek, 40px)),
+    rgb(0 0 0 / 0.3)
+  );
 }
 
 /* Each cake in its own white box with the soft shadow, no rule between them (Bohoka 2026-12-11). */

@@ -2,7 +2,14 @@
 
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { LineView } from "@/db/draft-repo";
 import { removeFromMyOrder } from "@/app/(site)/order/actions";
 import { ButtonLink } from "@/components/ui/button";
@@ -126,6 +133,22 @@ export function MyOrderButton() {
     };
   }, [pathname]);
 
+  // When the list scrolls, a part of the next cake always shows at its foot, fading out, so it is clear there is
+  // more (Bohoka 2026-12-16: no scroll bar, so the list must not look as if it ended there).
+  const list = useRef<HTMLUListElement | null>(null);
+  const listRef = useCallback((ul: HTMLUListElement | null) => {
+    list.current = ul;
+    if (ul) fitList(ul);
+  }, []);
+  useEffect(() => {
+    const refit = () => list.current && fitList(list.current);
+    window.addEventListener("resize", refit);
+    return () => window.removeEventListener("resize", refit);
+  }, []);
+  useLayoutEffect(() => {
+    if (list.current) fitList(list.current);
+  }, [order.lines.length]);
+
   const n = order.lines.length;
   if (n !== seen.n)
     setSeen({ n, pop: seen.n > 0 && n > seen.n ? seen.pop + 1 : seen.pop });
@@ -191,7 +214,12 @@ export function MyOrderButton() {
         kind={kind}
         classNames={{ panel: styles.panel, body: styles.body }}
       >
-        <ul className={styles.lines} aria-busy={pending || undefined}>
+        <ul
+          ref={listRef}
+          className={styles.lines}
+          aria-busy={pending || undefined}
+          onScroll={(e) => markEnd(e.currentTarget)}
+        >
           {order.lines.map((l) => (
             <li key={l.id} className={styles.line} data-line={l.id}>
               <div className={styles.text}>
@@ -274,4 +302,48 @@ async function vanish(li: HTMLElement) {
     ],
     { duration: 260, easing: EASE, fill: "forwards" },
   ).finished;
+}
+
+/** How much of the next cake's box shows at the list's foot when the list scrolls. */
+const PEEK = 0.3;
+
+/**
+ * Cuts a list that scrolls just inside a cake's box, a part of it showing (PEEK), never between two boxes; the CSS
+ * height (46dvh) stays the most it may take. Measured on the layout (offsetTop), so the panel's pop does not count.
+ */
+function fitList(ul: HTMLUListElement) {
+  // Not drawn yet (the modal opens a moment after the list is put in): measured on the next frame.
+  if (!ul.getClientRects().length) {
+    requestAnimationFrame(() => {
+      if (ul.isConnected && ul.getClientRects().length) fitList(ul);
+    });
+    return;
+  }
+  ul.style.maxHeight = "";
+  const cap = ul.clientHeight;
+  const more = ul.scrollHeight > cap + 1;
+  ul.toggleAttribute("data-more", more);
+  if (more) {
+    let cut = 0;
+    let peek = 0;
+    for (const li of ul.children as HTMLCollectionOf<HTMLElement>) {
+      const end = li.offsetTop + li.offsetHeight * PEEK;
+      if (end > cap) break;
+      cut = end;
+      peek = li.offsetHeight * PEEK;
+    }
+    if (cut) {
+      ul.style.maxHeight = `${Math.round(cut)}px`;
+      ul.style.setProperty("--peek", `${Math.round(peek)}px`);
+    }
+  }
+  markEnd(ul);
+}
+
+/** Scrolled to the end: the foot no longer fades (there is nothing more below). */
+function markEnd(ul: HTMLElement) {
+  ul.toggleAttribute(
+    "data-end",
+    ul.scrollTop + ul.clientHeight >= ul.scrollHeight - 1,
+  );
 }
