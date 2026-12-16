@@ -44,14 +44,15 @@ test("desktop and tablet: ‹ › under the picture stop at the ends, the dashes
   await dash.click();
   await expect(next).toBeDisabled();
   await expect(dash).toHaveAttribute("aria-current", "true");
-  // The picture is larger than the drawn 384 (at least 440 design px), and ‹ the dashes › sit under it.
+  // The picture is at least the drawn 384, ‹ the dashes › sit under it, and the whole picture with its controls
+  // fits the first screen (Bohoka 2026-12-16: „férjen el a kép a képernyőn”).
   const pic = (await stage(page).boundingBox())!;
-  const vw = page.viewportSize()!.width;
-  expect(pic.width).toBeGreaterThanOrEqual(
-    vw >= 1120 ? (440 * vw) / 1280 - 1 : 384,
-  );
-  for (const b of [prev, next, dash])
-    expect((await b.boundingBox())!.y).toBeGreaterThan(pic.y + pic.height);
+  expect(pic.width).toBeGreaterThanOrEqual(384);
+  for (const b of [prev, next, dash]) {
+    const r = (await b.boundingBox())!;
+    expect(r.y).toBeGreaterThan(pic.y + pic.height);
+    expect(r.y + r.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
   // The drawn 49 × 27 buttons have a 44 × 44 hit area around them (hit-44).
   for (const b of [prev, next]) {
     const hit = await b.evaluate((el) => {

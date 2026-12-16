@@ -126,18 +126,17 @@ test("← Back to the cake opens the last cake added in edit mode", async ({
   );
 });
 
-test("the cake page shows the stepper at step 1", async ({
+test("the cake page has no checkout stepper: the picture fits the screen instead (Bohoka 2026-12-16)", async ({
   page,
-}, testInfo) => {
+}) => {
   await page.goto("/cakes/the-lothian");
-  if (isPhone(testInfo.project.name))
-    await expect(page.getByText("Step 1 of 4 · The cake")).toBeVisible();
-  else
-    await expect(
-      page
-        .getByRole("navigation", { name: "Checkout steps" })
-        .locator("[aria-current=step]"),
-    ).toContainText("The cake");
+  await expect(
+    page.getByRole("heading", { name: "The Lothian", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Checkout steps" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Step 1 of 4 · The cake")).toHaveCount(0);
 });
 
 test("step 2 has no footer (Bohoka 2026-12-15); the cake page (step 1) keeps it; the header stays", async ({

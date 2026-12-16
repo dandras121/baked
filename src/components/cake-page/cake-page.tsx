@@ -33,7 +33,6 @@ import { formatPrice } from "@/lib/money";
 import { ORDER_CHANGED } from "@/lib/my-order";
 import { inscriptionError, LINE_COPY, optionErrors } from "@/lib/order-line";
 import { AddedPanel, CapPanel, InscriptionBlock } from "./cake-order";
-import { Stepper } from "@/components/checkout/stepper";
 import { CakeMedia } from "./cake-media";
 import styles from "./cake-page.module.css";
 import { OptionBlock, Pill } from "./option-block";
@@ -50,7 +49,7 @@ const ERROR_ORDER = (cake: CakePageData) => [
  * (the smallest pre-selected), Linda's options (§5.8), the inscription and its preview, the live price (ANIM-20),
  * the allergen line (it follows the options) and Add to your order: the cap first, then every option and the
  * inscription, then “Leave the cake plain?”, then “Added to your order” (or the cap notice). Without JavaScript the
- * same form posts to the server, which asks the same questions. The stepper is slice 4.1.
+ * same form posts to the server, which asks the same questions. No checkout stepper here (Bohoka 2026-12-16: the picture fits the screen instead); it starts at step 2.
  */
 export function CakePage({
   cake,
@@ -181,7 +180,6 @@ export function CakePage({
 
   return (
     <>
-      <Stepper current={1} />
       <div className={styles.page}>
         <CakeMedia items={cake.media} name={cake.name} />
         <div className={styles.content}>

@@ -1,6 +1,6 @@
 /*
  * The cake page, step 1 (§5.1). Phone 815:5841 (402 wide); tablet and desktop 609:2889 in desktop design px × --u
- * (the tablet = × 0.8). Media: desktop 1282:9599, phone 815:5879 / 1281:9621. The stepper above comes in 4.1.
+ * (the tablet = × 0.8). Media: desktop 1282:9599, phone 815:5879 / 1281:9621. No checkout stepper above (Bohoka 2026-12-16).
  */
 .page {
   width: calc(402 * var(--u));
@@ -370,14 +370,21 @@
     display: none;
   }
 
-  /* As large as the column allows (520 wide), but no taller than the screen leaves room for with the controls
-     under it, and never smaller than 440 (it was 384; Bohoka 2026-12-10: „minél nagyobbra”). The drawn 384 : 516. */
+  /* As large as the column allows (520 wide), but the whole picture and the controls under it fit the screen
+     under the header (Bohoka 2026-12-16: „inkább férjen el a kép a képernyőn, és ne csak a képnek a fele”): the
+     header, the 64 above, the 20 gap and the 28 controls, 24 to spare. Never narrower than 384 px, on a very short
+     window only (Bohoka 2026-12-10: „minél nagyobbra”). The drawn 384 : 516. */
   .stage {
     position: relative;
     display: block;
     width: min(
       calc(520 * var(--u)),
-      max(calc(440 * var(--u)), calc((100svh - 200px) * 384 / 516))
+      max(
+        384px,
+        calc(
+          (100svh - var(--header-height) - 112 * var(--u) - 24px) * 384 / 516
+        )
+      )
     );
     aspect-ratio: 384 / 516;
   }
