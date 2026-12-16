@@ -210,3 +210,8 @@ li[data-state="now"] .disc {
   color: var(--colour-ink-inverse);
   font-size: 11px;
 }
+
+/* “Start enquiry”, 189 × 50 as drawn (44 px either side of the words). */
+.intro .start {
+  padding-inline: 44px;
+}

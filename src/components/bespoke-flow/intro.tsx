@@ -75,7 +75,9 @@ export function Intro({ onStart }: { onStart: () => void }) {
         if you’re not sure in something, we will figure it out{" "}
         <strong>step by step</strong>
       </p>
-      <Button onClick={onStart}>Start enquiry</Button>
+      <Button className={styles.start} onClick={onStart}>
+        Start enquiry
+      </Button>
     </section>
   );
 }
