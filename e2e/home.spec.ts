@@ -19,7 +19,7 @@ const activeIndex = (page: Page) =>
     els.findIndex((el) => el.getAttribute("data-state") === "active"),
   );
 
-test("the hero has the designed slide and two placeholders, with dashes and a pause button", async ({
+test("the hero has three grey placeholder slides, with dashes and a pause button; the heading is read out only", async ({
   page,
 }) => {
   await page.goto("/");
@@ -31,12 +31,19 @@ test("the hero has the designed slide and two placeholders, with dashes and a pa
   await expect(
     page.getByRole("button", { name: "Pause the slides" }),
   ).toBeVisible();
+  // Bohoka 2026-12-16: only the grey placeholder, nothing of the designed hero (photo, words, buttons).
+  const hero = page.getByTestId("hero");
+  await expect(hero.locator("img, picture")).toHaveCount(0);
+  await expect(hero.getByRole("link")).toHaveCount(0);
   await expect(
-    page.getByTestId("hero").getByRole("link", { name: "Start enquiry" }),
-  ).toHaveAttribute("href", "/bespoke");
-  await expect(
-    page.getByTestId("hero").getByRole("link", { name: "About Linda" }),
-  ).toHaveAttribute("href", "/about");
+    hero.getByRole("heading", { level: 1, name: "Baked by Linda" }),
+  ).toHaveClass(/visually-hidden/);
+  const backgrounds = await hero
+    .locator("[class*=frame]")
+    .evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).backgroundColor),
+    );
+  expect(backgrounds).toEqual(Array(3).fill("rgb(217, 217, 217)"));
 });
 
 test("?hero=live shows the designed hero alone: no dashes, no timer", async ({
@@ -45,7 +52,6 @@ test("?hero=live shows the designed hero alone: no dashes, no timer", async ({
   await page.goto("/?hero=live");
   await expect(page.getByTestId("hero")).toHaveCount(1);
   await expect(page.getByTestId("hero")).toHaveAttribute("data-slides", "1");
-  await expect(page.getByText("Hero slide 2 — placeholder")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Slide \d of/ })).toHaveCount(
     0,
   );
@@ -114,9 +120,8 @@ test("pauses while the mouse is on a control and with keyboard focus inside", as
     ),
   ).toBe(false);
   await live(page);
-  // … a link, a dash or the pause button does.
+  // … a dash or the pause button does.
   for (const control of [
-    page.getByTestId("hero").getByRole("link", { name: "Start enquiry" }),
     page.getByRole("button", { name: "Slide 2 of 3" }),
     page.getByRole("button", { name: "Pause the slides" }),
   ]) {
@@ -125,20 +130,13 @@ test("pauses while the mouse is on a control and with keyboard focus inside", as
       "data-autoplay",
     );
   }
-  await page
-    .getByTestId("hero")
-    .getByRole("link", { name: "Start enquiry" })
-    .hover();
+  await page.getByRole("button", { name: "Pause the slides" }).hover();
   await page.clock.runFor(13000);
   expect(await activeIndex(page)).toBe(0);
 
   await page.mouse.move(0, 0);
-  await page
-    .getByTestId("hero")
-    .getByRole("link", { name: "Start enquiry" })
-    .focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab"); // keyboard focus on Start enquiry
+  await page.getByRole("button", { name: "Pause the slides" }).focus();
+  await page.keyboard.press("Shift+Tab"); // keyboard focus on the dashes
   await page.clock.runFor(13000);
   expect(await activeIndex(page)).toBe(0);
 });
@@ -288,25 +286,15 @@ test("no horizontal scroll and no axe violations", async ({ page }) => {
   expect(axe.violations).toEqual([]);
 });
 
-test("phone hero: the question stays two lines above the supporting line on narrower phones", async ({
+test("phone hero: 402 × 600 at 402, the dashes at the left under it", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "phone", "phone layout");
-  for (const width of [360, 375, 390, 402]) {
-    await page.setViewportSize({ width, height: 902 });
-    await page.goto("/?hero=live");
-    await expect(page.getByTestId("hero")).toHaveCount(1); // the streamed hero has replaced the fallback
-    await page.evaluate(() => document.fonts.ready);
-    const q = (await page
-      .getByRole("heading", { name: /What’s your/ })
-      .boundingBox())!;
-    const body = (await page.locator("[class*=bodyPhone]").boundingBox())!;
-    const lineHeight = await page
-      .getByRole("heading", { name: /What’s your/ })
-      .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-    expect(Math.round(q.height / lineHeight), `${width}px`).toBe(2);
-    expect(q.y + q.height, `${width}px`).toBeLessThanOrEqual(body.y);
-  }
+  await page.goto("/?hero=live");
+  await expect(page.getByTestId("hero")).toHaveCount(1);
+  const box = (await page.locator("[class*=frame]").first().boundingBox())!;
+  expect(box.width).toBeCloseTo(402, 0);
+  expect(box.height).toBeCloseTo(600, 0);
 });
 
 test("tablet portrait: the hero is as tall as it is wide (Bohoka 2026-10-30)", async ({
@@ -324,12 +312,41 @@ test("tablet portrait: the hero is as tall as it is wide (Bohoka 2026-10-30)", a
     const box = (await page.locator("[class*=frame]").first().boundingBox())!;
     expect(Math.abs(box.width - box.height), `${width}px`).toBeLessThan(1.5);
   }
-  // Landscape keeps the wide hero.
+  // Landscape keeps the wide hero (desktop × 0.8): 20% taller than the drawn 524 (Bohoka 2026-12-16).
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto("/?hero=live");
   await expect(page.getByTestId("hero")).toHaveCount(1);
   const wide = (await page.locator("[class*=frame]").first().boundingBox())!;
-  expect(wide.width / wide.height).toBeCloseTo(1202 / 492, 1);
+  expect(wide.width / wide.height).toBeCloseTo(1280 / 628.8, 1);
+});
+
+test("desktop hero: 20% taller (628.8 at 1280), the dashes centred under it (Bohoka 2026-12-16)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "desktop layout");
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByTestId("hero")).toHaveCount(1);
+    const frame = (await page.locator("[class*=frame]").first().boundingBox())!;
+    if (width === 1280) expect(frame.height).toBeCloseTo(628.8, 0);
+    expect(frame.width, `${width}px`).toBeCloseTo(width, 0);
+    // The dashes' middle is the slide's middle; they sit 8 below it; the pause button is to their right.
+    const dashes = (await page
+      .getByRole("button", { name: "Slide 1 of 3" })
+      .locator("xpath=..")
+      .boundingBox())!;
+    expect(
+      Math.abs(dashes.x + dashes.width / 2 - (frame.x + frame.width / 2)),
+      `${width}px`,
+    ).toBeLessThan(1);
+    expect(dashes.y - (frame.y + frame.height)).toBeGreaterThan(7);
+    expect(dashes.y - (frame.y + frame.height)).toBeLessThan(14);
+    const pause = (await page
+      .getByRole("button", { name: "Pause the slides" })
+      .boundingBox())!;
+    expect(pause.x).toBeGreaterThan(dashes.x + dashes.width);
+  }
 });
 
 test("the big Home titles stay on one line on iPad widths", async ({

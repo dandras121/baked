@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 // Slice 0.1 smoke test: the app starts and its first pages render without accessibility violations.
 const pages = [
-  // Home: the hero wordmark is the h1; on the phone it is not drawn, so it is only read out.
+  // Home: the h1 is not drawn above the grey placeholder hero; it is only read out.
   { path: "/", heading: "Baked by Linda" },
   { path: "/dev", heading: "Developer pages" },
   { path: "/dev/tokens", heading: "Design tokens" },
