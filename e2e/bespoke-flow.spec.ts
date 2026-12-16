@@ -228,8 +228,15 @@ test("choosing an occasion: written into the indicator, the step leaves, the nex
   });
   await expect(next).toBeFocused();
   await expect(cards(page)).toHaveCount(0);
+  // (the next step's question marks wave on and on: wait for the rest)
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running"),
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== "running" ||
+          a.effect?.getComputedTiming().endTime === Infinity,
+      ),
   );
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
@@ -261,4 +268,112 @@ test("the occasion by keyboard, and with reduced motion at once", async ({
           .filter((a) => a.playState === "running").length,
     ),
   ).toBe(0);
+});
+
+async function toWhen(page: Page) {
+  await toOccasion(page);
+  await cards(page).filter({ hasText: "Something" }).click();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "For when and for how many?",
+    }),
+  ).toBeFocused();
+}
+
+const sentence = (page: Page) =>
+  page.getByRole("button", {
+    name: "For how many people on which day. Fill it in.",
+  });
+
+test("When and how many: the sentence button waves its question marks; a second later the hint and its arrow come", async ({
+  page,
+}) => {
+  await toWhen(page);
+  const arrived = Date.now();
+  await expect(
+    page.getByText(
+      "you can tell an aproximate data if you’re not sure in something",
+    ),
+  ).toBeVisible();
+  await expect(sentence(page)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "let’s talk about your idea" }),
+  ).toBeVisible();
+
+  // The six question marks wave in reading order: the same 5 % grow, each a little later than the one before.
+  const waves = await sentence(page).evaluate((el) =>
+    el
+      .getAnimations({ subtree: true })
+      .filter((a) => /wave/.test((a as CSSAnimation).animationName))
+      .map((a) => ({
+        delay: Number(a.effect!.getTiming().delay),
+        x: (a.effect as KeyframeEffect).target!.getBoundingClientRect().x,
+      })),
+  );
+  expect(waves).toHaveLength(6);
+  const byX = [...waves].sort((a, b) => a.x - b.x).map((w) => w.delay);
+  expect(byX).toEqual([...byX].sort((a, b) => a - b));
+  expect(new Set(byX).size).toBe(6);
+
+  // The hint waits till the parts have popped up, then a second more.
+  const step = page.locator("[data-body='2'] > div");
+  await expect(step).not.toHaveAttribute("data-hint");
+  await expect(step).toHaveAttribute("data-hint", "true", { timeout: 4000 });
+  expect(Date.now() - arrived).toBeGreaterThan(1000);
+  // The arrow has drawn itself (its window and the arrow inside are back at rest), and the words wobble now and then.
+  await expect
+    .poll(() =>
+      step
+        .locator("[class*=arrowClip]")
+        .evaluate((el) => [
+          getComputedStyle(el).transform,
+          getComputedStyle(el.querySelector("svg")!).transform,
+        ]),
+    )
+    .toEqual(["none", "none"]);
+  const hintAnimations = await step
+    .locator("[class*=hintWords]")
+    .evaluate((el) =>
+      el.getAnimations().map((a) => (a as CSSAnimation).animationName),
+    );
+  expect(hintAnimations.join()).toMatch(/wobble/);
+
+  // The sentence is one button: it grows as every button does (ANIM-07).
+  await sentence(page).hover();
+  await expect
+    .poll(() =>
+      sentence(page).evaluate(
+        (el) => new DOMMatrix(getComputedStyle(el).transform).a,
+      ),
+    )
+    .toBeGreaterThan(1.05);
+  await page.mouse.move(5, 790);
+
+  const axe = await new AxeBuilder({ page })
+    .include("[data-body='2']")
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("When and how many with reduced motion: the hint and arrow are simply there, nothing moves", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toWhen(page);
+  const step = page.locator("[data-body='2'] > div");
+  await expect(step).toHaveAttribute("data-hint", "true", { timeout: 500 });
+  expect(
+    await step.evaluate(
+      (el) =>
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => a.playState === "running").length,
+    ),
+  ).toBe(0);
+  expect(
+    await step
+      .locator("[class*=arrowClip]")
+      .evaluate((el) => getComputedStyle(el).transform),
+  ).toBe("none");
 });

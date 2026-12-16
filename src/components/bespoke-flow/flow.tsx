@@ -13,6 +13,7 @@ import {
 import { Intro } from "./intro";
 import { OccasionStep } from "./occasion";
 import { Stepper } from "./stepper";
+import { WhenStep } from "./when-step";
 import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
 import styles from "./flow.module.css";
 
@@ -176,17 +177,8 @@ function StepsView({
             }}
           />
         ) : (
-          <h1
-            id="bx-step-title"
-            className={styles.stepTitle}
-            tabIndex={-1}
-            data-pop
-          >
-            <span>For</span> <em>when</em> <span>and for</span>{" "}
-            <em>
-              how many<span className={styles.qm}>?</span>
-            </em>
-          </h1>
+          // (filling the blanks in and going on come with slice B3b)
+          <WhenStep onFill={() => {}} onNext={() => {}} />
         )}
       </div>
     </section>

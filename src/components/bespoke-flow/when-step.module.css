@@ -1,0 +1,220 @@
+/*
+ * Step 2, “For when and for how many?” (Figma 1868:14476), drawn on the 1280 × 764 step frame under the indicator
+ * (54): every length × --u. The parts under the title sit where the frame puts them, only centred on the page: the
+ * frame's centred texts sit 12.5 px right of its middle, so the hint and its arrow move left with them (DEVIATIONS).
+ */
+.step {
+  position: relative;
+  /* (its own box: the title's top margin stays inside, so the parts below are placed from the indicator) */
+  display: flow-root;
+  min-height: calc(710 * var(--u));
+}
+
+.sub {
+  position: absolute;
+  top: calc(323 * var(--u));
+  left: 50%;
+  width: calc(413 * var(--u));
+  margin: 0 0 0 calc(-206.5 * var(--u));
+  color: var(--colour-accent);
+  font: 300 calc(24 * var(--u)) / 1.25 var(--font-ui);
+  text-align: center;
+}
+
+/* ---- The sentence: one button ---- */
+.row {
+  position: absolute;
+  top: calc(457 * var(--u));
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.sentence {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--colour-display);
+  font: 400 calc(96 * var(--u)) / 1.2 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.blank {
+  position: relative;
+  display: inline-block;
+  color: var(--colour-placeholder);
+}
+
+.marks {
+  position: absolute;
+  top: calc(20 * var(--u));
+  left: calc(var(--at) * var(--u));
+  width: calc(130 * var(--u));
+  height: calc(80 * var(--u));
+  color: var(--colour-accent);
+  font: 400 calc(64 * var(--u)) / 0.9 var(--font-display);
+  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+}
+
+/* The three marks as drawn: the first leans left, the middle stands a little higher, the last leans right. */
+.mark {
+  position: absolute;
+  top: calc(18 * var(--u));
+  left: 0;
+  transform: rotate(-25.9deg);
+  transform-origin: 0 0;
+}
+
+.mark:nth-child(2) {
+  top: 0;
+  left: calc(43 * var(--u));
+  transform: none;
+}
+
+.mark:nth-child(3) {
+  top: calc(4 * var(--u));
+  left: calc(88 * var(--u));
+  transform: rotate(24.9deg);
+}
+
+.mark > span {
+  display: block;
+  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
+}
+
+/* Each mark grows 5 % and back, the six one after another in reading order, then a rest (Bohoka 2026-12-16). */
+@keyframes wave {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  7.5% {
+    transform: scale(1.05);
+  }
+}
+
+/* 268 wide, as drawn */
+.next > button {
+  padding-inline: calc(37.5px * var(--type-scale));
+}
+
+.next {
+  position: absolute;
+  top: calc(609 * var(--u));
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* ---- “click it to fill it in!” and its arrow ---- */
+.hint {
+  position: absolute;
+  top: calc(328.5 * var(--u));
+  left: calc(1162.2 * var(--u));
+  transform: translate(-50%, -50%) rotate(12.87deg);
+  pointer-events: none;
+}
+
+.hintWords {
+  display: block;
+  color: var(--colour-accent);
+  font: 300 calc(20 * var(--u)) / 1.25 var(--font-ui);
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 200ms ease-out,
+    transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.step[data-hint] .hintWords {
+  opacity: 1;
+  transform: none;
+  /* Now and then the words shake, like a warning. */
+  animation: wobble 2600ms 1100ms infinite;
+}
+
+@keyframes wobble {
+  0%,
+  26%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  10% {
+    transform: rotate(5deg) scale(1.04);
+  }
+  15% {
+    transform: rotate(-3.5deg);
+  }
+  20% {
+    transform: rotate(2deg);
+  }
+}
+
+/*
+ * The arrow draws itself from the words to the sentence: a window slides over it from its right end to its head
+ * while the arrow inside slides the other way, so it stays put and shows bit by bit (transform only).
+ */
+.arrowClip {
+  position: absolute;
+  top: calc(350.8 * var(--u));
+  left: calc(754.1 * var(--u));
+  width: calc(390 * var(--u));
+  height: calc(118 * var(--u));
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+}
+
+.arrow {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  color: var(--colour-accent);
+  transform: translateX(-100%);
+}
+
+.arrowClip,
+.arrow {
+  transition: transform 720ms cubic-bezier(0.45, 0, 0.3, 1) 180ms;
+}
+
+.step[data-hint] .arrowClip,
+.step[data-hint] .arrow {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark > span,
+  .step[data-hint] .hintWords {
+    animation: none;
+  }
+  .hintWords,
+  .arrowClip,
+  .arrow {
+    transition: none;
+  }
+}
+
+:global(html[data-motion="reduce"]) .mark > span,
+:global(html[data-motion="reduce"]) .step[data-hint] .hintWords {
+  animation: none;
+}
+
+:global(html[data-motion="reduce"]) .hintWords,
+:global(html[data-motion="reduce"]) .arrowClip,
+:global(html[data-motion="reduce"]) .arrow {
+  transition: none;
+}
