@@ -63,7 +63,8 @@ test.describe("with a mouse (desktop)", () => {
   test("at rest no text is on a layer of its own (blurred words on Windows: Bohoka 2026-12-16); grown it is, and leaves it after", async ({
     page,
   }) => {
-    // Texts in an element drawn on its own layer: will-change or a transform on it or an ancestor.
+    // Texts in an element drawn on its own layer: will-change, a transform, a filter or a background blur on it or
+    // an ancestor.
     const layered = () =>
       page.evaluate(() => {
         const found: string[] = [];
@@ -84,7 +85,12 @@ test.describe("with a mouse (desktop)", () => {
           ) {
             if (a.matches("[data-skip-link]")) break; // off screen till focused
             const cs = getComputedStyle(a);
-            if (cs.willChange !== "auto" || cs.transform !== "none") {
+            if (
+              cs.willChange !== "auto" ||
+              cs.transform !== "none" ||
+              cs.filter !== "none" ||
+              cs.backdropFilter !== "none"
+            ) {
               found.push(n.textContent.trim().slice(0, 30));
               break;
             }
@@ -92,7 +98,7 @@ test.describe("with a mouse (desktop)", () => {
         }
         return found;
       });
-    for (const path of ["/faq", "/cakes", "/contact"]) {
+    for (const path of ["/", "/faq", "/cakes", "/contact", "/about"]) {
       await page.goto(path);
       await page.waitForTimeout(1500);
       expect(await layered(), path).toEqual([]);
@@ -101,7 +107,44 @@ test.describe("with a mouse (desktop)", () => {
     const label = link.locator("[data-pressable-content]");
     await link.hover();
     await settle(page);
-    expect(await label.evaluate((el) => el.style.willChange)).toBe("transform");
+    // Grown, on a layer that may fade (not one that may move, drawn once at rest size and stretched): its words are
+    // drawn exactly as they are when painted with the page.
+    expect(await label.evaluate((el) => el.style.willChange)).toBe("opacity");
+    const box = (await link.boundingBox())!;
+    const clip = {
+      x: Math.floor(box.x) - 12,
+      y: Math.floor(box.y) - 6,
+      width: Math.ceil(box.width) + 24,
+      height: Math.ceil(box.height) + 12,
+    };
+    const onLayer = await page.screenshot({ clip });
+    await label.evaluate((el) => (el.style.willChange = ""));
+    await page.waitForTimeout(300);
+    const painted = await page.screenshot({ clip });
+    // Pixel by pixel (the PNG bytes may differ by a rounding): at most 3 / 255 apart; stretched it was 70.
+    const maxDiff = await page.evaluate(
+      async ([a, b]) => {
+        const load = async (b64: string) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${b64}`;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.width;
+          c.height = img.height;
+          const x = c.getContext("2d")!;
+          x.drawImage(img, 0, 0);
+          return x.getImageData(0, 0, c.width, c.height).data;
+        };
+        const [p, q] = await Promise.all([load(a), load(b)]);
+        let m = 0;
+        for (let i = 0; i < p.length; i++)
+          m = Math.max(m, Math.abs(p[i] - q[i]));
+        return m;
+      },
+      [onLayer.toString("base64"), painted.toString("base64")],
+    );
+    expect(maxDiff).toBeLessThanOrEqual(3);
+    await label.evaluate((el) => (el.style.willChange = "opacity"));
     await page.mouse.move(5, 400);
     await settle(page, 1000);
     expect(await scaleOf(label)).toBe(1);

@@ -56,7 +56,9 @@ function isDisabled(el: HTMLElement): boolean {
  * While it grows, shrinks or stays grown, an element is drawn on its own layer: painted into the page in between, it
  * left trails of its edges on some desktop GPUs (Bohoka 2026-11-04). Back at its size it returns to the page a moment
  * later: kept on its own layer for good, its words lost the screen's sharp text smoothing and sat between pixels, and
- * looked blurred on Windows screens (Bohoka 2026-12-16).
+ * looked blurred on Windows screens (Bohoka 2026-12-16). The layer is asked for as one that may fade (opacity), not
+ * one that may move: a moving one is drawn once at its resting size and stretched as it grows, so the grown words
+ * were blurred (measured: as sharp as words drawn with the page this way, a quarter less sharp the other way).
  */
 const LAYER_LINGER_MS = 400;
 const lingering = new WeakMap<HTMLElement, number>();
@@ -64,7 +66,7 @@ const lingering = new WeakMap<HTMLElement, number>();
 function keepLayer(target: HTMLElement) {
   clearTimeout(lingering.get(target));
   lingering.delete(target);
-  target.style.willChange = "transform";
+  target.style.willChange = "opacity";
 }
 
 function dropLayerSoon(target: HTMLElement) {

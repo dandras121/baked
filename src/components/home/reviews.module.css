@@ -76,7 +76,9 @@
   border-radius: calc(27 * var(--u));
   background: var(--colour-glass);
   box-shadow: var(--shadow-card), var(--shadow-card-inner);
-  backdrop-filter: blur(var(--blur-glass));
+  /* No background blur (Figma's glass): behind the cards the band is a smooth ground, so the blur changed no pixel by
+     more than 5 / 255, while it put the review's words on a layer of their own, without the screen's sharp text
+     smoothing — blurred on Windows screens (Bohoka 2026-12-16: no text may ever look blurred). */
   cursor: pointer;
 }
 
