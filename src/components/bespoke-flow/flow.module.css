@@ -106,16 +106,25 @@
 }
 
 .stepTitle {
-  margin: calc(62 * var(--u)) 0 0;
+  max-width: calc(800 * var(--u));
+  margin: calc(58 * var(--u)) auto 0;
   color: var(--colour-display);
-  font: 400 calc(155 * var(--u)) / 0.9 var(--font-display);
+  font: 400 calc(128 * var(--u)) / 0.9 var(--font-display);
   font-variation-settings: var(--font-display-axes);
   text-align: center;
   outline: none;
 }
 
-.stepTitle span + span {
+.stepTitle em {
   color: var(--colour-accent);
+  font-style: normal;
+}
+
+/* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+.qm {
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
 }
 
 /* ---- The step indicator ---- */
@@ -214,4 +223,14 @@ li[data-state="now"] .disc {
 /* “Start enquiry”, 189 × 50 as drawn (44 px either side of the words). */
 .intro .start {
   padding-inline: 44px;
+}
+
+/* A letter of an answer being written in (stepper.tsx). */
+.letter {
+  display: inline-block;
+}
+
+/* The line runs out from the step before. */
+.line {
+  transform-origin: 0 50%;
 }

@@ -1,0 +1,228 @@
+/*
+ * Step 1, “The occasion.” (1867:14474), desktop: the title (Fraunces 155, 0.9) 62 design px under the indicator, the
+ * four cards (352 × 206, radius 15, a soft grey glow) two by two, 28 apart, 43 under the title. Every length × --u.
+ * The title's jokes (Bohoka 2026-12-16) are opacity and transform only, each under 0.5 s.
+ */
+.step {
+  padding-bottom: calc(27 * var(--u));
+}
+
+.title {
+  display: grid;
+  justify-items: center;
+  margin: calc(62 * var(--u)) 0 0;
+  font: 400 calc(155 * var(--u)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  white-space: nowrap;
+  outline: none;
+}
+
+.base,
+.layer {
+  grid-area: 1 / 1;
+}
+
+/* The Wedding and Kid's party looks lie over the plain title: each comes in over 180 ms, the plain one goes once it
+   is covered (no two half-faded titles), and comes back at once under the look that leaves. */
+.layer {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.base {
+  transition: opacity 0ms;
+}
+
+.step[data-hover="wedding"] .weddingLayer,
+.step[data-hover="kids"] .kidsLayer {
+  opacity: 1;
+}
+
+.step[data-hover="wedding"] .base,
+.step[data-hover="kids"] .base {
+  opacity: 0;
+  transition: opacity 100ms linear 140ms;
+}
+
+/* ---- the letters that carry a joke ---- */
+/* One line height for these boxes, so a drawing set from their foot sits on the baseline at any size. */
+.oBox,
+.iBox,
+.dotBox,
+.glyphBox {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+}
+
+.hiddenLetter {
+  color: transparent;
+}
+
+.red {
+  color: #ff0000;
+}
+
+/* The baseline lies 0.145 em above these boxes' foot (Fraunces at line height 1, measured). */
+
+/* The bride stands on the baseline where the “i” stood, her head where its dot was. */
+.bride {
+  position: absolute;
+  bottom: 0.145em;
+  left: 50%;
+  width: 0.42em; /* the drawing's 70 × 140 */
+  max-width: none; /* wider than the letter it stands on */
+  height: 0.84em;
+  overflow: visible;
+  translate: -50% 0;
+}
+
+.weddingLayer .bride {
+  transform: translateY(14%) scale(0.5);
+  transform-origin: 50% 100%;
+  transition: transform 160ms ease-in;
+}
+
+.step[data-hover="wedding"] .weddingLayer .bride {
+  transform: none;
+  transition: transform 420ms cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+/* The moustache: on the lower half of the “o”. */
+.moustache {
+  position: absolute;
+  bottom: 0.25em;
+  left: 50%;
+  width: 0.46em;
+  max-width: none;
+  height: auto;
+  translate: -50% 0;
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
+  opacity: 0;
+  transition:
+    transform 160ms ease-in,
+    opacity 120ms linear;
+}
+
+.step[data-hover="adults"] .base .moustache,
+.moustacheOn {
+  transform: none;
+  opacity: 1;
+}
+
+.step[data-hover="adults"] .base .moustache {
+  transition:
+    transform 440ms cubic-bezier(0.34, 1.8, 0.5, 1),
+    opacity 80ms linear;
+}
+
+/* The full stop turns into a question mark: the stop fades, the mark springs up from it with a twist. The mark is the
+   upright one (no WONK: Bohoka wants a question mark never distorted). */
+.dot {
+  display: inline-block;
+  transition: opacity 120ms linear;
+}
+
+.qmark {
+  position: absolute;
+  bottom: 0;
+  left: -0.02em;
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+  transform: translateY(0.05em) rotate(-40deg) scale(0.2);
+  transform-origin: 30% 90%;
+  opacity: 0;
+  transition:
+    transform 160ms ease-in,
+    opacity 120ms linear;
+}
+
+.step[data-hover="else"] .base .dot {
+  opacity: 0;
+}
+
+.step[data-hover="else"] .base .qmark {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 460ms cubic-bezier(0.34, 1.8, 0.5, 1),
+    opacity 100ms linear;
+}
+
+/* ---- the cards ---- */
+.cards {
+  display: grid;
+  grid-template-columns: calc(352 * var(--u)) calc(351 * var(--u));
+  grid-auto-rows: calc(206 * var(--u));
+  gap: calc(28 * var(--u));
+  justify-content: center;
+  margin-top: calc(43 * var(--u));
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: calc(15 * var(--u));
+  background: var(--colour-white);
+  box-shadow: 0 0 calc(26 * var(--u)) rgb(217 217 217 / 0.25);
+  text-align: left;
+  cursor: pointer;
+}
+
+.card[aria-disabled="true"] {
+  cursor: default;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The picture zooms 10 % while the card is pointed at or focused. */
+.step[data-hover="wedding"] [data-occasion="wedding"] .picture,
+.step[data-hover="kids"] [data-occasion="kids"] .picture,
+.step[data-hover="adults"] [data-occasion="adults"] .picture,
+.step[data-hover="else"] [data-occasion="else"] .picture {
+  transform: scale(1.1);
+}
+
+/* Each name in “For adults”'s type and place (Fraunces 32, 1 px apart, 4 from the left and the foot). */
+.label {
+  position: absolute;
+  bottom: calc(4 * var(--u));
+  left: calc(4 * var(--u));
+  font: 400 calc(32 * var(--u)) / 1.2 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.wedding {
+  color: #000000;
+}
+
+.adults {
+  color: #2a2e4a;
+}
+
+.else {
+  color: var(--colour-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step *,
+  .step *::before {
+    transition: none !important;
+  }
+}
+
+:global(html[data-motion="reduce"]) .step * {
+  transition: none !important;
+}

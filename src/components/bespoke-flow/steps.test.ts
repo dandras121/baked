@@ -53,3 +53,26 @@ describe("bespoke flow steps", () => {
     expect(d.y > e.y && e.y > f.y).toBe(true);
   });
 });
+
+describe("occasions", () => {
+  it("has the four cards; Something else shows as Just because", async () => {
+    const { OCCASIONS } = await import("./steps");
+    expect(OCCASIONS.map((o) => o.label)).toEqual([
+      "Wedding",
+      "Kid’s party",
+      "For adults",
+      "Something else...",
+    ]);
+    expect(OCCASIONS[3].answer).toBe("Just because ✦");
+  });
+
+  it("colours a party word letter by letter, spaces skipped", async () => {
+    const { partyColours, PARTY_COLOURS } = await import("./steps");
+    const c = partyColours("Kid’s party");
+    expect(c[0]).toBe(PARTY_COLOURS[0]);
+    expect(c[3]).toBe(c[2]); // d’ one colour
+    expect(c[5]).toBeNull();
+    expect(c[6]).toBe(PARTY_COLOURS[4]);
+    expect(c[10]).toBe(PARTY_COLOURS[8]);
+  });
+});

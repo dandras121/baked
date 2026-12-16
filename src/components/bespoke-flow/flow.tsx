@@ -1,41 +1,51 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { isMotionReduced } from "@/motion/reduced-motion";
-import { COVERED_AT, SLIDE_MS, slideKeyframes } from "./flow-motion";
+import {
+  COVERED_AT,
+  popIn,
+  SLIDE_MS,
+  slideKeyframes,
+  sendOut,
+  whenPressed,
+} from "./flow-motion";
 import { Intro } from "./intro";
+import { OccasionStep } from "./occasion";
 import { Stepper } from "./stepper";
-import { type FlowStep, INTRO } from "./steps";
+import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
 import styles from "./flow.module.css";
 
+type View = "intro" | "steps";
+
 /**
- * The new bespoke enquiry, desktop (Bohoka 2026-12-16). One page: “Let's get started”, then the steps, each with the
- * indicator on top. “Start enquiry” slides the first step in from the right over the intro, as a page opens; from
- * there on the steps change in place (later slices). Built at /bespoke/new till it can send (slice B8).
+ * The new bespoke enquiry, desktop (Bohoka 2026-12-16). One page: “Let's get started”, then the steps under the
+ * indicator. “Start enquiry” slides the steps in from the right over the intro, as a page opens; from there on a
+ * step changes in place, all of a piece (StepsView). Built at /bespoke/new till it can send (slice B8).
  */
 export function BespokeFlow() {
   const [step, setStep] = useState<FlowStep>(INTRO);
-  /** The step being covered by the one sliding in. */
-  const [old, setOld] = useState<FlowStep | null>(null);
-  const [answers] = useState<(string | null)[]>([]);
+  const [answers, setAnswers] = useState<(string | null)[]>([]);
+  const view: View = step === INTRO ? "intro" : "steps";
+  /** The view being covered by the one sliding in. */
+  const [old, setOld] = useState<View | null>(null);
   const now = useRef<HTMLDivElement>(null);
   const behind = useRef<HTMLDivElement>(null);
-  /** The step whose heading last took the focus (the page's first showing keeps the focus where it is). */
-  const focused = useRef<FlowStep>(INTRO);
+  /** The view whose heading last took the focus (the page's first showing keeps the focus where it is). */
+  const focused = useRef<View>("intro");
 
-  const go = (to: FlowStep) => {
-    if (to === step) return;
-    setOld(isMotionReduced() ? null : step);
-    setStep(to);
+  const start = () => {
+    setOld(isMotionReduced() ? null : "intro");
+    setStep(1);
   };
 
   useLayoutEffect(() => {
     const el = now.current;
     if (!el) return;
-    // The new step's heading takes the focus (it is read out), without scrolling.
-    if (focused.current !== step) {
-      focused.current = step;
-      el.querySelector<HTMLElement>("h1, h2")?.focus({ preventScroll: true });
+    // The steps' first heading takes the focus (it is read out), without scrolling.
+    if (focused.current !== view) {
+      focused.current = view;
+      el.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     }
     if (old === null) return;
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -47,59 +57,138 @@ export function BespokeFlow() {
       { duration: SLIDE_MS, easing: "steps(1, end)", fill: "forwards" },
     );
     let over = false;
-    const end = () => {
-      if (over) return;
-      over = true;
-      setOld(null);
-    };
-    slide.finished.then(end, () => {});
+    slide.finished.then(
+      () => {
+        if (over) return;
+        over = true;
+        setOld(null);
+      },
+      () => {},
+    );
     return () => {
       over = true;
       slide.cancel();
       gone?.cancel();
     };
-  }, [step, old]);
+  }, [view, old]);
 
-  const view = (s: FlowStep): ReactNode =>
-    s === INTRO ? (
-      <Intro onStart={() => go(1)} />
-    ) : (
-      <StepPage step={s} answers={answers} />
-    );
+  const answer = (n: number, text: string) => {
+    setAnswers((a) => {
+      const next = [...a];
+      next[n - 1] = text;
+      return next;
+    });
+    setStep(n + 1);
+  };
 
-  // Each step keeps its key, so the one going behind stays as it is (its pictures do not pop again).
-  const shown = old === null ? [step] : [old, step];
+  // Each view keeps its key, so the intro going behind stays as it is (its pictures do not pop again).
+  const shown: View[] = old === null ? [view] : [old, view];
   return (
     <div className={styles.flow} data-step={step}>
-      {shown.map((s) => (
+      {shown.map((v) => (
         <div
-          key={s}
-          ref={s === step ? now : behind}
-          className={s === step ? styles.now : styles.behind}
-          inert={s !== step}
-          aria-hidden={s !== step || undefined}
+          key={v}
+          ref={v === view ? now : behind}
+          className={v === view ? styles.now : styles.behind}
+          inert={v !== view}
+          aria-hidden={v !== view || undefined}
         >
-          {view(s)}
+          {v === "intro" ? (
+            <Intro onStart={start} />
+          ) : (
+            <StepsView
+              step={step}
+              answers={answers}
+              onOccasion={(id) => {
+                answer(1, OCCASIONS.find((o) => o.id === id)!.answer);
+              }}
+            />
+          )}
         </div>
       ))}
     </div>
   );
 }
 
-/** A step: the indicator, then its title (the rest comes slice by slice, BUILD order B2–B8). */
-function StepPage({
+/**
+ * The steps under the indicator. A step changes all of a piece, with no page opening (Bohoka 2026-12-16: „mintha
+ * egyben töltött volna be”): the answer is written into the indicator and it steps on (Stepper), the pressed card
+ * plays its press to the end, the step's parts leave to the left one after another, then the next step's parts pop
+ * up one after another; its heading takes the focus.
+ */
+function StepsView({
   step,
   answers,
+  onOccasion,
 }: {
   step: FlowStep;
   answers: (string | null)[];
+  onOccasion: (id: OccasionId) => void;
 }) {
+  /** The step whose parts are on screen (behind `step` while they leave). */
+  const [body, setBody] = useState(step);
+  const box = useRef<HTMLDivElement>(null);
+  const pressed = useRef<HTMLElement | null>(null);
+  const arrived = useRef(false);
+
+  useLayoutEffect(() => {
+    if (body === step) return;
+    const el = box.current;
+    if (!el || isMotionReduced()) {
+      setBody(step);
+      return;
+    }
+    let stop = () => {};
+    let over = false;
+    void whenPressed(pressed.current).then(() => {
+      if (over) return;
+      stop = sendOut(el, () => {
+        if (!over) setBody(step);
+      });
+    });
+    return () => {
+      over = true;
+      stop();
+    };
+  }, [step, body]);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // The first step came with the slide; a later one pops up and its heading takes the focus.
+    if (!arrived.current) {
+      arrived.current = true;
+      return;
+    }
+    el.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    if (!isMotionReduced()) return popIn(el);
+  }, [body]);
+
   return (
     <section className={styles.step} aria-labelledby="bx-step-title">
       <Stepper step={step} answers={answers} />
-      <h1 id="bx-step-title" className={styles.stepTitle} tabIndex={-1}>
-        <span>The</span> <span>occasion.</span>
-      </h1>
+      <div ref={box} key={body} data-body={body}>
+        {body === 1 ? (
+          <OccasionStep
+            onChoose={(id, card) => {
+              pressed.current = card;
+              onOccasion(id);
+            }}
+          />
+        ) : (
+          <h1
+            id="bx-step-title"
+            className={styles.stepTitle}
+            tabIndex={-1}
+            data-pop
+          >
+            <span>For</span> <em>when</em> <span>and for</span>{" "}
+            <em>
+              how many<span className={styles.qm}>?</span>
+            </em>
+          </h1>
+        )}
+      </div>
     </section>
   );
 }

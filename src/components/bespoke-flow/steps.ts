@@ -68,3 +68,41 @@ export function tileDelay(i: number) {
 export function tilesTotalMs(count = INTRO_TILES.length) {
   return tileDelay(count - 1) + TILE_POP_MS;
 }
+
+/**
+ * The four occasions (1867:14474). Each card has the same type and place for its name as “For adults” (Bohoka
+ * 2026-12-16); `answer` is what the indicator then shows (“Something else” → “Just because ✦”, answer 3A).
+ */
+export const OCCASIONS = [
+  { id: "wedding", label: "Wedding", answer: "Wedding" },
+  { id: "kids", label: "Kid’s party", answer: "Kid’s party" },
+  { id: "adults", label: "For adults", answer: "For adults" },
+  { id: "else", label: "Something else...", answer: "Just because ✦" },
+] as const;
+export type OccasionId = (typeof OCCASIONS)[number]["id"];
+
+/**
+ * The Kid's party colours, letter by letter, as drawn; the four lightest a touch darker so each meets 3:1 on white
+ * as large text (#f49f00 → #ca8300, #00b2b5 → #00a1a4, #75b400 → #69a100, #ff6a00 → #f46500; SITE-FLOWS §10.13).
+ */
+export const PARTY_COLOURS = [
+  "#ff0000",
+  "#2b9732",
+  "#ca8300",
+  "#7501cd",
+  "#00a1a4",
+  "#69a100",
+  "#f46500",
+  "#f600ff",
+  "#ff3939",
+] as const;
+
+/** The colour of each letter of `text` in party colours: a space has none, an apostrophe its letter's (as drawn). */
+export function partyColours(text: string): (string | null)[] {
+  let k = -1;
+  return [...text].map((ch) => {
+    if (ch === " ") return null;
+    if (ch !== "’" || k < 0) k += 1;
+    return PARTY_COLOURS[k % PARTY_COLOURS.length];
+  });
+}

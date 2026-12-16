@@ -101,15 +101,18 @@ test("reduced motion: the pictures show at once and the step changes at once", a
   await expect(
     page.getByRole("button", { name: "Start enquiry" }),
   ).toBeVisible();
-  expect(
-    await tiles(page).evaluateAll((els) =>
-      els.every(
-        (t) =>
-          !t.getAnimations().length &&
-          getComputedStyle(t.firstElementChild!).opacity === "1",
+  // (once the page's code is ready: they show at once, with no pop)
+  await expect
+    .poll(() =>
+      tiles(page).evaluateAll((els) =>
+        els.every(
+          (t) =>
+            !t.getAnimations().length &&
+            getComputedStyle(t.firstElementChild!).opacity === "1",
+        ),
       ),
-    ),
-  ).toBe(true);
+    )
+    .toBe(true);
   await page.getByRole("button", { name: "Start enquiry" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "The occasion." }),
@@ -122,6 +125,140 @@ test("reduced motion: the pictures show at once and the step changes at once", a
       () =>
         document.querySelector("[data-step]")!.getAnimations({ subtree: true })
           .length,
+    ),
+  ).toBe(0);
+});
+
+// B2: The occasion.
+async function toOccasion(page: Page) {
+  await page.goto("/bespoke/new");
+  await page.getByRole("button", { name: "Start enquiry" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The occasion." }),
+  ).toBeFocused();
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+}
+
+const cards = (page: Page) =>
+  page.getByRole("group", { name: "The occasion." }).getByRole("button");
+
+test("The occasion: four cards; pointing at one grows it, zooms its picture and plays its joke on the title", async ({
+  page,
+}) => {
+  await toOccasion(page);
+  await expect(cards(page)).toHaveText([
+    "Wedding",
+    "Kid’s party",
+    "For adults",
+    /^Something\s+else\.\.\.$/,
+  ]);
+  const title = page.getByRole("heading", { level: 1, name: "The occasion." });
+  for (const [name, id] of [
+    ["Wedding", "wedding"],
+    ["Kid’s party", "kids"],
+    ["For adults", "adults"],
+    [/Something/, "else"],
+  ] as const) {
+    const card = cards(page).filter({ hasText: name });
+    await card.hover();
+    await expect(page.locator(`[data-hover="${id}"]`)).toHaveCount(1);
+    // The card grows (ANIM-07) and its picture zooms 10 %.
+    await expect
+      .poll(() =>
+        card.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+      )
+      .toBeGreaterThan(1.05);
+    await expect
+      .poll(() =>
+        card
+          .locator("img")
+          .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+      )
+      .toBeCloseTo(1.1, 2);
+    await page.mouse.move(5, 790);
+    await expect(page.locator("[data-hover]")).toHaveCount(0);
+  }
+  // Each joke: Wedding's look with the bride, the party look, the moustache, the question mark.
+  await cards(page).filter({ hasText: "Wedding" }).hover();
+  await expect
+    .poll(() =>
+      title
+        .locator("[class*=weddingLayer]")
+        .evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe("1");
+  await expect(title.locator("[class*=weddingLayer] svg")).toBeVisible();
+  await cards(page).filter({ hasText: "For adults" }).hover();
+  await expect
+    .poll(() =>
+      title
+        .locator("[class*=base] svg")
+        .evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe("1");
+  await cards(page).filter({ hasText: "Something" }).hover();
+  await expect
+    .poll(() =>
+      title
+        .locator("[class*=qmark]")
+        .evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe("1");
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("choosing an occasion: written into the indicator, the step leaves, the next one pops up", async ({
+  page,
+}) => {
+  await toOccasion(page);
+  await cards(page).filter({ hasText: "Something" }).click();
+  const steps = page.getByRole("navigation", { name: "Enquiry steps" });
+  await expect(steps.locator('li[data-state="done"]')).toContainText(
+    "Just because ✦",
+  );
+  await expect(steps.locator('[aria-current="step"]')).toContainText(
+    "When & how many",
+  );
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "For when and for how many?",
+  });
+  await expect(next).toBeFocused();
+  await expect(cards(page)).toHaveCount(0);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("the occasion by keyboard, and with reduced motion at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toOccasion(page);
+  await page.keyboard.press("Tab");
+  await expect(cards(page).first()).toBeFocused();
+  await expect(page.locator('[data-hover="wedding"]')).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "For when and for how many?" }),
+  ).toBeFocused();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Enquiry steps" })
+      .locator('li[data-state="done"]'),
+  ).toContainText("Wedding");
+  expect(
+    await page.evaluate(
+      () =>
+        document
+          .querySelector("[data-step]")!
+          .getAnimations({ subtree: true })
+          .filter((a) => a.playState === "running").length,
     ),
   ).toBe(0);
 });
