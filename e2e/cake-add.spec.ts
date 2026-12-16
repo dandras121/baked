@@ -212,6 +212,10 @@ test("the 5-cake cap: the sixth shows the notice, nothing is added, no question 
   await page.goto("/cakes/the-lothian");
   await add(page).click(); // empty inscription: the cap comes before the plain question
   await expect(sheet(page)).toHaveCount(0);
+  // “Adding” gives way to a cross, not a tick: nothing went in (Bohoka 2026-12-16).
+  const done = page.locator("button[data-done]");
+  await expect(done).toHaveAccessibleName("Not added");
+  await expect(done.locator('svg[data-mark="cross"]')).toHaveCount(1);
   const cap = page.getByRole("region", { name: "Your order is full" });
   await expect(cap).toBeVisible();
   await expect(

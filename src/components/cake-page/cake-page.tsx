@@ -512,7 +512,14 @@ export function CakePage({
                 busy={pending}
                 busyLabel={editing ? "Saving" : "Adding"}
                 done={outgoing}
-                doneLabel={editing ? "Saved" : "Added"}
+                doneLabel={
+                  state.kind === "cap"
+                    ? "Not added"
+                    : editing
+                      ? "Saved"
+                      : "Added"
+                }
+                doneMark={state.kind === "cap" ? "cross" : "tick"}
               >
                 {editing ? "Save this cake" : "Add to your order"}
               </Button>

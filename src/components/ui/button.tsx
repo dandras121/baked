@@ -31,6 +31,8 @@ type ButtonProps = CommonProps &
     /** Done (Bohoka 2026-12-16): the busy label gives way to a hand-drawn tick that pops in; `doneLabel` is its name. */
     done?: boolean;
     doneLabel?: string;
+    /** A cross instead of the tick when the action did not go through (Bohoka 2026-12-16: the sixth cake). */
+    doneMark?: "tick" | "cross";
   };
 
 export const MIN_BUSY_MS = 600;
@@ -87,6 +89,7 @@ export function Button({
   busyLabel,
   done = false,
   doneLabel,
+  doneMark = "tick",
   type = "button",
   disabled,
   onClick,
@@ -112,7 +115,7 @@ export function Button({
             <span>{busyLabel ?? children}</span>
           </span>
           <span className={styles.doneTick} aria-hidden>
-            <DoneTick />
+            {doneMark === "cross" ? <DoneCross /> : <DoneTick />}
           </span>
           <span className="visually-hidden">{doneLabel}</span>
         </>
@@ -171,6 +174,22 @@ function DoneTick() {
       <path
         fill="currentColor"
         d="M-9 1-7-3-5-2-2.5 1.5 2-4 4-7 8-11 11-11 10-8 6-3 3 2 0 7-3 8-5 6-7 4Z"
+      />
+    </svg>
+  );
+}
+
+/** The cross of a button whose action did not go through: the same hand-drawn cross as the mascot's eyes (logo-mark-x-peek.svg). */
+function DoneCross() {
+  return (
+    <svg viewBox="-11 -12 23 23" focusable="false" data-mark="cross">
+      <path
+        fill="currentColor"
+        d="M-9.1-7.9-5.5-2.7-1.7 2.2 3.1 6.1 8.2 9.8 10.6 9.6 10.8 7.2 6.3 2.9 2-1.5-2.5-5.7-6.9-10.1-8.9-9.9Z"
+      />
+      <path
+        fill="currentColor"
+        d="M7.2-10.7 3.2-5.9-.9-1.3-4.9 3.5-9.1 8-8.8 9.9-6.9 10-1.9 6.1 2.8 2 6.5-3 9.8-8.3 9.5-10.6Z"
       />
     </svg>
   );
