@@ -395,7 +395,9 @@ test("Added (Bohoka 2026-12-16): the form leaves the lowest block first, the car
     .map((k) => seen[k]);
   expect(starts.length).toBeGreaterThan(2);
   expect(starts.at(-1)!).toBeLessThanOrEqual(starts[0]);
-  expect(seen.still - seen.out).toBeLessThan(2000);
+  // The tick's turn (0.56 s, the blocks wait for it), then the way out, the close-up, the pop and the peek: about
+  // 1.6 s, under 2 s even with this frame-by-frame watch's own lag (≈ 0.3 s under load).
+  expect(seen.still - seen.out).toBeLessThan(560 + 2000 + 300);
   // The mascot is decoration, inside the card's clip; its first button rests where Add was.
   const card = page.locator("[data-added-card]");
   await expect(card.locator("[data-peek]")).toHaveAttribute("alt", "");
@@ -422,4 +424,36 @@ test("Added with reduced motion: the card is there at once, nothing moves", asyn
     })),
   ).toEqual({ opacity: "1", moving: 0 });
   await expect(page.locator("form")).toBeHidden();
+});
+
+test("Added: “Adding” turns into a tick on the button before the form leaves; “My order” reads “Added to” while it is big (Bohoka 2026-12-16)", async ({
+  page,
+}) => {
+  await page.goto("/cakes/the-lothian");
+  await field(page).fill("Happy 30th, Mairi");
+  await add(page).click();
+  // The button keeps its place and shows the tick, named “Added”, while the card is still to come.
+  const ticked = page.locator("button[data-done]");
+  await expect(ticked).toBeVisible();
+  await expect(ticked).toHaveAccessibleName("Added");
+  await expect(ticked.locator("svg")).toBeVisible();
+  // The violet pop of “My order” says “Added to”, and the screen reader still hears “My order, 1 cake”.
+  const myOrder = page.getByRole("button", { name: /^My order\s*, 1 cake$/ });
+  expect(
+    await myOrder.evaluate((el) => [
+      el.hasAttribute("data-added"),
+      getComputedStyle(el, "::after").content,
+    ]),
+  ).toEqual([true, '"Added to" / ""']);
+  await expect(added(page)).toBeFocused();
+  // Once the pop is over it is plain “My order” again, and it does not pop a second time.
+  await expect(myOrder).not.toHaveAttribute("data-added");
+  await page.waitForTimeout(200);
+  expect(
+    await myOrder.evaluate(
+      (el) =>
+        el.getAnimations({ subtree: true }).filter((a) => "animationName" in a)
+          .length,
+    ),
+  ).toBe(0);
 });

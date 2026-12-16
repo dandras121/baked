@@ -35,6 +35,9 @@ export function MyOrderButton() {
   const [kind, setKind] = useState<"sheet" | undefined>(undefined);
   // Each new cake replays the violet pop: the button is drawn afresh (Bohoka 2026-11-04).
   const [seen, setSeen] = useState({ n: 0, pop: 0 });
+  // A cake was just added (the cake page's word): while the pop is big it reads “Added to”, then “My order” as it
+  // shrinks back (Bohoka 2026-12-16). Not on a pop for any other reason (a page that shows it afresh).
+  const [justAdded, setJustAdded] = useState(false);
   const [pending, start] = useTransition();
 
   // The page before showed the button and the whole page loaded since (page-reveal.ts): the button the first answer
@@ -86,6 +89,7 @@ export function MyOrderButton() {
       const lines = (e as CustomEvent<LineView[] | undefined>).detail;
       if (lines) {
         asked.current++;
+        setJustAdded(true);
         setOrder(myOrder(lines));
       } else void load();
     };
@@ -144,6 +148,12 @@ export function MyOrderButton() {
           aria-haspopup="dialog"
           data-my-order-button
           data-away={away || undefined}
+          data-added={justAdded || undefined}
+          onAnimationEnd={(e) => {
+            // The pop is over: it rests, so taking “Added to” off does not start another pop.
+            e.currentTarget.dataset.rested = "";
+            setJustAdded(false);
+          }}
           data-pressable
           onClick={() => {
             setKind(

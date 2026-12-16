@@ -68,6 +68,66 @@
   animation: my-order-violet 560ms;
 }
 
+/* Right after a cake was added it reads “Added to” while it is big and violet, and “My order” again as it shrinks
+   back and turns white (Bohoka 2026-12-16). */
+.button[data-added]::after {
+  content: "Added to" / "";
+  white-space: nowrap;
+}
+
+/* …and stays big for 1.5 s, so “Added to” can be read (Bohoka 2026-12-16): up in 320 ms, held, back in 240 ms. */
+.button[data-added] {
+  animation: my-order-added 2060ms backwards;
+}
+
+.button[data-added]::after {
+  animation: my-order-added-violet 2060ms;
+}
+
+@keyframes my-order-added {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  15.5% {
+    opacity: 1;
+    transform: scale(3);
+  }
+
+  88.3% {
+    opacity: 1;
+    transform: scale(3);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* As it shrinks, “Added to” goes first (its colour clears in 65 ms while the violet stays whole), then the violet
+   fades and shows “My order”: the two labels never show over each other. */
+@keyframes my-order-added-violet {
+  0%,
+  88.3% {
+    opacity: 1;
+    color: var(--colour-white);
+  }
+
+  91.5% {
+    opacity: 1;
+    color: transparent;
+  }
+
+  100% {
+    opacity: 0;
+    color: transparent;
+  }
+}
+
 /* Kept on screen through a page change that loaded the whole page (src/motion/page-reveal.ts): no pop. */
 .button[data-steady],
 .button[data-steady]::after {
@@ -216,14 +276,23 @@
     visibility 0s linear var(--duration-200);
 }
 
+/* After its pop the button rests: changing what it reads must never start the pop again. Each new cake draws a new
+   button, which pops afresh. */
+.button[data-rested],
+.button[data-rested]::after {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button,
-  .button[data-away] {
+  .button[data-away],
+  .button[data-added] {
     transition: none;
     animation: none;
   }
 
-  .button::after {
+  .button::after,
+  .button[data-added]::after {
     animation: none;
   }
 }

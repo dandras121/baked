@@ -28,6 +28,9 @@ type ButtonProps = CommonProps &
     /** UI-03: the label swaps and a spinner turns; shown at least 600 ms so it never flashes. */
     busy?: boolean;
     busyLabel?: string;
+    /** Done (Bohoka 2026-12-16): the busy label gives way to a hand-drawn tick that pops in; `doneLabel` is its name. */
+    done?: boolean;
+    doneLabel?: string;
   };
 
 export const MIN_BUSY_MS = 600;
@@ -82,6 +85,8 @@ export function Button({
   children,
   busy = false,
   busyLabel,
+  done = false,
+  doneLabel,
   type = "button",
   disabled,
   onClick,
@@ -95,11 +100,23 @@ export function Button({
       className={classes({ variant, size, block, className, children })}
       data-pressable
       disabled={disabled}
-      aria-busy={showBusy || undefined}
-      aria-disabled={showBusy || undefined}
-      onClick={showBusy ? undefined : onClick}
+      aria-busy={(showBusy && !done) || undefined}
+      aria-disabled={showBusy || done || undefined}
+      data-done={done || undefined}
+      onClick={showBusy || done ? undefined : onClick}
     >
-      {showBusy ? (
+      {done ? (
+        <>
+          <span className={styles.leaving} aria-hidden>
+            <span className={styles.spinner} />
+            <span>{busyLabel ?? children}</span>
+          </span>
+          <span className={styles.doneTick} aria-hidden>
+            <DoneTick />
+          </span>
+          <span className="visually-hidden">{doneLabel}</span>
+        </>
+      ) : showBusy ? (
         <>
           <span className={styles.spinner} aria-hidden />
           <span>{busyLabel ?? children}</span>
@@ -144,5 +161,17 @@ export function ButtonLink({
     <NextLink href={href} className={className} data-pressable scroll={scroll}>
       {children}
     </NextLink>
+  );
+}
+
+/** The tick of a finished button: the same hand-drawn tick as the mascot's eyes (public/brand/logo-mark-tick.svg). */
+function DoneTick() {
+  return (
+    <svg viewBox="-10 -12 22 21" focusable="false">
+      <path
+        fill="currentColor"
+        d="M-9 1-7-3-5-2-2.5 1.5 2-4 4-7 8-11 11-11 10-8 6-3 3 2 0 7-3 8-5 6-7 4Z"
+      />
+    </svg>
   );
 }

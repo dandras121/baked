@@ -54,6 +54,9 @@ const ERROR_ORDER = (cake: CakePageData) => [
  * inscription, then “Leave the cake plain?”, then “Added to your order” (or the cap notice). Without JavaScript the
  * same form posts to the server, which asks the same questions. No checkout stepper here (Bohoka 2026-12-16: the picture fits the screen instead); it starts at step 2.
  */
+/** How long the button's tick shows before the form starts to leave (its pop takes 500 ms). */
+const TICK_MS = 560;
+
 export function CakePage({
   cake,
   kitchen,
@@ -193,9 +196,10 @@ export function CakePage({
   const outgoing = done && leaving === state;
   const answerShown = done && !outgoing;
 
-  // 1 · The way out (Bohoka 2026-12-16: „alulról fölfele így tűnjenek el, de úgy, hogy egy picit megnő, aztán így
-  // eltűnik”): every block of the form, the lowest first, grows a touch and fades. Then the stretch keeps the form's
-  // height and the answer takes its place inside it.
+  // 1 · The way out (Bohoka 2026-12-16): first “Adding” turns into a tick on the button („átváltozzon … egy
+  // pipává”, Button `done`); then every block of the form, the lowest first, grows a touch and fades („alulról
+  // fölfele … egy picit megnő, aztán így eltűnik”). Then the stretch keeps the form's height and the answer takes
+  // its place inside it.
   useLayoutEffect(() => {
     if (!outgoing) return;
     const form = formRef.current;
@@ -208,7 +212,7 @@ export function CakePage({
       .filter((el) => el.getClientRects().length > 0)
       .reverse();
     const step =
-      blocks.length > 1 ? Math.min(45, 260 / (blocks.length - 1)) : 0;
+      blocks.length > 1 ? Math.min(35, 160 / (blocks.length - 1)) : 0;
     const out = blocks.map((el, i) =>
       el.animate(
         [
@@ -217,8 +221,9 @@ export function CakePage({
           { opacity: 0, transform: "scale(0.97) translateY(-6px)" },
         ],
         {
-          duration: 320,
-          delay: i * step,
+          duration: 280,
+          // The tick has its moment first (TICK_MS).
+          delay: TICK_MS + i * step,
           easing: "cubic-bezier(0.3, 0, 0.2, 1)",
           fill: "forwards",
         },
@@ -286,7 +291,7 @@ export function CakePage({
     panel.style.opacity = "0";
     const peek = panel.querySelector<HTMLElement>("[data-peek]");
     if (peek) peek.style.opacity = "0";
-    const CLOSE = 380;
+    const CLOSE = 340;
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
     let frame = 0;
     let begun: number | null = null;
@@ -305,19 +310,28 @@ export function CakePage({
       );
       if (!peek) return;
       peek.style.opacity = "";
-      // Head-down from the corner: in along its own line, a touch past, and back (the plate stays outside the card).
+      // Head-down from the corner (Bohoka 2026-12-16: „nézzen be … animációval”): from wholly out of sight it slides
+      // in along its own line, then bobs back out a little and in again, as if peeking. It never goes further in than
+      // its resting place, so its plate never shows.
+      const d = peek.offsetWidth * 1.2;
+      const out = (k: number) =>
+        `${(0.5 * d * k).toFixed(1)}px ${(-0.866 * d * k).toFixed(1)}px`;
       peek.animate(
         [
-          { translate: "30px -52px" },
-          { translate: "-2px 3.5px", offset: 0.75 },
-          { translate: "0 0" },
+          { translate: out(1), easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" },
+          {
+            translate: "0px 0px",
+            offset: 0.55,
+            easing: "cubic-bezier(0.4, 0, 0.6, 1)",
+          },
+          {
+            translate: out(0.05),
+            offset: 0.78,
+            easing: "cubic-bezier(0.4, 0, 0.6, 1)",
+          },
+          { translate: "0px 0px" },
         ],
-        {
-          duration: 520,
-          delay: 200,
-          easing: "cubic-bezier(0.3, 0, 0.2, 1)",
-          fill: "backwards",
-        },
+        { duration: 680, delay: 120, fill: "backwards" },
       );
     };
     const tick = (now: number) => {
@@ -377,6 +391,7 @@ export function CakePage({
               hidden={answerShown}
               onSubmit={(e) => {
                 e.preventDefault();
+                if (outgoing) return; // already added: the form is on its way out
                 const found: Record<string, string> = {};
                 for (const [id, m] of Object.entries(
                   optionErrors(cake.options, answers),
@@ -496,6 +511,8 @@ export function CakePage({
                 className={styles.add}
                 busy={pending}
                 busyLabel={editing ? "Saving" : "Adding"}
+                done={outgoing}
+                doneLabel={editing ? "Saved" : "Added"}
               >
                 {editing ? "Save this cake" : "Add to your order"}
               </Button>
