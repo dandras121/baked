@@ -53,6 +53,25 @@
   inset-inline: min(0px, calc(50% - 12px));
 }
 
+/*
+ * A slider's ‹ › arrow turning usable or not (Bohoka 2026-12-16: „legyen animációja … valami kis lightos”): the
+ * button fades between its full and its faint look, and its chevron settles in from a little smaller with a soft
+ * spring as it becomes usable, or shrinks a little as it stops. Opacity and scale only; the press (ANIM-07) keeps
+ * the transform. Home cakes / recipes / reviews, the cake page's photos, the gallery lightbox.
+ */
+.slider-arrow {
+  transition: opacity 320ms var(--ease-in-out);
+}
+
+.slider-arrow > svg {
+  transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.slider-arrow:is(:disabled, [aria-disabled="true"]) > svg {
+  scale: 0.8;
+  transition: scale 260ms var(--ease-in-out);
+}
+
 /* A§1.4: reduced motion turns every CSS transition and animation into an instant change. */
 @media (prefers-reduced-motion: reduce) {
   *,

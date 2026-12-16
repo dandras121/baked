@@ -11,6 +11,7 @@ import {
 } from "react";
 import data from "@/motion/keyframes.json";
 import { overlayKind } from "@/motion/input-type";
+import { POP } from "@/motion/pop";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import styles from "./overlay.module.css";
 
@@ -19,8 +20,7 @@ const m = data.surfaceMotion;
 /** No motion: reduced motion, or the admin (no motion beyond focus and hover states, SITE-FLOWS §9.1, Decided D10). */
 const still = (el: Element | null | undefined) =>
   isMotionReduced() || !!el?.closest("[data-no-motion]");
-// The JSON appendix names the sheet curve and the sheet timings with the same key; the timings win, so the curve
-// is written here (ANIM-13: cubic-bezier(0.32, 0.72, 0, 1)).
+// The sheet curve (ANIM-13): a short drag springs back with it.
 const EASE_SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
 const SWIPE_FRACTION = m.sheet.swipeCloseFraction; // a third of the sheet
 const FLICK_PX_PER_MS = 0.5; // a fast flick closes too (Proposal)
@@ -39,10 +39,10 @@ const below = (panel: HTMLElement) => {
   return `translateY(${panel.offsetHeight + Math.max(0, gap) + SHADOW_PX}px)`;
 };
 /**
- * The sheet's slide starts only once the open modal has been drawn twice. Its first frame (the blurred veil over
- * the whole screen) can take long to draw; a slide started with it ran on unseen and the sheet appeared in place.
- * Meanwhile the panel waits below the screen and the veil is clear; a timing-only animation on the dialog covers
- * the wait, so anyone waiting for the motion to end waits for the slide too.
+ * The way in starts only once the open modal has been drawn twice. Its first frame (the blurred veil over the whole
+ * screen) can take long to draw; a motion started with it ran on unseen and the panel appeared in place. Meanwhile
+ * the panel waits out of sight and the veil is clear; a timing-only animation on the dialog covers the wait, so
+ * anyone waiting for the motion to end waits for the pop too.
  */
 const HOLD_FRAMES = 2;
 const HOLD_MAX_MS = 500;
@@ -81,8 +81,8 @@ function current(el: HTMLElement) {
 }
 
 /**
- * Dialog (ANIM-12: 240 ms in, scale 0.96 → 1; 160 ms out) and bottom sheet (ANIM-13: 320 ms up; 240 ms down;
- * swipe down to close). A modal <dialog> in the browser's top layer: the page behind is inert (focus stays inside),
+ * Dialog (pops in, src/motion/pop.ts, Bohoka 2026-12-16; ANIM-12 160 ms out) and bottom sheet (slides up past its
+ * place and settles, pop.ts; ANIM-13 240 ms down; swipe down to close). A modal <dialog> in the browser's top layer: the page behind is inert (focus stays inside),
  * Esc closes, the page does not scroll, and focus goes back to the opener (SITE-FLOWS §0.6).
  */
 /** The page scrolls again once no overlay is open any more (two can be open, e.g. a confirm over a sheet). */
@@ -158,57 +158,54 @@ export function Overlay({
   const animateIn = useCallback(
     (p: Part, which: "dialog" | "sheet", dialog: HTMLDialogElement) => {
       if (still(p.panel)) return;
-      if (which === "sheet") {
-        p.panel.style.transform = below(p.panel);
-        p.scrim.style.opacity = "0";
-        const wait = dialog.animate(
-          [{ "--overlay-hold": "0" }, { "--overlay-hold": "1" }] as Keyframe[],
-          { duration: HOLD_MAX_MS },
-        );
-        hold.current = wait;
-        const slide = () => {
-          if (hold.current !== wait) return; // closed meanwhile, or already started
-          hold.current = null;
-          wait.cancel();
-          p.panel.style.transform = "";
-          p.scrim.style.opacity = "";
-          p.panel.animate(
-            [{ transform: below(p.panel) }, { transform: "none" }],
-            { duration: m.sheet.openMs, easing: EASE_SHEET },
-          );
-          p.scrim.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: m.sheet.openMs,
+      // The pop (src/motion/pop.ts) starts only once the open modal has been drawn twice; until then the panel
+      // waits out of sight (the dialog clear, the sheet below the screen) and the veil is clear.
+      const wait0 = (): Keyframe => ({
+        transform:
+          which === "sheet"
+            ? below(p.panel)
+            : (POP.dialog.keyframes[0].transform as string),
+        opacity: which === "sheet" ? "1" : "0",
+      });
+      const rest = wait0();
+      p.panel.style.transform = rest.transform as string;
+      p.panel.style.opacity = rest.opacity as string;
+      p.scrim.style.opacity = "0";
+      const wait = dialog.animate(
+        [{ "--overlay-hold": "0" }, { "--overlay-hold": "1" }] as Keyframe[],
+        { duration: HOLD_MAX_MS },
+      );
+      hold.current = wait;
+      const pop = () => {
+        if (hold.current !== wait) return; // closed meanwhile, or already started
+        hold.current = null;
+        wait.cancel();
+        p.panel.style.transform = "";
+        p.panel.style.opacity = "";
+        p.scrim.style.opacity = "";
+        if (which === "sheet") {
+          p.panel.animate(POP.sheet.keyframes(below(p.panel)), {
+            duration: POP.sheet.ms,
+          });
+        } else {
+          p.panel.animate(POP.dialog.keyframes, { duration: POP.dialog.ms });
+          p.panel.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: POP.dialog.fadeMs,
             easing: m.easeOut,
           });
-        };
-        let frames = 0;
-        const tick = () => {
-          if (++frames >= HOLD_FRAMES) slide();
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-        wait.onfinish = slide; // a page that draws no frames (hidden tab) still opens
-        return;
-      }
-      const panelFrom = current(p.panel);
-      const scrimFrom = getComputedStyle(p.scrim).opacity;
-      p.panel.animate(
-        [
-          {
-            opacity: panelFrom.opacity === "1" ? 0 : panelFrom.opacity,
-            transform:
-              panelFrom.transform === "none"
-                ? "scale(0.96)"
-                : panelFrom.transform,
-          },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: m.dialog.openMs, easing: m.easeOut },
-      );
-      p.scrim.animate(
-        [{ opacity: scrimFrom === "1" ? 0 : scrimFrom }, { opacity: 1 }],
-        { duration: m.dialog.openMs, easing: m.easeOut },
-      );
+        }
+        p.scrim.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: POP.scrimMs,
+          easing: m.easeOut,
+        });
+      };
+      let frames = 0;
+      const tick = () => {
+        if (++frames >= HOLD_FRAMES) pop();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      wait.onfinish = pop; // a page that draws no frames (hidden tab) still opens
     },
     [],
   );
@@ -248,6 +245,7 @@ export function Overlay({
     if (!p || still(p.panel)) {
       if (p) {
         p.panel.style.transform = "";
+        p.panel.style.opacity = "";
         p.scrim.style.opacity = "";
       }
       return finish();

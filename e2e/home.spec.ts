@@ -448,6 +448,42 @@ test("cake row: desktop arrows stop at the ends; phone and tablet swipe without 
   await expect(prev).not.toHaveAttribute("aria-disabled", "true");
 });
 
+test("‹ › turning usable or not is animated: the button fades, its chevron settles in or shrinks (Bohoka 2026-12-16); instant with reduced motion", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "the arrows are for a mouse");
+  await page.goto("/?hero=live");
+  const prev = page.getByRole("button", { name: "Previous cakes" });
+  const next = page.getByRole("button", { name: "Next cakes" });
+  await expect(prev).toHaveAttribute("aria-disabled", "true");
+  const look = (b: typeof prev) =>
+    b.evaluate((el) => ({
+      opacity: getComputedStyle(el).opacity,
+      scale: getComputedStyle(el.querySelector("svg")!).scale,
+    }));
+  expect(await look(prev)).toEqual({ opacity: "0.4", scale: "0.8" });
+  await next.click();
+  await expect(prev).not.toHaveAttribute("aria-disabled", "true");
+  // On its way: neither faint nor full yet, the chevron still growing.
+  const mid = await look(prev);
+  expect(Number(mid.opacity)).toBeLessThan(1);
+  expect(Number(mid.opacity)).toBeGreaterThan(0.4);
+  const transitions = await prev.evaluate((el) =>
+    el
+      .getAnimations({ subtree: true })
+      .map((a) => (a as CSSTransition).transitionProperty)
+      .sort(),
+  );
+  expect(transitions).toEqual(["opacity", "scale"]);
+  await expect.poll(() => look(prev)).toEqual({ opacity: "1", scale: "none" });
+  // Reduced motion: the change is instant.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?hero=live");
+  await next.click();
+  await expect(prev).not.toHaveAttribute("aria-disabled", "true");
+  expect(await look(prev)).toEqual({ opacity: "1", scale: "none" });
+});
+
 test("Special idea: four squares and the gallery link (the seed gallery has showing photos; empty: unit test)", async ({
   page,
 }) => {

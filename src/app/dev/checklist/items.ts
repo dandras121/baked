@@ -338,12 +338,12 @@ export const GROUPS: CheckGroup[] = [
     items: [
       {
         id: "a12",
-        text: "ANIM-12 — Párbeszédablak (desktopon, pl. a lábléc „Cookie preferences” gombja): elhalványulva és kicsit nőve nyílik, gyorsabban zárul; a fókusz bekerül, zárás után visszatér a nyitó gombra.",
+        text: "ANIM-12 — Párbeszédablak (desktopon, pl. a „My order” vagy a lábléc „Cookie preferences” gombja): felpattan — kisebbről nő, kicsit túlnő, visszaáll (Bohoka 2026-12-16), gyorsabban zárul; a fókusz bekerül, zárás után visszatér a nyitó gombra.",
         source: "A§9 · A§7J",
       },
       {
         id: "a13",
-        text: "ANIM-13 — Alsó lap telefonon (a lábléc „Cookie preferences” gombja, a rendelés összegző panelje): felcsúszik, lefelé húzva követi az ujjad; ha a harmadánál tovább vagy gyorsan engeded el, bezárul, különben visszarugózik.",
+        text: "ANIM-13 — Alsó lap telefonon (a lábléc „Cookie preferences” gombja, a rendelés összegző panelje): felcsúszik, pár pixellel túlfut és visszaül (Bohoka 2026-12-16), lefelé húzva követi az ujjad; ha a harmadánál tovább vagy gyorsan engeded el, bezárul, különben visszarugózik.",
         source: "A§9 · A§7J",
       },
       {
@@ -353,7 +353,7 @@ export const GROUPS: CheckGroup[] = [
       },
       {
         id: "a15",
-        text: "ANIM-15 — Süti sáv (első látogatás, privát lapon): kb. 0,7 s-mal az oldal megjelenése után, a fejléc szörnye után csúszik be; választáskor lecsúszik és elhalványul; nem veszi el a fókuszt.",
+        text: "ANIM-15 — Süti sáv (első látogatás, privát lapon): kb. 0,7 s-mal az oldal megjelenése után, a fejléc szörnye után alulról felpattan (Bohoka 2026-12-16); választáskor lecsúszik és elhalványul; nem veszi el a fókuszt.",
         source: "A§9 · A§7J",
       },
       {

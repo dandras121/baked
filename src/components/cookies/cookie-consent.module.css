@@ -9,6 +9,8 @@
   bottom: var(--space-24);
   z-index: 9; /* under the sticky header (10), so the open menu covers it */
   pointer-events: none;
+  /* It pops up from its bottom edge (Bohoka 2026-12-16, src/motion/pop.ts). */
+  transform-origin: 50% 100%;
 }
 
 /* Desktop and tablet: one low bar — the words on the left, the three choices in a row on the right; Settings

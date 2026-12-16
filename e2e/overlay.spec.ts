@@ -63,17 +63,25 @@ test.describe("with a mouse and keyboard", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 
-  test("ANIM-12: the dialog animates in (240 ms) and out (160 ms); an action closes it", async ({
+  test("the dialog pops in (480 ms: from 0.86, a touch past its size, settles; Bohoka 2026-12-16) and goes out in 160 ms (ANIM-12); an action closes it", async ({
     page,
   }) => {
     await page.goto("/dev/components");
     await page.getByTestId("open-auto").click();
-    const running = await page.evaluate(() =>
-      document
+    const pop = await page.waitForFunction(() => {
+      const a = document
         .getAnimations()
-        .map((a) => (a.effect as KeyframeEffect).getTiming().duration),
-    );
-    expect(running).toContain(240);
+        .find(
+          (x) => (x.effect as KeyframeEffect).getTiming().duration === 480,
+        );
+      if (!a) return null;
+      const k = (a.effect as KeyframeEffect).getKeyframes();
+      return k.map((f) => String(f.transform));
+    });
+    const frames = (await pop.jsonValue()) as string[];
+    expect(frames[0]).toContain("scale(0.86)");
+    expect(frames.some((t) => /scale\(1\.0\d+\)/.test(t))).toBe(true); // the overshoot
+    expect(frames.at(-1)).toBe("none");
     await settled(page);
     await page.getByRole("button", { name: "Add a message" }).click();
     const closing = await page.evaluate(() =>
@@ -273,10 +281,14 @@ test.describe("with touch (phone)", () => {
     expect(frames.length).toBeGreaterThan(10);
     // Starts below the screen.
     expect(frames[0].top).toBeGreaterThanOrEqual(height - 1);
+    // The pop (Bohoka 2026-12-16): it rises a few pixels past its place and settles back — at most 6 px higher,
+    // and down again only after that highest point: no jump at the end.
+    const peak = frames.reduce((k, f, i) => (f.top < frames[k].top ? i : k), 0);
+    expect(frames[peak].top).toBeGreaterThanOrEqual(rest.top - 6.5);
     for (let i = 1; i < frames.length; i++) {
-      // Only ever moves up, never higher than where it rests: no jump at the end.
-      expect(frames[i].top).toBeLessThanOrEqual(frames[i - 1].top + 0.5);
-      expect(frames[i].top).toBeGreaterThanOrEqual(rest.top - 0.5);
+      if (i <= peak)
+        expect(frames[i].top).toBeLessThanOrEqual(frames[i - 1].top + 0.5);
+      else expect(frames[i].top).toBeGreaterThanOrEqual(frames[i - 1].top - 0.5);
       // The veil always covers the whole screen.
       expect(Math.round(frames[i].veilBottom)).toBe(height);
     }

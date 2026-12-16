@@ -8,6 +8,7 @@ import { applyAnalyticsConsent } from "@/lib/analytics";
 import { consentCookie, readConsent, type Consent } from "@/lib/consent";
 import data from "@/motion/keyframes.json";
 import { takeSteady } from "@/motion/page-reveal";
+import { POP } from "@/motion/pop";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { CookieSwitch, LockIcon } from "./cookie-switch";
 import styles from "./cookie-consent.module.css";
@@ -52,7 +53,7 @@ export function CookieConsent() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // ANIM-15 in: 24 px up and fade in, 320 ms ease-out. Never takes the focus.
+  // ANIM-15 in, as a pop (Bohoka 2026-12-16). Never takes the focus.
   useEffect(() => {
     const el = barRef.current;
     if (barState !== "shown" || !el) return;
@@ -61,13 +62,8 @@ export function CookieConsent() {
       return;
     }
     if (isMotionReduced()) return;
-    el.animate(
-      [
-        { transform: `translateY(${bar.offsetPx}px)`, opacity: 0 },
-        { transform: "none", opacity: 1 },
-      ],
-      { duration: bar.inMs, easing: m.easeOut },
-    );
+    // The pop (Bohoka 2026-12-16, src/motion/pop.ts): up from its bottom edge, a touch past its size, settles.
+    el.animate(POP.bar.keyframes, { duration: POP.bar.ms });
   }, [barState]);
 
   // While the bar shows, the page keeps room for it at the bottom (§3.3 Page padding, WCAG 2.4.11).

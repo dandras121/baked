@@ -92,7 +92,7 @@ export function CakeCarousel({ children }: { children: ReactNode }) {
         <div className={styles.controls}>
           <button
             type="button"
-            className={`${styles.arrow} hit-44`}
+            className={`${styles.arrow} hit-44 slider-arrow`}
             data-pressable
             aria-label="Previous cakes"
             aria-disabled={first || undefined}
@@ -110,7 +110,7 @@ export function CakeCarousel({ children }: { children: ReactNode }) {
           </div>
           <button
             type="button"
-            className={`${styles.arrow} hit-44`}
+            className={`${styles.arrow} hit-44 slider-arrow`}
             data-pressable
             aria-label="Next cakes"
             aria-disabled={last || undefined}

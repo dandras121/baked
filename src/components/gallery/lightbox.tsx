@@ -315,7 +315,7 @@ export function Lightbox({
           </div>
           <button
             type="button"
-            className={`${styles.arrow} ${styles.prev}`}
+            className={`${styles.arrow} ${styles.prev} slider-arrow`}
             aria-label="Previous cake"
             disabled={prev === null}
             onClick={() => go(prev)}
@@ -328,7 +328,7 @@ export function Lightbox({
           </button>
           <button
             type="button"
-            className={`${styles.arrow} ${styles.next}`}
+            className={`${styles.arrow} ${styles.next} slider-arrow`}
             aria-label="Next cake"
             disabled={next === null}
             onClick={() => go(next)}
@@ -357,7 +357,7 @@ export function Lightbox({
             <div className={styles.hint}>
               <button
                 type="button"
-                className={styles.hintArrow}
+                className={`${styles.hintArrow} slider-arrow`}
                 aria-label="Previous cake"
                 disabled={prev === null}
                 onClick={() => go(prev)}
@@ -369,7 +369,7 @@ export function Lightbox({
               <span>Swipe for the next cake</span>
               <button
                 type="button"
-                className={styles.hintArrow}
+                className={`${styles.hintArrow} slider-arrow`}
                 aria-label="Next cake"
                 disabled={next === null}
                 onClick={() => go(next)}

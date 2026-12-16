@@ -163,7 +163,7 @@ export function CakeMedia({
         <div className={styles.controls}>
           <button
             type="button"
-            className={`${styles.step} hit-44`}
+            className={`${styles.step} hit-44 slider-arrow`}
             aria-label="Previous photo or video"
             disabled={active === 0}
             data-pressable
@@ -181,7 +181,7 @@ export function CakeMedia({
           </div>
           <button
             type="button"
-            className={`${styles.step} hit-44`}
+            className={`${styles.step} hit-44 slider-arrow`}
             aria-label="Next photo or video"
             disabled={active === items.length - 1}
             data-pressable

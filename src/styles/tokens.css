@@ -28,8 +28,8 @@
   --colour-lilac: #c9a7e8; /* underline glow, focused field stroke · Figma colour/lilac (ANIMATIONS --bbl-glow) */
   --colour-pink: #fbacbf; /* decorative shapes only, never text · style guide pink */
   --colour-placeholder: #d9d9d9; /* empty photo slot · Figma colour/placeholder (SITE-FLOWS §0.6) */
-  --colour-placeholder-dark: #c6c6c6; /* the hero's second placeholder slide, so a slide change shows (Bohoka 2026-12-16) */
-  --colour-placeholder-light: #e8e8e8; /* the hero's third placeholder slide (Bohoka 2026-12-16) */
+  --colour-placeholder-dark: #c6c6c6; /* the hero's second placeholder slide, so a slide change shows · Bohoka 2026-12-16 (DEVIATIONS 10.D1) */
+  --colour-placeholder-light: #e8e8e8; /* the hero's third placeholder slide · Bohoka 2026-12-16 (DEVIATIONS 10.D1) */
   --colour-dash-active: #6f6579; /* slider dash, active · ANIM-10 */
   --colour-dash-neighbour: #847c90; /* slider dash, ±1 from active · ANIM-10 */
   --colour-dash-rest: #8f889d; /* slider dash, rest · ANIM-10 (darkened 2026-10-23 for 3 : 1) */

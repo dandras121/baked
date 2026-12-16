@@ -43,12 +43,23 @@ test("§3.3 first visit: the bar comes in after about 0.7 s, does not take the f
     await page.evaluate(() => document.activeElement === document.body),
   ).toBe(true);
   expect(await page.context().cookies()).toEqual([]);
-  // ANIM-15: 24 px up and in, 320 ms.
+  // ANIM-15 as a pop (Bohoka 2026-12-16): up from its bottom edge, a touch past its size, 520 ms.
   const anim = await bar(page).evaluate((el) => {
     const a = el.getAnimations()[0];
-    return a ? a.effect!.getComputedTiming().duration : null;
+    return a
+      ? {
+          ms: a.effect!.getComputedTiming().duration,
+          frames: (a.effect as KeyframeEffect)
+            .getKeyframes()
+            .map((f) => String(f.transform)),
+        }
+      : null;
   });
-  if (anim !== null) expect(anim).toBe(320);
+  if (anim !== null) {
+    expect(anim.ms).toBe(520);
+    expect(anim.frames[0]).toContain("scale(0.9)");
+    expect(anim.frames.some((t) => t.includes("scale(1.02)"))).toBe(true);
+  }
   // Accept all and Essential only are the same button, side by side or stacked, same size (§3.3).
   const a = (await bar(page)
     .getByRole("button", { name: "Accept all" })
@@ -225,6 +236,7 @@ test("§3.3 page padding: while the bar shows the end of the page stays reachabl
 }, testInfo) => {
   await page.goto("/terms");
   await expect(bar(page)).toBeVisible();
+  await settled(page); // measured at rest, not mid-pop
   const card = (await bar(page).locator("[data-cookie-card]").boundingBox())!;
   const padding = await page.evaluate(() =>
     parseFloat(getComputedStyle(document.body).paddingBottom),

@@ -177,7 +177,7 @@ export function ReviewsCarousel({ total, first, reviewsUrl }: Props) {
         <div className={styles.controls}>
           <button
             type="button"
-            className={`${styles.arrow} hit-44`}
+            className={`${styles.arrow} hit-44 slider-arrow`}
             data-pressable
             aria-label="Previous review"
             aria-disabled={active <= 0 || undefined}
@@ -195,7 +195,7 @@ export function ReviewsCarousel({ total, first, reviewsUrl }: Props) {
           </div>
           <button
             type="button"
-            className={`${styles.arrow} hit-44`}
+            className={`${styles.arrow} hit-44 slider-arrow`}
             data-pressable
             aria-label="Next review"
             aria-disabled={active >= last || undefined}
