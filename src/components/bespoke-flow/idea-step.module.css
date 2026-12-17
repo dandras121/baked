@@ -1,0 +1,121 @@
+/*
+ * Step 3, “The cake as you imagined it.” (Figma 1868:14613), on the 1280 × 764 step frame under the indicator (54):
+ * every length × --u, placed where the frame puts them.
+ */
+.step {
+  position: relative;
+  /* (its own box: the title's top margin stays inside) */
+  display: flow-root;
+  min-height: calc(710 * var(--u));
+}
+
+.title {
+  line-height: 1.05;
+}
+
+/* The idea: a white card with the soft grey glow; the words in Fraunces, the hint faint. */
+.idea {
+  position: absolute;
+  top: calc(379 * var(--u));
+  left: calc(69 * var(--u));
+  width: calc(434 * var(--u));
+  height: calc(246 * var(--u));
+  border-radius: 15px;
+  background: var(--colour-white);
+  box-shadow: 0 0 26px rgb(217 217 217 / 0.38);
+}
+
+.text {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: calc(23 * var(--u)) calc(17 * var(--u));
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--colour-ink);
+  font: 400 20px / 1.3 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  resize: none;
+  outline: none;
+}
+
+.text::placeholder {
+  color: #c0c0c0;
+  opacity: 1;
+}
+
+.idea:has(.text:focus-visible) {
+  outline: 2px solid var(--colour-accent);
+  outline-offset: 3px;
+}
+
+.count {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  color: var(--colour-meta);
+  font: var(--type-small);
+}
+
+.problem {
+  position: absolute;
+  top: calc(633 * var(--u));
+  left: calc(69 * var(--u));
+  width: calc(434 * var(--u));
+  margin: 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.problem:empty {
+  display: none;
+}
+
+/* The pictures: their heading and line centred over the three cards. */
+.refs,
+.share {
+  position: absolute;
+  left: calc(972.5 * var(--u));
+  margin: 0 0 0 calc(-165.5 * var(--u));
+  width: calc(331 * var(--u));
+  text-align: center;
+}
+
+.refs {
+  top: calc(363 * var(--u));
+  color: var(--colour-display);
+  font: 400 36px / 1.05 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.refs em {
+  color: var(--colour-accent);
+  font-style: normal;
+}
+
+.share {
+  top: calc(442 * var(--u));
+  color: var(--colour-accent);
+  font: 300 20px / normal var(--font-ui);
+}
+
+.tiles {
+  position: absolute;
+  top: calc(480 * var(--u));
+  left: calc(743.2 * var(--u));
+}
+
+.next {
+  position: absolute;
+  top: calc(634 * var(--u));
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* 258 wide, as drawn */
+.next > button {
+  padding-inline: calc(43.5px * var(--type-scale));
+}

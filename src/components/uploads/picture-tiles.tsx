@@ -111,7 +111,13 @@ export function PictureTiles({
   direct,
   onChange,
   kept = [],
+  look,
 }: {
+  /**
+   * The new bespoke enquiry's look (1868:14613): three white cards, scattered (picture-tiles.module.css); each tile
+   * pops in and leaves with its step (data-pop / data-out, flow-motion.ts).
+   */
+  look?: "scattered";
   /** Pictures that came with the form (Add an order from an enquiry, §9.6): shown first, counted in the three. */
   kept?: { id: string; name: string; thumb: string }[];
   purpose: "enquiry" | "complaint" | "order";
@@ -222,8 +228,11 @@ export function PictureTiles({
 
   const empty = PICTURES.max - tiles.length;
 
+  const step = look ? { "data-pop": "", "data-out": "" } : {};
   return (
     <div
+      className={styles.root}
+      data-look={look}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -243,7 +252,7 @@ export function PictureTiles({
       />
       <ul className={styles.tiles}>
         {tiles.map((t) => (
-          <li key={t.key} className={styles.tile}>
+          <li key={t.key} className={styles.tile} {...step}>
             {t.status === "done" && t.thumb && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={t.thumb} alt={t.name} className={styles.thumb} />
@@ -291,7 +300,7 @@ export function PictureTiles({
           </li>
         ))}
         {Array.from({ length: empty }, (_, i) => (
-          <li key={`add-${i}`} className={styles.tile}>
+          <li key={`add-${i}`} className={styles.tile} {...step}>
             <button
               type="button"
               className={styles.add}

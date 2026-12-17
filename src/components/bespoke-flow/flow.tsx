@@ -14,6 +14,9 @@ import { Intro } from "./intro";
 import { OccasionStep } from "./occasion";
 import { Stepper } from "./stepper";
 import { WhenStep } from "./when-step";
+import { type Idea, IdeaStep } from "./idea-step";
+import { ideaAnswer } from "./idea-answer";
+import type { BlobMode } from "@/lib/storage";
 import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
 import { whenAnswer } from "./when-answers";
 import styles from "./flow.module.css";
@@ -25,7 +28,14 @@ type View = "intro" | "steps";
  * indicator. “Start enquiry” slides the steps in from the right over the intro, as a page opens; from there on a
  * step changes in place, all of a piece (StepsView). Built at /bespoke/new till it can send (slice B8).
  */
-export function BespokeFlow({ leadWeeks }: { leadWeeks: number }) {
+export function BespokeFlow({
+  leadWeeks,
+  direct,
+}: {
+  leadWeeks: number;
+  /** Pictures upload straight to the Blob store (and how), or through the site. */
+  direct: BlobMode;
+}) {
   const [step, setStep] = useState<FlowStep>(INTRO);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
   const view: View = step === INTRO ? "intro" : "steps";
@@ -35,6 +45,9 @@ export function BespokeFlow({ leadWeeks }: { leadWeeks: number }) {
   const behind = useRef<HTMLDivElement>(null);
   /** The view whose heading last took the focus (the page's first showing keeps the focus where it is). */
   const focused = useRef<View>("intro");
+  /** The enquiry's key (made on first use): the server binds each uploaded picture to it, and the send (B8). */
+  const formKey = useRef("");
+  const keyOf = () => (formKey.current ||= crypto.randomUUID());
 
   const start = () => {
     setOld(isMotionReduced() ? null : "intro");
@@ -106,6 +119,11 @@ export function BespokeFlow({ leadWeeks }: { leadWeeks: number }) {
                 answer(1, OCCASIONS.find((o) => o.id === id)!.answer);
               }}
               onWhen={(w) => answer(2, whenAnswer(w))}
+              formKey={keyOf}
+              direct={direct}
+              onIdea={(idea) =>
+                answer(3, ideaAnswer(idea.text, idea.pictures.length))
+              }
             />
           )}
         </div>
@@ -126,12 +144,18 @@ function StepsView({
   leadWeeks,
   onOccasion,
   onWhen,
+  formKey,
+  direct,
+  onIdea,
 }: {
   step: FlowStep;
   answers: (string | null)[];
   leadWeeks: number;
   onOccasion: (id: OccasionId) => void;
   onWhen: (w: { people: number; date: string }) => void;
+  formKey: () => string;
+  direct: BlobMode;
+  onIdea: (idea: Idea) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -192,15 +216,24 @@ function StepsView({
               onWhen(w);
             }}
           />
+        ) : body === 3 ? (
+          <IdeaStep
+            formKey={formKey}
+            direct={direct}
+            onDone={(idea) => {
+              pressed.current = document.activeElement as HTMLElement | null;
+              onIdea(idea);
+            }}
+          />
         ) : (
-          // (the next steps come with slices B4 on)
+          // (the next steps come with slices B5 on)
           <h1
             id="bx-step-title"
             className={styles.stepTitle}
             tabIndex={-1}
             data-pop
           >
-            Your idea
+            Taste
           </h1>
         )}
       </div>

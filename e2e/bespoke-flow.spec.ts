@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 // The new bespoke enquiry, desktop first (Bohoka 2026-12-16), built at /bespoke/new till it can send (slice B8).
 // B1: “Let's get started” (the pictures pop in round the page once it has opened) and the first step sliding in
@@ -9,6 +10,7 @@ test.beforeEach(({}, testInfo) => {
 });
 
 const tiles = (page: Page) => page.locator("[data-intro-tile]");
+const IDEA = "The cake as you imagined it.";
 
 test("Let's get started: words and button, then the pictures pop in round the page", async ({
   page,
@@ -450,7 +452,7 @@ test("filling the sentence: For how many? (0 is no answer), then When?, written 
     .getByRole("button", { name: "let’s talk about your idea" })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your idea" }),
+    page.getByRole("heading", { level: 1, name: IDEA }),
   ).toBeFocused();
   await expect(
     page.getByRole("navigation", { name: "Enquiry steps" }),
@@ -485,7 +487,7 @@ test("let’s talk about your idea opens the first blank still without an answer
   await when.getByRole("button", { name: "Dial that!" }).click();
   await go.click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your idea" }),
+    page.getByRole("heading", { level: 1, name: IDEA }),
   ).toBeFocused();
 });
 
@@ -504,4 +506,142 @@ test("filling the sentence with reduced motion: When? follows at once", async ({
   await pickDay(page);
   await page.getByRole("button", { name: "Dial that!" }).click();
   await expect(sentence(page)).toContainText("For 1 person on");
+});
+
+// B4: “The cake as you imagined it.” (1868:14613): the idea in words and up to three reference pictures.
+async function toIdea(page: Page) {
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": `10.4.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`,
+  });
+  await toWhen(page);
+  await sentence(page).click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await many.getByRole("slider").fill("12");
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  await pickDay(page);
+  await page.getByRole("button", { name: "Dial that!" }).click();
+  await page
+    .getByRole("button", { name: "let’s talk about your idea" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: IDEA }),
+  ).toBeFocused();
+}
+const idea = (page: Page) => page.getByRole("textbox", { name: "Your idea" });
+const moveOn = (page: Page) =>
+  page.getByRole("button", { name: "move to the next step" });
+const steps = (page: Page) =>
+  page.getByRole("navigation", { name: "Enquiry steps" });
+
+test("Your idea: the box, the headings and three scattered picture cards, where Figma puts them; empty, it does not move on", async ({
+  page,
+}) => {
+  await toIdea(page);
+  await expect(idea(page)).toHaveAttribute(
+    "placeholder",
+    "Write your thoughts into sentences...",
+  );
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: "If you have pictures as references",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("you can share them here")).toBeVisible();
+  const add = page.getByRole("button", { name: "Add a picture" });
+  await expect(add).toHaveCount(3);
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+  // Positions on the 1280 frame (body y = frame y − 54 + the indicator).
+  const box = (await page
+    .locator("[data-writable]:has(textarea)")
+    .boundingBox())!;
+  expect(Math.round(box.x)).toBe(69);
+  expect(Math.round(box.width)).toBe(434);
+  expect(Math.round(box.height)).toBe(246);
+  const cards = await add.evaluateAll((els) =>
+    els.map((e) => {
+      const li = e.closest("li")!;
+      return { rotate: getComputedStyle(li).rotate, w: li.offsetWidth };
+    }),
+  );
+  expect(cards).toEqual([
+    { rotate: "10deg", w: 129 },
+    { rotate: "none", w: 129 },
+    { rotate: "-10deg", w: 129 },
+  ]);
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+      .violations,
+  ).toEqual([]);
+
+  await moveOn(page).click();
+  await expect(page.locator("#bx-idea-problem")).toHaveText(
+    "Not moved on yet: write a few words about the cake, or add a picture.",
+  );
+  await expect(idea(page)).toBeFocused();
+  await page.keyboard.type("A ");
+  await expect(page.locator("#bx-idea-problem")).toBeEmpty();
+});
+
+test("Your idea in words: the indicator shows its start, the next step comes", async ({
+  page,
+}) => {
+  await toIdea(page);
+  await idea(page).fill(
+    "Three tiers of lemon sponge with wild flowers, pale lilac icing",
+  );
+  await moveOn(page).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Taste" }),
+  ).toBeFocused();
+  await expect(steps(page)).toContainText(
+    /Step 3, done:\s*Three tiers of lemon…/,
+  );
+});
+
+test("Your idea as a picture only: it uploads into the first card and counts in the indicator", async ({
+  page,
+}) => {
+  await toIdea(page);
+  const buffer = await sharp({
+    create: { width: 1200, height: 900, channels: 3, background: "#c9a0dc" },
+  })
+    .jpeg()
+    .toBuffer();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "lilac.jpg", mimeType: "image/jpeg", buffer });
+  await moveOn(page).click();
+  // It waits for the upload, then goes on by itself.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Taste" }),
+  ).toBeFocused({ timeout: 15000 });
+  await expect(steps(page)).toContainText(/Step 3, done:\s*1 picture/);
+});
+
+test("Your idea with reduced motion: everything is simply there", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toIdea(page);
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+  await expect(page.getByRole("button", { name: "Add a picture" })).toHaveCount(
+    3,
+  );
+  await idea(page).fill("Chocolate");
+  await moveOn(page).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Taste" }),
+  ).toBeFocused();
 });

@@ -139,3 +139,58 @@
     aspect-ratio: 166 / 150;
   }
 }
+
+/*
+ * The new bespoke enquiry (Figma 1868:14613): three white 129 cards, 35 apart, the first turned 10° one way, the last
+ * 10° the other, the middle one 16 lower; a faint “+”. The card itself grows on hover (ANIM-07). (`rotate`, not
+ * `transform`, so the pop-in and the press can still move them.) × --u: the page's design pixel.
+ */
+.root {
+  position: relative;
+}
+
+.root[data-look="scattered"] .tiles {
+  gap: calc(35 * var(--u));
+}
+
+.root[data-look="scattered"] .tile {
+  flex: none;
+  width: calc(129 * var(--u));
+  height: calc(129 * var(--u));
+  aspect-ratio: auto;
+  overflow: visible;
+  border-radius: 15px;
+  background: none;
+}
+
+.root[data-look="scattered"] .tile:nth-child(1) {
+  rotate: 10deg;
+}
+
+.root[data-look="scattered"] .tile:nth-child(2) {
+  margin-top: calc(16 * var(--u));
+}
+
+.root[data-look="scattered"] .tile:nth-child(3) {
+  rotate: -10deg;
+}
+
+.root[data-look="scattered"] :is(.add, .retry, .thumb) {
+  border-radius: 15px;
+  background: var(--colour-white);
+  box-shadow: 0 0 26px rgb(217 217 217 / 0.4);
+}
+
+.root[data-look="scattered"] .add {
+  color: var(--colour-placeholder);
+  font: 300 36px / 1 var(--font-ui);
+}
+
+.root[data-look="scattered"] .notice {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 12px);
+  left: calc(-40 * var(--u));
+  right: calc(-40 * var(--u));
+  margin: 0;
+}
