@@ -1,0 +1,226 @@
+/*
+ * Step 4, “The taste.” (Figma 1890:14538), on the 1280 × 764 step frame under the indicator (54): every length × --u,
+ * where the frame puts it.
+ */
+.step {
+  position: relative;
+  /* (its own box: the title's top margin stays inside) */
+  display: flow-root;
+  min-height: calc(710 * var(--u));
+}
+
+.title.title {
+  max-width: none;
+  margin-top: calc(44 * var(--u));
+  font-size: calc(155 * var(--u));
+  white-space: nowrap;
+}
+
+.sub {
+  position: absolute;
+  top: calc(214 * var(--u));
+  left: 0;
+  width: 100%;
+  margin: 0;
+  color: var(--colour-accent);
+  font: 300 calc(24 * var(--u)) / 1.25 var(--font-ui);
+  text-align: center;
+}
+
+/* ---- The three sentences: each one button, centred ---- */
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--colour-display);
+  font: 400 calc(80 * var(--u) * var(--fit, 1)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* A shorter sentence keeps its line where it was drawn: the smaller type sits on the same baseline. */
+.line[style*="--fit"] {
+  margin-top: calc(72 * var(--u) * (1 - var(--fit, 1)));
+}
+
+.sponge {
+  top: calc(272 * var(--u));
+}
+
+.filling {
+  top: calc(389 * var(--u));
+}
+
+.avoid {
+  top: calc(504 * var(--u));
+}
+
+.blank {
+  position: relative;
+  display: inline-block;
+  color: var(--colour-placeholder);
+}
+
+/* An answer in its blank's place: violet and underlined, popping in (a little past its size, back). */
+.answer {
+  display: inline-block;
+  color: var(--colour-accent);
+  text-decoration: underline;
+  text-decoration-thickness: calc(3 * var(--u));
+  text-underline-offset: calc(12 * var(--u));
+  animation: answer-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The marks over the blank, as drawn: the middle one upright and higher, the outer two leaning out. */
+.marks {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  color: var(--colour-accent);
+  font: 400 calc(64 * var(--u)) / 0.9 var(--font-display);
+  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+}
+
+.mark {
+  position: absolute;
+  top: calc(13.7 * var(--u));
+  left: calc(-48.45 * var(--u));
+  width: calc(32 * var(--u));
+  text-align: center;
+  transform: rotate(-28.96deg) skewX(-7.51deg);
+}
+
+.mark:nth-child(2) {
+  top: calc(3 * var(--u));
+  left: calc(-16 * var(--u));
+  transform: none;
+}
+
+.mark:nth-child(3) {
+  left: calc(15.55 * var(--u));
+  transform: rotate(28.96deg) skewX(7.51deg);
+}
+
+.mark > span {
+  display: block;
+  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
+}
+
+/* “Not sure yet”: an answer, the marks stay, still and violet. */
+.blank[data-answer] {
+  text-decoration: underline var(--colour-accent);
+  text-decoration-thickness: calc(3 * var(--u));
+  text-underline-offset: calc(12 * var(--u));
+  color: transparent;
+}
+
+.blank[data-answer] .mark > span {
+  animation: none;
+}
+
+/* Each mark grows 5 % and back, the nine one after another in reading order, then a rest (as step 2). */
+@keyframes wave {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  7.5% {
+    transform: scale(1.05);
+  }
+}
+
+/* ---- The note for Linda, with its “!” ---- */
+.notes {
+  position: absolute;
+  top: calc(323 * var(--u));
+  left: calc(37 * var(--u));
+  width: calc(244 * var(--u));
+  height: calc(246 * var(--u));
+  border-radius: 15px;
+  background: var(--colour-white);
+  box-shadow: 0 0 26px rgb(217 217 217 / 0.38);
+}
+
+.text {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: calc(19 * var(--u)) calc(16 * var(--u));
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--colour-ink);
+  font: 400 20px / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  resize: none;
+  outline: none;
+}
+
+.text::placeholder {
+  color: #c0c0c0;
+  opacity: 1;
+}
+
+.notes:has(.text:focus-visible) {
+  outline: 2px solid var(--colour-accent);
+  outline-offset: 3px;
+}
+
+.badge {
+  position: absolute;
+  top: calc(298 * var(--u));
+  left: calc(18 * var(--u));
+  display: grid;
+  place-items: center;
+  width: calc(39 * var(--u));
+  height: calc(39 * var(--u));
+  border-radius: 50%;
+  background: var(--colour-error);
+  color: var(--colour-white);
+  font: 400 calc(32 * var(--u)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  pointer-events: none;
+}
+
+.badge > span {
+  display: block;
+  transform: rotate(-12.79deg);
+}
+
+.next {
+  position: absolute;
+  top: calc(609 * var(--u));
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark > span,
+  .answer {
+    animation: none;
+  }
+}
+
+:global(html[data-motion="reduce"]) .mark > span,
+:global(html[data-motion="reduce"]) .answer {
+  animation: none;
+}

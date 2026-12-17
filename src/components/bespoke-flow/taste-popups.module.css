@@ -1,0 +1,85 @@
+/*
+ * Step 4's popups (Figma 1890:14651 / 14671 / 14691): a white card 530 wide with the soft grey glow; the title large
+ * and violet, the line under it light, the answers as pills, “Done” in the middle. In px (the top layer is outside
+ * the page's size container); `dialog > .panel` outweighs the overlay's own dialog layout.
+ */
+dialog > .panel.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 530px;
+  max-height: none;
+  padding: 29px 40px 36px;
+  border-radius: 15px;
+  box-shadow: 0 0 26px rgb(217 217 217 / 0.3);
+  /* Pills as drawn: a thin dark edge, no lift. */
+  --public-edge: rgb(36 27 51 / 0.22);
+  --public-lift: none;
+  --public-fill: transparent;
+}
+
+.title {
+  width: 450px;
+  margin: 0;
+  color: var(--colour-accent);
+  font: 400 60px / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+}
+
+/* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+.qm {
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+}
+
+.sub {
+  margin: 12px 0 0;
+  color: var(--colour-accent);
+  font: 300 20px / 1.25 var(--font-ui);
+}
+
+.body {
+  display: contents;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  width: 450px;
+  margin-top: 32px;
+}
+
+.problem {
+  margin: 12px 0 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.problem:empty {
+  display: none;
+}
+
+.consent {
+  width: 366px;
+  margin-top: 40px;
+}
+
+.kitchen {
+  width: 450px;
+  margin: 16px 0 0;
+  color: var(--colour-meta);
+  font: 300 14px / 1.3 var(--font-ui);
+}
+
+.pills + .kitchen,
+.problem + .kitchen {
+  margin-top: 40px;
+}
+
+.panel .done {
+  align-self: center;
+  margin-top: 48px;
+  padding-inline: 28px;
+}

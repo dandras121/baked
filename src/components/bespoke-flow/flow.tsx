@@ -16,6 +16,8 @@ import { Stepper } from "./stepper";
 import { WhenStep } from "./when-step";
 import { type Idea, IdeaStep } from "./idea-step";
 import { ideaAnswer } from "./idea-answer";
+import { TasteStep } from "./taste-step";
+import { type Taste, tasteAnswer } from "./taste-answers";
 import type { BlobMode } from "@/lib/storage";
 import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
 import { whenAnswer } from "./when-answers";
@@ -30,9 +32,12 @@ type View = "intro" | "steps";
  */
 export function BespokeFlow({
   leadWeeks,
+  kitchen,
   direct,
 }: {
   leadWeeks: number;
+  /** Settings → the kitchen also handles, as words (step 4's avoid popup). */
+  kitchen: string[];
   /** Pictures upload straight to the Blob store (and how), or through the site. */
   direct: BlobMode;
 }) {
@@ -124,6 +129,8 @@ export function BespokeFlow({
               onIdea={(idea) =>
                 answer(3, ideaAnswer(idea.text, idea.pictures.length))
               }
+              kitchen={kitchen}
+              onTaste={(t) => answer(4, tasteAnswer(t))}
             />
           )}
         </div>
@@ -147,6 +154,8 @@ function StepsView({
   formKey,
   direct,
   onIdea,
+  kitchen,
+  onTaste,
 }: {
   step: FlowStep;
   answers: (string | null)[];
@@ -156,6 +165,8 @@ function StepsView({
   formKey: () => string;
   direct: BlobMode;
   onIdea: (idea: Idea) => void;
+  kitchen: string[];
+  onTaste: (taste: Taste) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -225,15 +236,23 @@ function StepsView({
               onIdea(idea);
             }}
           />
+        ) : body === 4 ? (
+          <TasteStep
+            kitchen={kitchen}
+            onDone={(t) => {
+              pressed.current = document.activeElement as HTMLElement | null;
+              onTaste(t);
+            }}
+          />
         ) : (
-          // (the next steps come with slices B5 on)
+          // (the next steps come with slices B6 on)
           <h1
             id="bx-step-title"
             className={styles.stepTitle}
             tabIndex={-1}
             data-pop
           >
-            Taste
+            Where &amp; budget
           </h1>
         )}
       </div>

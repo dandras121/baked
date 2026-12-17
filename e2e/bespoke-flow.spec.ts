@@ -645,3 +645,161 @@ test("Your idea with reduced motion: everything is simply there", async ({
     page.getByRole("heading", { level: 1, name: "Taste" }),
   ).toBeFocused();
 });
+
+// B5: “The taste.” (1890:14538): three sentences to fill, each with its popup, and a note for Linda.
+async function toTaste(page: Page) {
+  await toIdea(page);
+  await idea(page).fill("Lilac and gold");
+  await moveOn(page).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The taste." }),
+  ).toBeFocused();
+}
+const line = (page: Page, name: RegExp) => page.getByRole("button", { name });
+const SPONGE = /^A .*sponge/;
+const FILLING = /^with .*filling/;
+const AVOID = /^and .*to avoid/;
+
+test("The taste: Which sponge?, Which filling?, Anything to avoid? fill the sentences; Continue goes round, then on", async ({
+  page,
+}) => {
+  await toTaste(page);
+  await expect(
+    page.getByRole("textbox", { name: "Notes for Linda" }),
+  ).toHaveAttribute("placeholder", "Some notes I want to leave here...");
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+      .violations,
+  ).toEqual([]);
+
+  // The sponge: no answer is not kept; one pill, Done writes it in, the focus comes back.
+  await line(page, SPONGE).click();
+  const sponge = page.getByRole("dialog", { name: "Which sponge?" });
+  await expect(sponge).toBeVisible();
+  await expect(sponge).toContainText("pick one — or let Linda choose");
+  await sponge.getByRole("button", { name: "Done" }).click();
+  await expect(sponge.getByRole("alert")).toHaveText(
+    /Not kept yet: pick a sponge/,
+  );
+  await sponge.getByRole("button", { name: "Chocolate" }).click();
+  await sponge.getByRole("button", { name: "Vanilla", exact: true }).click();
+  await expect(
+    sponge.getByRole("button", { name: "Chocolate" }),
+  ).toHaveAttribute("aria-pressed", "false");
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await sponge.getByRole("button", { name: "Done" }).click();
+  await expect(sponge).toBeHidden();
+  await expect(line(page, SPONGE)).toBeFocused();
+  await expect(page.locator("[data-answer=sponge]")).toHaveText("vanilla");
+
+  // Continue asks for the first sentence still empty: the filling. Not sure yet keeps the marks, as an answer.
+  const go = page.getByRole("button", { name: "Continue" });
+  await go.click();
+  const filling = page.getByRole("dialog", { name: "Which filling?" });
+  await filling.getByRole("button", { name: "Not sure yet" }).click();
+  await filling.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-answer=filling]")).toHaveText(/\?\?\?/);
+  await expect(line(page, FILLING)).toHaveAccessibleName(/not sure yet/);
+
+  // What to avoid: several; anything but Nothing needs the consent box; Nothing clears the others.
+  await go.click();
+  const avoid = page.getByRole("dialog", { name: "Anything to avoid?" });
+  await expect(avoid).toContainText(
+    /My kitchen also handles .* — tell me in your notes how strict it needs to be\./,
+  );
+  const consent = avoid.getByRole("checkbox", {
+    name: "I agree to Linda using this to make my cake safely.",
+  });
+  await expect(consent).toHaveCount(0);
+  await avoid.getByRole("button", { name: "Nuts" }).click();
+  await avoid.getByRole("button", { name: "Dairy" }).click();
+  await expect(consent).not.toBeChecked();
+  await avoid.getByRole("button", { name: "Done" }).click();
+  await expect(avoid).toContainText(/Not kept yet: tick the box/);
+  await avoid.getByRole("button", { name: "Nothing" }).click();
+  await expect(consent).toHaveCount(0);
+  await expect(avoid.getByRole("button", { name: "Nuts" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await avoid.getByRole("button", { name: "Nuts" }).click();
+  await avoid.getByRole("button", { name: "Dairy" }).click();
+  await consent.check({ force: true });
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await avoid.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-answer=avoid]")).toHaveText("nuts & dairy");
+
+  await page
+    .getByRole("textbox", { name: "Notes for Linda" })
+    .fill("No alcohol please");
+  await go.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Where & budget" }),
+  ).toBeFocused();
+  await expect(steps(page)).toContainText(/Step 4, done:\s*Vanilla · Not sure/);
+});
+
+test("The taste: a long answer sets its sentence smaller, clear of the note", async ({
+  page,
+}) => {
+  await toTaste(page);
+  await line(page, FILLING).click();
+  const filling = page.getByRole("dialog", { name: "Which filling?" });
+  await filling.getByRole("button", { name: "Raspberry & cream" }).click();
+  await filling.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-answer=filling]")).toHaveText(
+    "raspberry & cream",
+  );
+  // (away from the sentence: pointing at it grows it, ANIM-07)
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(600);
+  const note = (await page
+    .locator("[data-writable]:has(textarea)")
+    .boundingBox())!;
+  const box = (await line(page, FILLING).boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(671);
+  expect(box.x).toBeGreaterThan(note.x + note.width);
+  // Surprise me: Linda’s choice of sponge, without the “A”.
+  await line(page, SPONGE).click();
+  const sponge = page.getByRole("dialog", { name: "Which sponge?" });
+  await sponge.getByRole("button", { name: "Surprise me" }).click();
+  await sponge.getByRole("button", { name: "Done" }).click();
+  await expect(line(page, /^Linda’s choice of sponge/)).toBeVisible();
+});
+
+test("The taste with reduced motion: no marks wave, answers simply appear", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toTaste(page);
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+  await line(page, SPONGE).click();
+  await page.getByRole("button", { name: "Lemon", exact: true }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-answer=sponge]")).toHaveText("lemon");
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+});
