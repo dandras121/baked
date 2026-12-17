@@ -23,7 +23,7 @@ export const MORPH_MS = 700;
  * changes size.
  */
 export function jelly(samples = 28) {
-  const zeta = 0.5;
+  const zeta = 0.68; // (0.5 wobbled twice: read as a jump on a phone)
   const omega = 15; // rad per second of the motion's own time (0.7 s)
   const wd = omega * Math.sqrt(1 - zeta * zeta);
   const at = (t: number) =>
@@ -90,6 +90,13 @@ export function NextButton({
   const ends = useRef<(HTMLSpanElement | null)[]>([]);
   const pill = useRef<HTMLSpanElement>(null);
   const width = useRef<number | null>(null);
+  /** The morph under way: its runs, where it started and how wide it was going (a new one starts where it is). */
+  const morph = useRef<{
+    runs: (Animation | undefined)[];
+    from: number;
+    to: number;
+    curve: { p: number; offset: number }[];
+  } | null>(null);
   const timer = useRef(0);
   const [leaving, setLeaving] = useState<{ face: Face; n: number } | null>(
     null,
@@ -125,20 +132,44 @@ export function NextButton({
     const now = el.offsetWidth;
     // (the pill's ends are as high as the button, its border included)
     el.style.setProperty("--h", `${el.offsetHeight}px`);
-    const old = width.current;
+    let old = width.current;
     width.current = now;
     const midNow = Math.max(ends.current[1]?.offsetWidth ?? 2, 1);
     if (old === null || isMotionReduced() || Math.abs(old - now) < 0.5) return;
+    // A morph still under way (the faces come quicker than 0.7 s): the new one starts from the width drawn now, so
+    // nothing snaps.
+    const going = morph.current;
+    if (going) {
+      const t = Number(going.runs[0]?.currentTime ?? MORPH_MS) / MORPH_MS;
+      if (t < 1) {
+        const i = going.curve.findIndex((c) => c.offset >= t);
+        const a = going.curve[Math.max(i - 1, 0)];
+        const b = going.curve[Math.max(i, 0)];
+        const f =
+          b.offset > a.offset ? (t - a.offset) / (b.offset - a.offset) : 1;
+        old = going.from + (going.to - going.from) * (a.p + (b.p - a.p) * f);
+      }
+      going.runs.forEach((a) => a?.cancel());
+      morph.current = null;
+      if (Math.abs(old - now) < 0.5) return;
+    }
     const h = el.offsetHeight;
     // The ends move from where they were, past their new place and back; the middle stretches between them; the
     // whole pill squashes a little as it widens (stretches up as it narrows) by its speed: a jelly.
     const change = now - old;
     // Each moment's width (past the new one and back); under a circle the ends never cross: the circle itself is
     // pressed narrower instead.
-    const curve = jelly().map(({ p, v, offset }) => {
+    const curve = jelly(40).map(({ p, v, offset }) => {
       const w = old + change * p;
       const drawn = Math.max(w, h);
-      return { offset, v, shift: (now - drawn) / 2, drawn, narrow: w / drawn };
+      return {
+        offset,
+        p,
+        v,
+        shift: (now - drawn) / 2,
+        drawn,
+        narrow: w / drawn,
+      };
     });
     const [l, mid, r] = ends.current;
     const timing = { duration: MORPH_MS, easing: "linear" };
@@ -177,12 +208,19 @@ export function NextButton({
         timing,
       ),
     ];
-    return () => runs.forEach((a) => a?.cancel());
+    morph.current = { runs, from: old, to: now, curve };
+    runs[0]?.finished.then(
+      () => {
+        if (morph.current?.runs === runs) morph.current = null;
+      },
+      () => {},
+    );
   }, [shown]);
 
   const shaking = useRef(0);
   useEffect(
     () => () => {
+      morph.current?.runs.forEach((a) => a?.cancel());
       clearTimeout(timer.current);
       clearTimeout(shaking.current);
     },

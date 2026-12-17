@@ -2400,6 +2400,14 @@ test("phone: the popups are the site's phone sheet — at the bottom, a little i
   expect(panel.x + panel.width).toBeLessThanOrEqual(PHONE.width - 11);
   expect(panel.y + panel.height).toBeGreaterThan(PHONE.height - 40);
   expect(panel.y + panel.height).toBeLessThanOrEqual(PHONE.height);
+  // Nothing lies over the slider (the button's 44 px hit area once covered the sheet): a touch reaches it.
+  const track = (await dialog.getByRole("slider").boundingBox())!;
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+      [track.x + track.width * 0.7, track.y + track.height / 2],
+    ),
+  ).toBe("INPUT");
   // The calendar's seven days fit the sheet, each at least 44 wide.
   await dialog.getByRole("slider").fill("80");
   await page.getByRole("button", { name: "That’s my answer" }).click();

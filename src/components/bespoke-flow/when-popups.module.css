@@ -256,9 +256,15 @@ dialog > .panel.when {
   .people .title,
   .count,
   .slider,
-  .people .problem,
-  .people .answer {
+  .people .problem {
     position: static;
+  }
+
+  /* Relative, not static: the button's 44 px hit area (::after) must stay on the button, not cover the slider. */
+  .people .answer {
+    position: relative;
+    top: auto;
+    left: auto;
   }
 
   .people .title {
