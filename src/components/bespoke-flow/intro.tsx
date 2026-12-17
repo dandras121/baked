@@ -52,13 +52,15 @@ export function Intro({ onStart }: { onStart: () => void }) {
             className={styles.tile}
             style={
               {
-                "--x": t.x,
-                "--y": t.y,
+                "--side": t.side,
+                "--across": t.across,
+                "--down": t.down,
                 "--size": t.size,
                 "--tilt": `${t.tilt}deg`,
                 // (the upright tablet's place: flow.module.css)
-                "--tx": INTRO_TILES_TABLET[i].x,
-                "--ty": INTRO_TILES_TABLET[i].y,
+                "--tedge": INTRO_TILES_TABLET[i].edge,
+                "--tacross": INTRO_TILES_TABLET[i].across,
+                "--tout": INTRO_TILES_TABLET[i].out,
                 "--tsize": INTRO_TILES_TABLET[i].size,
                 "--ttilt": `${INTRO_TILES_TABLET[i].tilt}deg`,
               } as React.CSSProperties

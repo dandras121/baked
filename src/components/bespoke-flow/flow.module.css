@@ -35,15 +35,19 @@
 }
 
 /* ---- Let's get started ---- */
+/* The whole screen under the header (never less than the drawn frame), the words and the button in its middle
+   (Bohoka 2026-12-17: „mindig középre igazítva … töltsük ki az oldalt”). */
 .intro {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: calc(1280 * var(--u));
-  min-height: calc(764 * var(--u));
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: max(calc(100svh - var(--header-height)), calc(764 * var(--u)));
   margin: 0 auto;
-  padding: calc(69 * var(--u)) 0 calc(60 * var(--u));
+  padding: calc(40 * var(--u)) 0;
   text-align: center;
 }
 
@@ -84,12 +88,19 @@
   pointer-events: none;
 }
 
+/* Each in the room beside the words (steps.ts): from the screen's edge (across 0) to the words' edge (across 1,
+   238 out from the middle), down the screen; 1.2 × the drawn size (1.5 × on the upright tablet). */
 .tile {
+  --s: calc(var(--size) * 1.2 * var(--u));
+  --room: calc(50% - 238 * var(--u));
   position: absolute;
-  left: calc((var(--x) - var(--size) / 2) * var(--u));
-  top: calc((var(--y) - var(--size) / 2) * var(--u));
-  width: calc(var(--size) * var(--u));
-  height: calc(var(--size) * var(--u));
+  left: calc(
+    var(--side) * 100% + (1 - 2 * var(--side)) * var(--across) * var(--room) -
+      var(--s) / 2
+  );
+  top: calc(var(--down) * 100% - var(--s) / 2);
+  width: var(--s);
+  height: var(--s);
   rotate: var(--tilt);
 }
 
@@ -336,16 +347,19 @@ li[data-state="now"] .disc {
   }
 
   .intro {
-    width: calc(834 * var(--u));
-    min-height: calc(1194 * var(--u));
-    padding: calc(398 * var(--u)) 0 calc(60 * var(--u));
+    min-height: max(calc(100svh - var(--header-height)), calc(1194 * var(--u)));
   }
 
+  /* Over and under the words: across the screen, from its top or foot (out 0) to the words (out 1, 290.5 from the
+     middle). */
   .tile {
-    left: calc((var(--tx) - var(--tsize) / 2) * var(--u));
-    top: calc((var(--ty) - var(--tsize) / 2) * var(--u));
-    width: calc(var(--tsize) * var(--u));
-    height: calc(var(--tsize) * var(--u));
+    --s: calc(var(--tsize) * 1.5 * var(--u));
+    --room: calc(50% - 290.5 * var(--u));
+    left: calc(var(--tacross) * 100% - var(--s) / 2);
+    top: calc(
+      var(--tedge) * 100% + (1 - 2 * var(--tedge)) * var(--tout) * var(--room) -
+        var(--s) / 2
+    );
     rotate: var(--ttilt);
   }
 

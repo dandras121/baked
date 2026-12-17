@@ -46,30 +46,35 @@ export function stepperItems(
 }
 
 /**
- * The six pictures on “Let's get started” (1867:14445): centre (x, y) on the 1280 × 764 frame, side, and tilt in CSS
- * degrees (clockwise; Figma's rotation turned round). Listed in the order they pop in (Bohoka 2026-12-16: „a bal
- * felsőtől lefelé a bal alsóig, aztán a jobb alsótól felfelé a jobb felsőig … mint egy körkörös mozdulat”).
+ * The six pictures on “Let's get started” (1867:14445), in the order they pop in (Bohoka 2026-12-16: „a bal
+ * felsőtől lefelé a bal alsóig, aztán a jobb alsótól felfelé a jobb felsőig … mint egy körkörös mozdulat”). The page
+ * fills the screen with the words in its middle (Bohoka 2026-12-17: „mindig középre igazítva … nagyobbak a képek …
+ * töltsük ki az oldalt”), so each picture is placed in the room beside the words: `side` 0 left, 1 right; `across`
+ * from the screen's edge (0) to the words (1); `down` the screen (0–1); its side in design pixels as drawn (shown
+ * 1.2 ×, 1.5 × on the tablet: flow.module.css) and its tilt in CSS degrees (clockwise). Worked out from the drawing's places, then moved
+ * the least that keeps every one clear of the others, the words and the screen's edges from 1024 to 3440 px wide.
  */
 export const INTRO_TILES = [
-  { x: 270.6, y: 124.6, size: 119, tilt: 16.1 }, // top left
-  { x: 176.2, y: 362.2, size: 230, tilt: -7.7 }, // left
-  { x: 253.3, y: 624.3, size: 168, tilt: 4.3 }, // bottom left
-  { x: 976.1, y: 632.1, size: 204, tilt: -11.4 }, // bottom right
-  { x: 1156.4, y: 417.4, size: 152, tilt: 26 }, // right
-  { x: 1039.7, y: 156.7, size: 171, tilt: -21.5 }, // top right
+  { side: 0, across: 0.68, down: 0.13, size: 119, tilt: 16.1 }, // top left
+  { side: 0, across: 0.43, down: 0.48, size: 230, tilt: -7.7 }, // left
+  { side: 0, across: 0.63, down: 0.85, size: 168, tilt: 4.3 }, // bottom left
+  { side: 1, across: 0.7, down: 0.8, size: 204, tilt: -11.4 }, // bottom right
+  { side: 1, across: 0.26, down: 0.49, size: 152, tilt: 26 }, // right
+  { side: 1, across: 0.6, down: 0.19, size: 171, tilt: -21.5 }, // top right
 ] as const;
 
 /**
- * The same six on the upright tablet (1904:15226, 834 × 1194), in the same round order: three over the words, three
- * under them — down the left, along the foot, up the right and back along the top.
+ * The same six on the upright tablet (1904:15226), in the same round order: three in the room over the words, three
+ * under them — down the left, along the foot, up the right and back along the top. `edge` 0 over, 1 under; `across`
+ * the screen (0–1); `out` from the screen's edge (0) to the words (1).
  */
 export const INTRO_TILES_TABLET = [
-  { x: 110.4, y: 309.4, size: 149, tilt: -31.27 }, // top left
-  { x: 114.3, y: 1040.3, size: 167.4, tilt: 16.75 }, // bottom left
-  { x: 402.2, y: 1105.2, size: 138.3, tilt: 5.17 }, // bottom middle
-  { x: 706.6, y: 1018.6, size: 151.6, tilt: -20.5 }, // bottom right
-  { x: 702.6, y: 299.6, size: 118.9, tilt: 16.1 }, // top right
-  { x: 401.7, y: 267.7, size: 154.2, tilt: -7.69 }, // top middle
+  { edge: 0, across: 0.16, out: 0.53, size: 149, tilt: -31.27 }, // top left
+  { edge: 1, across: 0.16, out: 0.54, size: 167.4, tilt: 16.75 }, // bottom left
+  { edge: 1, across: 0.49, out: 0.42, size: 138.3, tilt: 5.17 }, // bottom middle
+  { edge: 1, across: 0.84, out: 0.55, size: 151.6, tilt: -20.5 }, // bottom right
+  { edge: 0, across: 0.84, out: 0.55, size: 118.9, tilt: 16.1 }, // top right
+  { edge: 0, across: 0.51, out: 0.445, size: 154.2, tilt: -7.69 }, // top middle
 ] as const;
 
 /** Each picture's pop (ms) and the gap between two starting (ms): one round motion, all over within 1 s. */

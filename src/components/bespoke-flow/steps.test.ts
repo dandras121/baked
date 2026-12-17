@@ -48,24 +48,31 @@ describe("bespoke flow steps", () => {
 
   it("goes down the left side, then up the right side", () => {
     const [a, b, c, d, e, f] = INTRO_TILES;
-    expect(a.x < 640 && b.x < 640 && c.x < 640).toBe(true);
-    expect(a.y < b.y && b.y < c.y).toBe(true);
-    expect(d.x > 640 && e.x > 640 && f.x > 640).toBe(true);
-    expect(d.y > e.y && e.y > f.y).toBe(true);
+    expect([a, b, c].every((t) => t.side === 0)).toBe(true);
+    expect(a.down < b.down && b.down < c.down).toBe(true);
+    expect([d, e, f].every((t) => t.side === 1)).toBe(true);
+    expect(d.down > e.down && e.down > f.down).toBe(true);
+    // each in the room beside the words, on the screen
+    for (const t of INTRO_TILES) {
+      expect(t.across > 0 && t.across < 1).toBe(true);
+      expect(t.down > 0 && t.down < 1).toBe(true);
+    }
   });
 
-  it("on the upright tablet: six pictures in its 834 × 1194 frame, round the page in the same order", () => {
+  it("on the upright tablet: over and under the words, round the page in the same order", () => {
     expect(INTRO_TILES_TABLET).toHaveLength(INTRO_TILES.length);
     for (const t of INTRO_TILES_TABLET) {
-      expect(t.x > 0 && t.x < 834 && t.y > 0 && t.y < 1194).toBe(true);
+      expect(t.across > 0 && t.across < 1 && t.out > 0 && t.out < 1).toBe(true);
       expect(Math.abs(t.tilt)).toBeLessThan(45);
     }
     const [a, b, c, d, e, f] = INTRO_TILES_TABLET;
     // down the left, along the foot, up the right, back along the top
-    expect(a.x < 417 && b.x < 417 && a.y < b.y).toBe(true);
-    expect(b.x < c.x && c.x < d.x).toBe(true);
-    expect(d.x > 417 && e.x > 417 && d.y > e.y).toBe(true);
-    expect(e.x > f.x && f.y < 600).toBe(true);
+    expect([a.edge, b.edge, c.edge, d.edge, e.edge, f.edge]).toEqual([
+      0, 1, 1, 1, 0, 0,
+    ]);
+    expect(a.across < 0.5 && b.across < 0.5).toBe(true);
+    expect(b.across < c.across && c.across < d.across).toBe(true);
+    expect(e.across > f.across).toBe(true);
   });
 });
 

@@ -1930,3 +1930,102 @@ test("the hint's arrow, already drawn, goes back without a hitch when the senten
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Bohoka 2026-12-17: „mindig középre igazítva … nagyobbak a képek … töltsük ki az oldalt”.
+test("Let's get started fills the screen: the words in its middle, the larger pictures round them, clear of the words and of each other", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+    { width: 1280, height: 1000 },
+    { width: 1024, height: 691 },
+    { width: 834, height: 1117 },
+    { width: 768, height: 950 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/bespoke");
+    await expect(tiles(page).first()).toHaveAttribute("data-shown", "");
+    await settled(page);
+    const r = await page.evaluate(() => {
+      const sec = document
+        .querySelector("section[aria-labelledby=bx-intro-title]")!
+        .getBoundingClientRect();
+      const header = document.querySelector("header")!.getBoundingClientRect();
+      const words = ["h1", "p", "button"].map((s) =>
+        document
+          .querySelector(`section[aria-labelledby=bx-intro-title] ${s}`)!
+          .getBoundingClientRect(),
+      );
+      type P = [number, number][];
+      // each picture as its turned square
+      const squares: P[] = [
+        ...document.querySelectorAll<HTMLElement>("[data-intro-tile]"),
+      ].map((t) => {
+        const b = t.getBoundingClientRect();
+        const [cx, cy] = [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
+        const a = (parseFloat(getComputedStyle(t).rotate) * Math.PI) / 180;
+        const h = t.offsetWidth / 2;
+        return (
+          [
+            [-h, -h],
+            [h, -h],
+            [h, h],
+            [-h, h],
+          ] as P
+        ).map(([x, y]) => [
+          cx + x * Math.cos(a) - y * Math.sin(a),
+          cy + x * Math.sin(a) + y * Math.cos(a),
+        ]);
+      });
+      const box = (b: DOMRect): P => [
+        [b.left, b.top],
+        [b.right, b.top],
+        [b.right, b.bottom],
+        [b.left, b.bottom],
+      ];
+      // apart: some side of one of them has the other wholly beyond it
+      const apart = (p: P, q: P) =>
+        [p, q].some((s) =>
+          s.some(([x1, y1], i) => {
+            const [x2, y2] = s[(i + 1) % 4];
+            const along = (pts: P) =>
+              pts.map(([x, y]) => x * (y2 - y1) - y * (x2 - x1));
+            const a = along(p);
+            const b = along(q);
+            return (
+              Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)
+            );
+          }),
+        );
+      const clash: string[] = [];
+      squares.forEach((s, i) => {
+        words.forEach((w, k) => {
+          if (!apart(s, box(w))) clash.push(`picture ${i} on words ${k}`);
+        });
+        squares.forEach((o, j) => {
+          if (j > i && !apart(s, o)) clash.push(`pictures ${i} and ${j}`);
+        });
+        const ys = s.map((p) => p[1]);
+        if (Math.min(...ys) < sec.top || Math.max(...ys) > sec.bottom)
+          clash.push(`picture ${i} past the screen`);
+      });
+      return {
+        top: sec.top - header.bottom,
+        bottom: sec.bottom - innerHeight,
+        // the words' middle against the screen's middle under the header
+        middle:
+          (words[0].top + words[2].bottom) / 2 - (sec.top + sec.bottom) / 2,
+        across: (words[0].left + words[0].right) / 2 - innerWidth / 2,
+        clash,
+      };
+    });
+    const at = `${size.width} × ${size.height}`;
+    expect(Math.abs(r.top), at).toBeLessThan(1);
+    expect(Math.abs(r.bottom), at).toBeLessThan(1);
+    expect(Math.abs(r.middle), at).toBeLessThan(2);
+    expect(Math.abs(r.across), at).toBeLessThan(2);
+    expect(r.clash, at).toEqual([]);
+  }
+});
