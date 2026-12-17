@@ -175,8 +175,11 @@
 /* Tablet held upright (1905:15393): the title larger, the sentence 808 wide, and the tilted note in the column
    between “plus …” and Send (it follows them down when the sentence takes more lines). Step y = frame y − 119. */
 @media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  /* Moved up: the title's top 56 under the band, as on every step (Bohoka 2026-12-17: „a fenti részhez
+     igazítani … mindegyiknél egy ugyanakkora mértéket”). */
   .step {
-    min-height: calc(1075 * var(--u));
+    min-height: calc(1025 * var(--u));
+    margin-top: calc(-50 * var(--u));
   }
 
   .title.title {

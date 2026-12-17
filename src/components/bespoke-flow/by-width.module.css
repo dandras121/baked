@@ -16,4 +16,9 @@
   .form {
     display: none;
   }
+
+  /* The flow has no footer, on any screen it shows on (Bohoka 2026-12-17: „egyáltalán nem kell lábléc”). */
+  body:has(.flow) :global([data-site-footer]) {
+    display: none;
+  }
 }

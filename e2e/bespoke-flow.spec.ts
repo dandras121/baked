@@ -151,6 +151,9 @@ test("reduced motion: the pictures show at once and the step changes at once", a
 
 // B2: The occasion.
 async function toOccasion(page: Page) {
+  // (a refresh keeps the enquiry in the tab: each walk starts afresh)
+  if (page.url().startsWith("http"))
+    await page.evaluate(() => sessionStorage.clear());
   await page.goto("/bespoke");
   await page.getByRole("button", { name: "Start enquiry" }).click();
   await expect(
@@ -2028,4 +2031,183 @@ test("Let's get started fills the screen: the words in its middle, the larger pi
     expect(Math.abs(r.across), at).toBeLessThan(2);
     expect(r.clash, at).toEqual([]);
   }
+});
+
+// Bohoka 2026-12-17: no footer, a little white to scroll, “Back one step” top left, a refresh keeps everything.
+test("the flow has no footer, a few pixels to scroll; Back one step goes back a step, from the first to Let's get started", async ({
+  page,
+}) => {
+  await toIdea(page);
+  const look = await page.evaluate(() => ({
+    footer: [...document.querySelectorAll("[data-site-footer]")].some(
+      (f) => getComputedStyle(f).display !== "none",
+    ),
+    extra: document.scrollingElement!.scrollHeight - window.innerHeight,
+  }));
+  expect(look.footer).toBe(false);
+  expect(look.extra).toBeGreaterThanOrEqual(20);
+  expect(look.extra).toBeLessThanOrEqual(48);
+  const back = page.getByRole("button", { name: "Back one step" });
+  // top left, under the indicator, clear of the title
+  const b = (await back.boundingBox())!;
+  const nav = (await page
+    .getByRole("navigation", { name: "Enquiry steps" })
+    .boundingBox())!;
+  const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  expect(b.x).toBeLessThan(120);
+  expect(b.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+  expect(b.y + b.height).toBeLessThanOrEqual(title.y + 4);
+  await back.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "For when and for how many?" }),
+  ).toBeFocused();
+  await back.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The occasion." }),
+  ).toBeFocused();
+  // the answers stay in the indicator, ticked
+  await expect(
+    page.getByRole("navigation", { name: "Enquiry steps" }),
+  ).toContainText("12 people");
+  await back.click();
+  await expect(
+    page.getByRole("button", { name: "Start enquiry" }),
+  ).toBeVisible();
+  await expect(back).toHaveCount(0);
+});
+
+test("a refresh lands on the same step with everything typed, finished or not; nothing is ringed when focused", async ({
+  page,
+}) => {
+  await toIdea(page);
+  await idea(page).fill("Three tiers, half written");
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("bbl:bespoke-enquiry")),
+    )
+    .toContain("half written");
+  // no ring round the box or anything in it (Bohoka: never a violet frame)
+  const rings = await page.evaluate(() =>
+    [document.activeElement!, document.activeElement!.parentElement!].map(
+      (e) => getComputedStyle(e).outlineStyle,
+    ),
+  );
+  expect(rings).toEqual(["none", "none"]);
+  await page.reload();
+  await expect(idea(page)).toHaveValue("Three tiers, half written");
+  await expect(
+    page.getByRole("navigation", { name: "Enquiry steps" }),
+  ).toContainText("12 people");
+  await moveOn(page).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The taste." }),
+  ).toBeFocused();
+  await line(page, SPONGE).click();
+  await page.getByRole("button", { name: "Vanilla", exact: true }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(line(page, SPONGE)).toContainText("vanilla");
+  // (the answer is kept once it has been written in)
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("bbl:bespoke-enquiry")),
+    )
+    .toContain('"sponge":"Vanilla"');
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page
+    .getByRole("textbox", { name: "Notes for Linda" })
+    .fill("Gold leaf");
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("bbl:bespoke-enquiry")),
+    )
+    .toContain('"notes":"Gold leaf"');
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The taste." }),
+  ).toBeVisible();
+  await expect(line(page, SPONGE)).toContainText("vanilla");
+  await expect(
+    page.getByRole("textbox", { name: "Notes for Linda" }),
+  ).toHaveValue("Gold leaf");
+  await page.getByRole("button", { name: "Back one step" }).click();
+  await expect(idea(page)).toHaveValue("Three tiers, half written");
+});
+
+// The upright tablet: every step's title the same small gap under the indicator's band; Where's cards hold their
+// lines, the long budget line too (Bohoka 2026-12-17).
+test("upright tablet: each step starts just under the indicator; Where's cards hold every line", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 768, height: 950 });
+  const gaps: number[] = [];
+  const gap = () =>
+    page.evaluate(() => {
+      const nav = document
+        .querySelector('nav[aria-label="Enquiry steps"]')!
+        .getBoundingClientRect();
+      const h1 = document.querySelector("[data-body] h1")!;
+      const r = document.createRange();
+      r.selectNodeContents(h1);
+      return r.getClientRects()[0].top - nav.bottom;
+    });
+  await toWhere(page);
+  gaps.push(await gap());
+  await page.getByRole("button", { name: "Bring it to me" }).click();
+  await toSentence(page).click();
+  await page
+    .getByRole("textbox", { name: "Where to" })
+    .fill("Hopetoun House, South Queensferry");
+  await page.getByRole("button", { name: "Done" }).click();
+  await budget(page).fill("5000");
+  await expect(page.locator("#bx-budget-line")).toContainText("cosy");
+  const inside = await page.evaluate(() => {
+    const cards = [
+      ...document.querySelectorAll<HTMLElement>("[data-body] [class*=card]"),
+    ].map((c) => c.getBoundingClientRect());
+    const out: string[] = [];
+    for (const sel of [
+      "[data-body] [class*=area]",
+      "#bx-budget-line",
+      "[data-body] [class*=ends]",
+    ]) {
+      const t = document.querySelector(sel)!;
+      const r = document.createRange();
+      r.selectNodeContents(t);
+      for (const b of r.getClientRects())
+        if (
+          !cards.some(
+            (c) =>
+              b.left >= c.left &&
+              b.right <= c.right &&
+              b.top >= c.top &&
+              b.bottom <= c.bottom,
+          )
+        )
+          out.push(`${sel}: ${t.textContent}`);
+    }
+    return out;
+  });
+  expect(inside).toEqual([]);
+  await page.getByRole("button", { name: "Back one step" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The taste." }),
+  ).toBeFocused();
+  for (const name of [
+    "The taste.",
+    IDEA,
+    "For when and for how many?",
+    "The occasion.",
+  ]) {
+    await expect(page.getByRole("heading", { level: 1, name })).toBeFocused();
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
+    gaps.push(await gap());
+    await page.getByRole("button", { name: "Back one step" }).click();
+  }
+  const { u } = await frame(page).catch(() => ({ u: 0.73 }));
+  // the line box's top: the same for every step within a few design pixels, near the band
+  for (const g of gaps) expect(g).toBeLessThan(80 * 0.732);
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(40 * u);
 });

@@ -212,8 +212,11 @@
  * arrow, its own shorter arc from the words to the first blank (1905:15290).
  */
 @media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  /* Moved up: the title's top 56 under the band, as on every step (Bohoka 2026-12-17: „a fenti részhez
+     igazítani … mindegyiknél egy ugyanakkora mértéket”). */
   .step {
-    min-height: calc(1075 * var(--u));
+    min-height: calc(1020 * var(--u));
+    margin-top: calc(-55 * var(--u));
   }
 
   .step h1 {

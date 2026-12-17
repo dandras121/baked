@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useDraft } from "./saved";
 import { NextButton } from "./next-button";
 import { Pill } from "@/components/ui/pill";
 import { formatPrice } from "@/lib/money";
@@ -36,8 +37,8 @@ export type WhereSettings = {
  *  stays clear of the budget (Bohoka 2026-12-17). Wider, it takes two lines; only if two are not enough is it set
  *  smaller. */
 const LINE_MAX = 640 - 24 - 127;
-/** On the upright tablet the sentence sits on the 475 wide card, 20 in from either side. */
-const LINE_MAX_TABLET = 475 - 40;
+/** On the upright tablet the sentence sits on its card (594 wide, wider than drawn), 20 in from either side. */
+const LINE_MAX_TABLET = 594 - 40;
 /** Two lines at most, of 1.35 line height (where-step.module.css: room for the underline between them). */
 const TWO_LINES = 2 * 1.35;
 
@@ -53,13 +54,17 @@ export function WhereStep({
   settings,
   start,
   onDone,
+  onDraft,
 }: {
   settings: WhereSettings;
   /** The answer given before (back from the summary): the step opens with it. */
   start?: Where;
   onDone: (w: Where) => void;
+  /** What the step holds as it changes (kept over a refresh: saved.ts). */
+  onDraft?: (value: Where) => void;
 }) {
   const [w, setW] = useState<Where>(start ?? EMPTY_WHERE);
+  useDraft(w, onDraft);
   const [open, setOpen] = useState(false);
   const sentence = useRef<HTMLElement>(null);
   const pills = useRef<HTMLDivElement>(null);

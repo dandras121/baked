@@ -46,11 +46,6 @@
   opacity: 1;
 }
 
-.idea:has(.text:focus-visible) {
-  outline: 2px solid var(--colour-accent);
-  outline-offset: 3px;
-}
-
 .count {
   position: absolute;
   right: 14px;
@@ -124,8 +119,11 @@
 /* Tablet held upright (1905:15292): one column — the title on two lines, the idea under it, then the pictures'
    heading, line and cards, the button at the foot; all centred, placed where the frame puts them. */
 @media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  /* Moved up: the title's top 56 under the band, as on every step (Bohoka 2026-12-17: „a fenti részhez
+     igazítani … mindegyiknél egy ugyanakkora mértéket”). */
   .step {
-    min-height: calc(1075 * var(--u));
+    min-height: calc(1041 * var(--u));
+    margin-top: calc(-34 * var(--u));
   }
 
   .title {

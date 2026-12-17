@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useDraft } from "./saved";
 import { NextButton } from "./next-button";
 import {
   avoidWords,
@@ -42,14 +43,18 @@ export function TasteStep({
   kitchen,
   start,
   onDone,
+  onDraft,
 }: {
   /** The answer given before (back from the summary): the step opens with it. */
   start?: Taste;
   /** Settings → the kitchen also handles, as words. */
   kitchen: string[];
   onDone: (taste: Taste) => void;
+  /** What the step holds as it changes (kept over a refresh: saved.ts). */
+  onDraft?: (value: Taste) => void;
 }) {
   const [t, setT] = useState<Taste>(start ?? EMPTY_TASTE);
+  useDraft(t, onDraft);
   const [open, setOpen] = useState<TasteBlank | null>(null);
   // Once something is written in the note, its “!” has done its job and does not come back (Bohoka 2026-12-17).
   const [wrote, setWrote] = useState(!!start?.notes);

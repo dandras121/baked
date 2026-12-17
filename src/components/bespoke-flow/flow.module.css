@@ -14,6 +14,17 @@
   );
   position: relative;
   overflow-x: clip;
+  /* No footer here (by-width.module.css): a little white under the frame instead, so the page scrolls a few pixels
+     (Bohoka 2026-12-17: „egy kis plusz fehér terület … le lehessen egy pár pixelt görgetni”). */
+  padding-bottom: 24px;
+}
+
+/* Nothing in the flow is ever ringed or edged for being clicked or focused (Bohoka 2026-12-17: „ne legyen soha se
+   semminek … körbe rajzolódik ilyen lila cuccal”): a pressable shows the keyboard's focus by growing (ANIM-07), a
+   field by its caret, the sliders by their pill (keys only). */
+.flow :focus,
+.flow :focus-visible {
+  outline: none;
 }
 
 .now {
@@ -125,6 +136,7 @@
 
 /* ---- A step ---- */
 .step {
+  position: relative;
   width: calc(1280 * var(--u));
   min-height: calc(764 * var(--u));
   margin: 0 auto;
@@ -143,6 +155,23 @@
 .stepTitle em {
   color: var(--colour-accent);
   font-style: normal;
+}
+
+/* “Back one step”, top left under the indicator (Bohoka 2026-12-17): small, the link arrow turned round. */
+.back {
+  position: absolute;
+  z-index: 2;
+  top: calc(54 * var(--u) + 14px);
+  left: calc(64 * var(--u));
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--colour-accent);
+  font: 500 13px / 16px var(--font-ui);
+  cursor: pointer;
 }
 
 /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
@@ -363,9 +392,19 @@ li[data-state="now"] .disc {
     rotate: var(--ttilt);
   }
 
+  /* The page bottom clear of the iPad's home bar as well. */
+  .flow {
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+
   .step {
     width: calc(834 * var(--u));
     min-height: calc(1194 * var(--u));
+  }
+
+  .back {
+    top: calc(119 * var(--u) + 12px);
+    left: calc(40 * var(--u));
   }
 
   /* The indicator in the band (119 tall): seven columns, each its disc with its words under it (two lines at

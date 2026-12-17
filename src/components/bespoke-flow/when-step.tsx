@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useDraft } from "./saved";
 import { NextButton } from "./next-button";
 import type { CalendarDate } from "@/lib/london-time";
 import { isMotionReduced } from "@/motion/reduced-motion";
@@ -39,12 +40,15 @@ export function WhenStep({
   leadWeeks,
   start,
   onDone,
+  onDraft,
 }: {
   occasion: string;
   leadWeeks: number;
   /** The answer given before (back from the summary): the step opens with it. */
-  start?: { people: number; date: CalendarDate };
+  start?: WhenAnswers;
   onDone: (a: { people: number; date: CalendarDate }) => void;
+  /** What the step holds as it changes (kept over a refresh: saved.ts). */
+  onDraft?: (value: WhenAnswers) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const sentence = useRef<HTMLButtonElement>(null);
@@ -52,6 +56,7 @@ export function WhenStep({
   const [a, setA] = useState<WhenAnswers>(
     start ?? { people: null, date: null },
   );
+  useDraft(a, onDraft);
   const [open, setOpen] = useState<Blank | null>(null);
   /** Once the sentence has been pressed, the hint has done its job and goes. */
   const [touched, setTouched] = useState(!!start);

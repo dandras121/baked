@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useDraft } from "./saved";
 import {
   PictureTiles,
   type PicturesState,
@@ -34,12 +35,15 @@ export function IdeaStep({
   direct,
   start,
   onDone,
+  onDraft,
 }: {
   formKey: () => string;
   direct: BlobMode;
   /** The answer given before (back from the summary): the words and pictures are there again. */
   start?: Idea;
   onDone: (idea: Idea) => void;
+  /** What the step holds as it changes (kept over a refresh: saved.ts). */
+  onDraft?: (idea: Idea) => void;
 }) {
   const [text, setText] = useState(start?.text ?? "");
   /** The words are given (Enter, or the box left): the button may turn. Back from the summary they are. */
@@ -53,6 +57,11 @@ export function IdeaStep({
   const [waiting, setWaiting] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const used = countCharacters(text);
+  const shown = pictures.shown;
+  useDraft(
+    useMemo(() => ({ text, pictures: shown ?? [] }), [text, shown]),
+    onDraft,
+  );
 
   const ready =
     (given && !!text.trim()) || pictures.ids.length > 0 || pictures.pending > 0;

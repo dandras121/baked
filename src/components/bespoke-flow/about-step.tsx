@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useDraft } from "./saved";
 import { NextButton } from "./next-button";
 import {
   type About,
@@ -34,12 +35,16 @@ const SPOKEN: Record<AboutBlank, string> = {
 export function AboutStep({
   start,
   onDone,
+  onDraft,
 }: {
   /** The answer given before (back from the summary): the step opens with it. */
   start?: About;
   onDone: (a: About) => void;
+  /** What the step holds as it changes (kept over a refresh: saved.ts). */
+  onDraft?: (value: About) => void;
 }) {
   const [a, setA] = useState<About>(start ?? EMPTY_ABOUT);
+  useDraft(a, onDraft);
   const [open, setOpen] = useState<AboutBlank | null>(null);
   const [shake, setShake] = useState<AboutBlank | null>(null);
   const lines = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import {
   COVERED_AT,
@@ -28,6 +28,8 @@ import type { BlobMode } from "@/lib/storage";
 import type { FlowSent, sendFlowEnquiry } from "@/app/(site)/bespoke/actions";
 import { EnquirySummary } from "@/components/bespoke/enquiry-pages";
 import { DoneStep } from "./done-step";
+import { LinkArrow } from "@/components/ui/link-arrow";
+import { clearSaved, type Drafts, loadSaved, save } from "./saved";
 import {
   DONE,
   type FlowStep,
@@ -87,6 +89,41 @@ export function BespokeFlow({
   /** The enquiry's key (made on first use): the server binds each uploaded picture to it, and the send (B8). */
   const formKey = useRef("");
   const keyOf = () => (formKey.current ||= crypto.randomUUID());
+  /** What each step holds before it is answered (kept over a refresh with the rest). */
+  const [drafts, setDrafts] = useState<Drafts>({});
+  const draft = (d: Drafts) => setDrafts((x) => ({ ...x, ...d }));
+
+  // A refresh lands where it was, with everything typed (saved.ts). The page is prerendered with “Let's get
+  // started”; the kept enquiry takes its place before the first frame the script draws.
+  const restored = useRef(false);
+  useLayoutEffect(() => {
+    const s = loadSaved();
+    if (!s || s.step >= DONE) return;
+    formKey.current = s.formKey;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the kept enquiry is known only in the browser
+    setAnswers(s.answers);
+    setDetails(s.details);
+    setDrafts(s.drafts);
+    setEditing(s.editing);
+    setStep(s.step);
+  }, []);
+  useEffect(() => {
+    // (the first run sees the page's first, empty state: the kept one is being restored)
+    if (!restored.current) {
+      restored.current = true;
+      return;
+    }
+    if (step >= DONE) return clearSaved();
+    save({
+      v: 1,
+      step,
+      answers,
+      details,
+      drafts,
+      formKey: formKey.current,
+      editing,
+    });
+  }, [step, answers, details, drafts, editing]);
 
   const start = () => {
     setOld(isMotionReduced() ? null : "intro");
@@ -138,6 +175,12 @@ export function BespokeFlow({
       return next;
     });
     setDetails((d) => ({ ...d, ...kept }));
+    // its draft is the answer now
+    setDrafts((x) => {
+      const rest = { ...x };
+      for (const k of Object.keys(kept)) delete rest[k as keyof Drafts];
+      return rest;
+    });
     setEditing(false);
     setStep(editing ? SUMMARY : n + 1);
   };
@@ -172,6 +215,8 @@ export function BespokeFlow({
               answers={answers}
               leadWeeks={leadWeeks}
               details={details}
+              drafts={drafts}
+              onDraft={draft}
               onOccasion={(id) => {
                 answer(1, OCCASIONS.find((o) => o.id === id)!.answer, {
                   occasion: id,
@@ -213,6 +258,14 @@ export function BespokeFlow({
                 setEditing(true);
                 setStep(n);
               }}
+              onBack={() => {
+                setEditing(false);
+                // From the first step back to “Let's get started”, as it was.
+                if (step === 1) {
+                  setOld(null);
+                  setStep(INTRO);
+                } else setStep(step - 1);
+              }}
             />
           )}
         </div>
@@ -245,6 +298,9 @@ function StepsView({
   onEdit,
   onSend,
   onSummary,
+  onBack,
+  drafts,
+  onDraft,
 }: {
   step: FlowStep;
   answers: (string | null)[];
@@ -263,6 +319,10 @@ function StepsView({
   onEdit: (step: number) => void;
   onSend: (honeypot: string) => Promise<{ notice: string } | undefined>;
   onSummary: () => void;
+  /** “Back one step”: the step before (from the first, “Let's get started”). */
+  onBack: () => void;
+  drafts: Drafts;
+  onDraft: (d: Drafts) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -308,6 +368,22 @@ function StepsView({
   return (
     <section className={styles.step} aria-labelledby="bx-step-title">
       <Stepper step={step} answers={answers} />
+      {/* Top left on every step till it is sent (Bohoka 2026-12-17: „bal felső sarokban … pici betűs back”); Done
+          has its own “Back to home” there. It stays put while the steps change under it. */}
+      {step < DONE && (
+        <button
+          type="button"
+          className={`${styles.back} hit-44`}
+          data-pressable
+          onClick={(e) => {
+            pressed.current = e.currentTarget;
+            onBack();
+          }}
+        >
+          <LinkArrow back />
+          Back one step
+        </button>
+      )}
       <div ref={box} key={body} data-body={body}>
         {body === 1 ? (
           <OccasionStep
@@ -320,7 +396,8 @@ function StepsView({
           <WhenStep
             occasion={answers[0] ?? ""}
             leadWeeks={leadWeeks}
-            start={details.when}
+            start={drafts.when ?? details.when}
+            onDraft={(when) => onDraft({ when })}
             onDone={(w) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onWhen(w);
@@ -330,7 +407,8 @@ function StepsView({
           <IdeaStep
             formKey={formKey}
             direct={direct}
-            start={details.idea}
+            start={drafts.idea ?? details.idea}
+            onDraft={(idea) => onDraft({ idea })}
             onDone={(idea) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onIdea(idea);
@@ -339,7 +417,8 @@ function StepsView({
         ) : body === 4 ? (
           <TasteStep
             kitchen={kitchen}
-            start={details.taste}
+            start={drafts.taste ?? details.taste}
+            onDraft={(taste) => onDraft({ taste })}
             onDone={(t) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onTaste(t);
@@ -348,7 +427,8 @@ function StepsView({
         ) : body === 5 ? (
           <WhereStep
             settings={where}
-            start={details.where}
+            start={drafts.where ?? details.where}
+            onDraft={(where) => onDraft({ where })}
             onDone={(w) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onWhere(w);
@@ -356,7 +436,8 @@ function StepsView({
           />
         ) : body === 6 ? (
           <AboutStep
-            start={details.about}
+            start={drafts.about ?? details.about}
+            onDraft={(about) => onDraft({ about })}
             onDone={(a) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onAbout(a);

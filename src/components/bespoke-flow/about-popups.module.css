@@ -71,10 +71,6 @@ dialog > .panel.panel {
   background: var(--colour-white);
 }
 
-.field:has(.input:focus-visible) {
-  border-color: var(--colour-accent);
-}
-
 .field[data-invalid] {
   border-color: var(--colour-error);
 }
@@ -114,4 +110,12 @@ dialog > .panel.panel {
   align-self: center;
   margin-top: 40px;
   padding-inline: 28px;
+}
+
+/* A touch tablet held upright: the card sits in the part of the screen the on-screen keyboard leaves free (its top
+   ~64 %), from the moment it opens, so the keyboard never covers it nor moves it (Bohoka 2026-12-17). */
+@media (pointer: coarse) and (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  dialog > .panel.panel {
+    top: 32%;
+  }
 }

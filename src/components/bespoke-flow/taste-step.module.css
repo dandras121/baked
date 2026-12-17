@@ -135,11 +135,6 @@
   opacity: 1;
 }
 
-.notes:has(.text:focus-visible) {
-  outline: 2px solid var(--colour-accent);
-  outline-offset: 3px;
-}
-
 .badge {
   position: absolute;
   top: calc(-25 * var(--u));
@@ -197,8 +192,11 @@
 /* Tablet held upright (1905:15311): the three sentences centred under the title, the note under them (its “!” where
    drawn), the button at the foot. */
 @media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  /* Moved up: the title's top 56 under the band, as on every step (Bohoka 2026-12-17: „a fenti részhez
+     igazítani … mindegyiknél egy ugyanakkora mértéket”). */
   .step {
-    min-height: calc(1075 * var(--u));
+    min-height: calc(1048 * var(--u));
+    margin-top: calc(-27 * var(--u));
   }
 
   .title.title {
