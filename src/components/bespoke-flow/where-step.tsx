@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NextButton } from "./next-button";
 import { Pill } from "@/components/ui/pill";
 import { formatPrice } from "@/lib/money";
 import { Marks } from "./marks";
@@ -88,11 +88,7 @@ export function WhereStep({
   });
 
   const choose = (h: Handover) => setW((x) => ({ ...x, handover: h }));
-  const next = () => {
-    if (whereAnswered(w))
-      onDone({ ...w, place: collect ? "" : w.place.trim() });
-    else setOpen(true);
-  };
+
   const budget = w.budget ?? 0;
 
   return (
@@ -247,7 +243,13 @@ export function WhereStep({
       </div>
 
       <div className={styles.next} data-out data-pop>
-        <Button onClick={next}>Let’s get to know eachother</Button>
+        <NextButton
+          ready={whereAnswered(w)}
+          onGo={() => onDone({ ...w, place: collect ? "" : w.place.trim() })}
+          onWait={() => setOpen(true)}
+        >
+          Let’s get to know eachother
+        </NextButton>
       </div>
       <WherePopup
         open={open}

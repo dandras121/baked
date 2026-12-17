@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NextButton } from "./next-button";
 import type { CalendarDate } from "@/lib/london-time";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { Marks } from "./marks";
@@ -62,10 +62,10 @@ export function WhenStep({
     setTouched(true);
     setOpen(b);
   };
-  const next = () => {
+  /** Pressed too early: once the button has shaken, the first blank still missing opens (answer 4A). */
+  const wait = () => {
     const b = nextBlank(a);
     if (b) fill(b);
-    else onDone({ people: a.people!, date: a.date! });
   };
   const back = () => sentence.current;
 
@@ -146,7 +146,13 @@ export function WhenStep({
         </button>
       </div>
       <div className={styles.next} data-out data-pop>
-        <Button onClick={next}>let’s talk about your idea</Button>
+        <NextButton
+          ready={!nextBlank(a)}
+          onGo={() => onDone({ people: a.people!, date: a.date! })}
+          onWait={wait}
+        >
+          let’s talk about your idea
+        </NextButton>
       </div>
       <span className={styles.hint} aria-hidden data-out>
         <span className={styles.hintWords}>click it to fill it in!</span>

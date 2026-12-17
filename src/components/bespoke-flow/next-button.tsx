@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { buttonClasses } from "@/components/ui/button";
+import { isMotionReduced } from "@/motion/reduced-motion";
+import styles from "./next-button.module.css";
+
+/** What the button says while something the step needs is missing (Bohoka 2026-12-17: playful, short). */
+export const WAIT_WORDS = "fill me in first!";
+
+/** The button's shake when pressed too early (ms); the step opens its missing blank once it is over. */
+export const SHAKE_MS = 420;
+/** The tick holds this long once the last answer is in, then the step's own words come (ms). */
+export const TICK_MS = 900;
+/** The pill's width follows its words (ms). */
+const MORPH_MS = 460;
+
+type Face = "wait" | "tick" | "go" | "busy";
+
+/**
+ * A step's button (Bohoka 2026-12-17). While the step still needs an answer it says “fill me in first!”, and pressed
+ * it shakes once (`onWait`: the step then opens what is missing). The moment the last answer is in, the words turn
+ * into a tick, then into the step's own words; the pill grows or shrinks to each of them. Transform and opacity
+ * only: the pill is drawn as two round ends and a middle that move and stretch (its real width changes at once).
+ * Reduced motion: no shake, no tick, the words change at once.
+ */
+export function NextButton({
+  ready,
+  children,
+  onGo,
+  onWait,
+  onShake,
+  busy = false,
+  busyLabel,
+}: {
+  ready: boolean;
+  /** The step's own words. */
+  children: string;
+  onGo: () => void;
+  /** Pressed too early: once the shake is over (the step opens what is missing). */
+  onWait: () => void;
+  /** Pressed too early: at once, as the button starts shaking. */
+  onShake?: () => void;
+  /** Waiting for something before going on (pictures still uploading, UI-03). */
+  busy?: boolean;
+  busyLabel?: string;
+}) {
+  const [face, setFace] = useState<Face>(ready ? "go" : "wait");
+  const [was, setWas] = useState(ready);
+  const button = useRef<HTMLButtonElement>(null);
+  const ends = useRef<(HTMLSpanElement | null)[]>([]);
+  const width = useRef<number | null>(null);
+  const timer = useRef(0);
+  const [leaving, setLeaving] = useState<{ face: Face; n: number } | null>(
+    null,
+  );
+  const shown: Face = busy ? "busy" : face;
+  const [prev, setPrev] = useState<Face>(shown);
+
+  // The answers changed: the tick on the way in, the waiting words on the way out.
+  if (ready !== was) {
+    setWas(ready);
+    setFace(ready ? (isMotionReduced() ? "go" : "tick") : "wait");
+  }
+  if (shown !== prev) {
+    setPrev(shown);
+    if (!isMotionReduced())
+      setLeaving((l) => ({ face: prev, n: (l?.n ?? 0) + 1 }));
+  }
+
+  useEffect(() => {
+    if (face !== "tick") return;
+    timer.current = window.setTimeout(() => setFace("go"), TICK_MS);
+    return () => clearTimeout(timer.current);
+  }, [face]);
+
+  // The pill follows its words: the ends move from where they were, the middle stretches between them (the button
+  // stands centred, so each end moves half the change).
+  useLayoutEffect(() => {
+    const el = button.current;
+    if (!el) return;
+    const now = el.offsetWidth;
+    // (the pill's ends are as high as the button, its border included)
+    el.style.setProperty("--h", `${el.offsetHeight}px`);
+    const old = width.current;
+    width.current = now;
+    if (old === null || isMotionReduced() || Math.abs(old - now) < 0.5) return;
+    const h = el.offsetHeight;
+    const dl = (now - old) / 2;
+    const dr = -dl;
+    const stretch = Math.max(old - h, 0) / Math.max(now - h, 1);
+    const [l, mid, r] = ends.current;
+    const timing = {
+      duration: MORPH_MS,
+      easing: "cubic-bezier(0.3, 1.25, 0.5, 1)",
+    };
+    const runs = [
+      l?.animate(
+        [{ transform: `translateX(${dl}px)` }, { transform: "none" }],
+        timing,
+      ),
+      r?.animate(
+        [{ transform: `translateX(${dr}px)` }, { transform: "none" }],
+        timing,
+      ),
+      mid?.animate(
+        [
+          { transform: `translateX(${dl}px) scaleX(${stretch})` },
+          { transform: "translateX(0) scaleX(1)" },
+        ],
+        timing,
+      ),
+    ];
+    return () => runs.forEach((a) => a?.cancel());
+  }, [shown]);
+
+  const shaking = useRef(0);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(shaking.current);
+    },
+    [],
+  );
+
+  const press = () => {
+    if (busy) return;
+    if (ready) return onGo();
+    if (isMotionReduced()) return onWait();
+    onShake?.();
+    // (translate and rotate, not transform: the press, ANIM-07, keeps the transform)
+    button.current?.animate(
+      [
+        { translate: "0", rotate: "0deg" },
+        { translate: "-9px", rotate: "-2deg", offset: 0.15 },
+        { translate: "8px", rotate: "1.5deg", offset: 0.35 },
+        { translate: "-6px", rotate: "-1deg", offset: 0.55 },
+        { translate: "3px", rotate: "0deg", offset: 0.75 },
+        { translate: "0", rotate: "0deg" },
+      ],
+      { duration: SHAKE_MS, easing: "ease-in-out" },
+    );
+    clearTimeout(shaking.current);
+    shaking.current = window.setTimeout(onWait, SHAKE_MS);
+  };
+
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={`${buttonClasses({})} ${styles.button}`}
+      data-pressable
+      data-face={shown}
+      aria-busy={busy || undefined}
+      aria-disabled={busy || undefined}
+      onClick={press}
+    >
+      <span className={styles.pill} aria-hidden>
+        <span ref={(e) => void (ends.current[0] = e)} />
+        <span ref={(e) => void (ends.current[1] = e)} />
+        <span ref={(e) => void (ends.current[2] = e)} />
+      </span>
+      {leaving && (
+        <span
+          key={leaving.n}
+          className={`${styles.face} ${styles.leaving}`}
+          aria-hidden
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) setLeaving(null);
+          }}
+        >
+          <Words face={leaving.face} go={children} busy={busyLabel} />
+        </span>
+      )}
+      <span
+        key={shown}
+        className={styles.face}
+        data-enter={leaving ? shown : undefined}
+      >
+        <Words face={shown} go={children} busy={busyLabel} />
+      </span>
+    </button>
+  );
+}
+
+function Words({ face, go, busy }: { face: Face; go: string; busy?: string }) {
+  if (face === "tick")
+    return (
+      <>
+        <span className={styles.tick} aria-hidden>
+          <Tick />
+        </span>
+        <span className="visually-hidden">All filled in. {go}</span>
+      </>
+    );
+  if (face === "busy")
+    return (
+      <>
+        <span className={styles.spinner} aria-hidden />
+        <span>{busy ?? go}</span>
+      </>
+    );
+  return <span>{face === "wait" ? WAIT_WORDS : go}</span>;
+}
+
+/** The hand-drawn tick of a finished button (as button.tsx's DoneTick). */
+function Tick() {
+  return (
+    <svg viewBox="-10 -12 22 21" focusable="false">
+      <path
+        fill="currentColor"
+        d="M-9 1-7-3-5-2-2.5 1.5 2-4 4-7 8-11 11-11 10-8 6-3 3 2 0 7-3 8-5 6-7 4Z"
+      />
+    </svg>
+  );
+}

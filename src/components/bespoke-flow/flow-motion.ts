@@ -73,8 +73,8 @@ export function afterPageOpens(fn: () => void): () => void {
   return () => cancelAnimationFrame(frame);
 }
 
-/** The longest a pressed card's press is waited for before its step leaves (ms; ANIM-07's release is 340). */
-const PRESS_WAIT_MS = 420;
+/** The longest a pressed card's press is waited for before its step leaves (ms; ANIM-07's release is 340: the step starts leaving as it settles). */
+const PRESS_WAIT_MS = 280;
 
 /** Resolves once `el`'s press (ANIM-07) has played to its end — at most PRESS_WAIT_MS. */
 export function whenPressed(el: HTMLElement | null): Promise<void> {
@@ -88,61 +88,62 @@ export function whenPressed(el: HTMLElement | null): Promise<void> {
   ]);
 }
 
-/** A step's parts (`[data-out]`, in order) leave to the left, one after another, speeding up (all within 0.6 s). */
-export const OUT = { ms: 420, stagger: 45 } as const;
+/**
+ * A step's parts (`[data-out]`, in order) glide a little to the left and fade, one after another (Bohoka 2026-12-17:
+ * „sokkal smoothabb”: a short, even move instead of flying off the screen). They are gone (faded) at 70 % of their
+ * move, so the next step starts coming in then, while the last ones finish.
+ */
+export const OUT = { ms: 340, stagger: 40, shift: 72, gone: 0.7 } as const;
 export function sendOut(box: HTMLElement, done: () => void): () => void {
   const parts = [...box.querySelectorAll<HTMLElement>("[data-out]")];
-  const far = -(window.innerWidth + 80);
   const runs = parts.map((p, i) => {
-    const from = p.getBoundingClientRect().left;
+    const rest = getComputedStyle(p).transform;
+    const at = rest === "none" ? "" : ` ${rest}`;
     return p.animate(
       [
-        { transform: getComputedStyle(p).transform, opacity: 1 },
-        { transform: `translateX(${far - from + 40}px)`, opacity: 0 },
+        { transform: `translateX(0)${at}`, opacity: 1 },
+        { opacity: 0, offset: OUT.gone },
+        { transform: `translateX(${-OUT.shift}px)${at}`, opacity: 0 },
       ],
       {
         duration: OUT.ms,
         delay: i * OUT.stagger,
-        easing: "cubic-bezier(0.55, 0, 0.8, 0.35)",
+        easing: "cubic-bezier(0.45, 0, 0.75, 0.4)",
         fill: "forwards",
       },
     );
   });
-  let over = false;
-  Promise.all(runs.map((r) => r.finished)).then(
-    () => {
-      if (!over) done();
-    },
-    () => {},
-  );
+  const last = Math.max(0, parts.length - 1) * OUT.stagger + OUT.ms * OUT.gone;
+  const timer = window.setTimeout(done, parts.length ? last : 0);
   return () => {
-    over = true;
+    clearTimeout(timer);
     for (const r of runs) r.cancel();
   };
 }
 
-/** The next step's parts (`[data-pop]`, in order) pop up one after another (as a dialog pops, pop.ts). */
-export const POP_STAGGER_MS = 80;
+/**
+ * The next step's parts (`[data-pop]`, in order) come in one after another: from a little right and below, a touch
+ * smaller and clear, they settle softly into place (no bounce: one smooth deceleration).
+ */
+export const POP = { ms: 620, stagger: 55 } as const;
 export function popIn(box: HTMLElement): () => void {
   const runs = [...box.querySelectorAll<HTMLElement>("[data-pop]")].map(
     (p, i) =>
       p.animate(
         [
           {
-            offset: 0,
             opacity: 0,
-            transform: "translateY(24px) scale(0.9)",
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            transform: "translate(40px, 10px) scale(0.97)",
           },
-          {
-            offset: 0.5,
-            opacity: 1,
-            transform: "translateY(-4px) scale(1.02)",
-            easing: "cubic-bezier(0.45, 0, 0.55, 1)",
-          },
-          { offset: 1, opacity: 1, transform: "none" },
+          { opacity: 1, offset: 0.55 },
+          { opacity: 1, transform: "none" },
         ],
-        { duration: 480, delay: i * POP_STAGGER_MS, fill: "backwards" },
+        {
+          duration: POP.ms,
+          delay: i * POP.stagger,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "backwards",
+        },
       ),
   );
   return () => {

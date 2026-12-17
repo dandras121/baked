@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { isMotionReduced } from "@/motion/reduced-motion";
+import { useLayoutEffect, useRef, useState } from "react";
+import { NextButton } from "./next-button";
 import {
   type About,
   type AboutBlank,
@@ -17,8 +16,6 @@ import { fitLine } from "./fit";
 import flow from "./flow.module.css";
 import styles from "./about-step.module.css";
 
-/** How long a missing blank's marks shake before its popup opens (note 1893:14777: „lilán megrázza”). */
-const SHAKE_MS = 450;
 /** The widest a sentence may be (px at 1280): a long e-mail is set smaller. */
 const LINE_MAX = 1100;
 const SPOKEN: Record<AboutBlank, string> = {
@@ -47,8 +44,6 @@ export function AboutStep({
     contact: useRef<HTMLButtonElement>(null),
   };
   const last = useRef<AboutBlank>("name");
-  const later = useRef(0);
-  useEffect(() => () => clearTimeout(later.current), []);
   useLayoutEffect(() => {
     // One design pixel, from the step (1280 wide as drawn, at most).
     const u =
@@ -61,17 +56,17 @@ export function AboutStep({
     last.current = b;
     setOpen(b);
   };
-  const next = () => {
-    const b = nextAboutBlank(a);
-    if (!b) return onDone(a);
-    if (isMotionReduced()) return fill(b);
-    last.current = b;
-    setShake(b);
-    clearTimeout(later.current);
-    later.current = window.setTimeout(() => {
-      setShake(null);
-      fill(b);
-    }, SHAKE_MS);
+  // Pressed too early: the button and the first blank still missing shake (note 1893:14777: „lilán megrázza”),
+  // then its popup opens (answer 4A).
+  const missing = nextAboutBlank(a);
+  const shakeMissing = () => {
+    if (!missing) return;
+    last.current = missing;
+    setShake(missing);
+  };
+  const wait = () => {
+    setShake(null);
+    if (missing) fill(missing);
   };
   const answer = (b: AboutBlank) =>
     b === "name" ? (nameProblem(a.name) ? null : a.name) : reachAt(a) || null;
@@ -133,7 +128,14 @@ export function AboutStep({
       {line("name", <>Hi, I’m {slot("name", 0)}</>)}
       {line("contact", <>Reach me at {slot("contact", 3)}</>)}
       <div className={styles.next} data-out data-pop>
-        <Button onClick={next}>summary</Button>
+        <NextButton
+          ready={!missing}
+          onGo={() => onDone(a)}
+          onShake={shakeMissing}
+          onWait={wait}
+        >
+          summary
+        </NextButton>
       </div>
       <NamePopup
         open={open === "name"}

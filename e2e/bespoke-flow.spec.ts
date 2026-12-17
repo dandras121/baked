@@ -30,6 +30,9 @@ const frame = (page: Page) =>
   });
 const IDEA = "The cake as you imagined it.";
 
+/** A step's button (next-button.tsx): its words change (“fill me in first!”, a tick, the step's own words). */
+const stepButton = (page: Page) => page.locator("button[data-face]");
+
 test("Let's get started: words and button, then the pictures pop in round the page", async ({
   page,
 }) => {
@@ -315,7 +318,7 @@ test("When and how many: the sentence button waves its question marks; a second 
   ).toBeVisible();
   await expect(sentence(page)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "let’s talk about your idea" }),
+    page.getByRole("button", { name: "fill me in first!" }),
   ).toBeVisible();
 
   // The six question marks wave in reading order: the same 5 % grow, each a little later than the one before.
@@ -480,7 +483,9 @@ test("let’s talk about your idea opens the first blank still without an answer
   page,
 }) => {
   await toWhen(page);
-  const go = page.getByRole("button", { name: "let’s talk about your idea" });
+  // (the step's button: it says “fill me in first!” till the sentence is full)
+  const go = stepButton(page);
+  await expect(go).toHaveText("fill me in first!");
   await go.click();
   const many = page.getByRole("dialog", { name: "For how many?" });
   await expect(many).toBeVisible();
@@ -504,6 +509,67 @@ test("let’s talk about your idea opens the first blank still without an answer
   await expect(
     page.getByRole("heading", { level: 1, name: IDEA }),
   ).toBeFocused();
+});
+
+test("the step's button: “fill me in first!” shakes when pressed early; the last answer turns it into a tick, then the step's words, the pill following each", async ({
+  page,
+}) => {
+  await toWhen(page);
+  const go = stepButton(page);
+  await expect(go).toHaveText("fill me in first!");
+  await expect(go).toHaveAttribute("data-face", "wait");
+  const early = (await go.boundingBox())!.width;
+  await go.click();
+  // It shakes (translate and rotate, so the press keeps its transform), then the first blank opens.
+  expect(
+    await go.evaluate((el) =>
+      el
+        .getAnimations()
+        .some((a) =>
+          JSON.stringify((a.effect as KeyframeEffect).getKeyframes()).includes(
+            "translate",
+          ),
+        ),
+    ),
+  ).toBe(true);
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await expect(many).toBeVisible();
+  await many.getByRole("slider").fill("8");
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  await pickDay(page);
+  await page.getByRole("button", { name: "Dial that!" }).click();
+  // The last answer: a tick (a narrow pill), then the step's own words (a wide one).
+  await expect(go).toHaveAttribute("data-face", "tick");
+  const tick = (await go.boundingBox())!.width;
+  expect(tick).toBeLessThan(early - 40);
+  // The pill's ends move from where they were while its width settles (transform only).
+  expect(
+    await go.evaluate(
+      (el) =>
+        el.querySelectorAll("span").length > 0 &&
+        el.getAnimations({ subtree: true }).length > 0,
+    ),
+  ).toBe(true);
+  await expect(go).toHaveAttribute("data-face", "go", { timeout: 2000 });
+  await expect(go).toHaveText("let’s talk about your idea");
+  expect((await go.boundingBox())!.width).toBeGreaterThan(tick + 100);
+});
+
+test("the step's button with reduced motion: no shake, no tick, the words change at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toWhen(page);
+  const go = stepButton(page);
+  await go.click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await expect(many).toBeVisible({ timeout: 300 });
+  await many.getByRole("slider").fill("8");
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  await pickDay(page);
+  await page.getByRole("button", { name: "Dial that!" }).click();
+  await expect(go).toHaveAttribute("data-face", "go");
+  await expect(go).toHaveText("let’s talk about your idea");
 });
 
 test("filling the sentence with reduced motion: When? follows at once", async ({
@@ -543,8 +609,7 @@ async function toIdea(page: Page) {
   ).toBeFocused();
 }
 const idea = (page: Page) => page.getByRole("textbox", { name: "Your idea" });
-const moveOn = (page: Page) =>
-  page.getByRole("button", { name: "move to the next step" });
+const moveOn = (page: Page) => stepButton(page);
 const steps = (page: Page) =>
   page.getByRole("navigation", { name: "Enquiry steps" });
 
@@ -715,7 +780,7 @@ test("The taste: Which sponge?, Which filling?, Anything to avoid? fill the sent
   await expect(page.locator("[data-answer=sponge]")).toHaveText("vanilla");
 
   // Continue asks for the first sentence still empty: the filling. Not sure yet keeps the marks, as an answer.
-  const go = page.getByRole("button", { name: "Continue" });
+  const go = stepButton(page);
   await go.click();
   const filling = page.getByRole("dialog", { name: "Which filling?" });
   await filling.getByRole("button", { name: "Not sure yet" }).click();
@@ -878,10 +943,9 @@ test("Where & how much: To ???. opens Where to?, the district is checked live, t
       .violations,
   ).toEqual([]);
 
-  // Going on without a place asks for it (4A).
-  await page
-    .getByRole("button", { name: "Let’s get to know eachother" })
-    .click();
+  // Going on without a place: the button says so, shakes, then asks for it (4A).
+  await expect(stepButton(page)).toHaveText("fill me in first!");
+  await stepButton(page).click();
   const where = page.getByRole("dialog", { name: "Where to?" });
   await expect(where).toBeVisible();
   const field = where.getByRole("textbox", { name: "Where to" });
@@ -1010,7 +1074,8 @@ test("Nice to meet you: summary shakes the missing blank and opens it; the name 
       .violations,
   ).toEqual([]);
 
-  const summary = page.getByRole("button", { name: "summary" });
+  const summary = stepButton(page);
+  await expect(summary).toHaveText("fill me in first!");
   await summary.click();
   // The marks shake first, then “Your name?” opens.
   await expect(page.locator("[data-shake]")).toHaveCount(1);
@@ -1082,7 +1147,7 @@ test("Nice to meet you: a phone alone is written in; with reduced motion nothing
   await expect(page.locator("[data-answer=contact]")).toHaveText(
     "07700 900 000",
   );
-  await page.getByRole("button", { name: "summary" }).click();
+  await stepButton(page).click();
   await expect(page.getByRole("dialog", { name: "Your name?" })).toBeVisible({
     timeout: 300,
   });

@@ -5,7 +5,7 @@ import {
   PictureTiles,
   type PicturesState,
 } from "@/components/uploads/picture-tiles";
-import { Button } from "@/components/ui/button";
+import { NextButton } from "./next-button";
 import type { BlobMode } from "@/lib/storage";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import { countCharacters } from "@/lib/words";
@@ -48,14 +48,17 @@ export function IdeaStep({
   const box = useRef<HTMLTextAreaElement>(null);
   const used = countCharacters(text);
 
+  const ready =
+    !!text.trim() || pictures.ids.length > 0 || pictures.pending > 0;
+  /** Pressed too early: once the button has shaken, the reason under the box and the box takes the focus. */
+  const wait = () => {
+    setProblem(
+      "Not moved on yet: write a few words about the cake, or add a picture.",
+    );
+    box.current?.focus();
+  };
   const go = (now: PicturesState) => {
-    if (!text.trim() && !now.ids.length && !now.pending) {
-      setProblem(
-        "Not moved on yet: write a few words about the cake, or add a picture.",
-      );
-      box.current?.focus();
-      return;
-    }
+    if (!text.trim() && !now.ids.length && !now.pending) return wait();
     if (now.pending) {
       setWaiting(true);
       return;
@@ -120,13 +123,15 @@ export function IdeaStep({
         />
       </div>
       <div className={styles.next} data-out data-pop>
-        <Button
-          onClick={() => go(pictures)}
+        <NextButton
+          ready={ready}
+          onGo={() => go(pictures)}
+          onWait={wait}
           busy={waiting}
           busyLabel={PICTURE_COPY.waiting(pictures.pending)}
         >
           move to the next step
-        </Button>
+        </NextButton>
       </div>
     </div>
   );

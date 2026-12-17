@@ -1,0 +1,141 @@
+/*
+ * A step's button (next-button.tsx, Bohoka 2026-12-17): the solid button's look (button.module.css), its pill drawn
+ * as two round ends and a stretching middle, so it can follow its words with transform alone.
+ */
+.button {
+  background: transparent;
+}
+
+.pill {
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  pointer-events: none;
+}
+
+.pill > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--colour-ink);
+}
+
+/* The round ends: a circle each, as high as the button (--h: next-button.tsx). */
+.pill > span:nth-child(1),
+.pill > span:nth-child(3) {
+  width: var(--h, 52px);
+  border-radius: 50%;
+}
+
+.pill > span:nth-child(1) {
+  left: 0;
+}
+
+.pill > span:nth-child(3) {
+  right: 0;
+}
+
+/* The middle, between the ends' centres; it stretches from its left edge. */
+.pill > span:nth-child(2) {
+  left: calc(var(--h, 52px) / 2);
+  right: calc(var(--h, 52px) / 2);
+  transform-origin: 0 50%;
+}
+
+.face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+
+/* The words going: they shrink a little and fade (200 ms). */
+.leaving {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: leave 200ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* The new words: they settle in from a little smaller (as the pill stretches to them). */
+.face[data-enter] {
+  animation: enter 360ms 100ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The tick pops in, a little past its size (as the finished button's, button.module.css). */
+.face[data-enter="tick"] {
+  animation: tick 420ms 100ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+@keyframes tick {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-14deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.18) rotate(3deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tick {
+  display: inline-flex;
+  width: 1.4em;
+  height: 1.34em;
+}
+
+.tick svg {
+  width: 100%;
+  height: 100%;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaving {
+    display: none;
+  }
+}

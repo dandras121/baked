@@ -86,7 +86,7 @@
 
 /* A missing blank on “summary”: the marks shake, then its popup opens. */
 .marks[data-shake] {
-  animation: shake 450ms ease-in-out;
+  animation: shake 420ms ease-in-out;
 }
 
 @keyframes shake {

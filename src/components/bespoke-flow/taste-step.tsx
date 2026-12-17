@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NextButton } from "./next-button";
 import {
   avoidWords,
   EMPTY_TASTE,
@@ -74,10 +74,10 @@ export function TasteStep({
     last.current = b;
     setOpen(b);
   };
-  const next = () => {
+  /** Pressed too early: once the button has shaken, the first blank still missing opens (answer 4A). */
+  const wait = () => {
     const b = nextTasteBlank(t);
     if (b) fill(b);
-    else onDone({ ...t, notes: t.notes.trim() });
   };
 
   const sponge = t.sponge && flavourWords(t.sponge);
@@ -175,7 +175,13 @@ export function TasteStep({
         )}
       </div>
       <div className={styles.next} data-out data-pop>
-        <Button onClick={next}>Continue</Button>
+        <NextButton
+          ready={!nextTasteBlank(t)}
+          onGo={() => onDone({ ...t, notes: t.notes.trim() })}
+          onWait={wait}
+        >
+          Continue
+        </NextButton>
       </div>
       <TastePopup
         blank={open}
