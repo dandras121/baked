@@ -68,7 +68,7 @@ export function Intro({ onStart }: { onStart: () => void }) {
         <style>{"[data-intro-tile]>span{opacity:1!important}"}</style>
       </noscript>
       <h1 id="bx-intro-title" className={styles.introTitle} tabIndex={-1}>
-        <span>Let’s get</span> <span>started !</span>
+        <span>Let’s get</span> <span>started!</span>
       </h1>
       <p className={styles.introText}>
         we will go through all your ideas and the information I need, no worries

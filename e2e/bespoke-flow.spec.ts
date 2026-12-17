@@ -38,7 +38,7 @@ test("Let's get started: words and button, then the pictures pop in round the pa
 }) => {
   await page.goto("/bespoke");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Let’s get started !" }),
+    page.getByRole("heading", { level: 1, name: "Let’s get started!" }),
   ).toBeVisible();
   await expect(
     page.getByText(/we will figure it out\s*step by step/),
@@ -336,7 +336,7 @@ test("When and how many: the sentence button waves its question marks; a second 
   const arrived = Date.now();
   await expect(
     page.getByText(
-      "you can tell an aproximate data if you’re not sure in something",
+      "you can give an approximate date if you’re not sure of something",
     ),
   ).toBeVisible();
   await expect(sentence(page)).toBeVisible();
@@ -364,6 +364,34 @@ test("When and how many: the sentence button waves its question marks; a second 
   await expect(step).not.toHaveAttribute("data-hint");
   await expect(step).toHaveAttribute("data-hint", "true", { timeout: 4000 });
   expect(Date.now() - arrived).toBeGreaterThan(1000);
+  // While the arrow draws itself its head rides the line's growing end: the tip stays on the window's edge.
+  const ride = await step.evaluate(
+    (el) =>
+      new Promise<number[]>((done) => {
+        const clip = el.querySelector<HTMLElement>("[class*=arrowClip]")!;
+        const head = el.querySelector<SVGPathElement>(
+          "[class*=arrowHead] path",
+        )!;
+        const off: number[] = [];
+        const t0 = performance.now();
+        const frame = () => {
+          const edge = clip.getBoundingClientRect().left;
+          const tip = new DOMPoint(0.499, 116.469).matrixTransform(
+            head.getScreenCTM()!,
+          );
+          const seen = Number(getComputedStyle(head.parentElement!).opacity);
+          const svg = clip.querySelector("svg")!.getBoundingClientRect();
+          // (only while the line is part drawn: its window between its two ends)
+          if (seen > 0.99 && edge > svg.left + 2 && edge < svg.right - 2)
+            off.push(Math.round(Math.abs(tip.x - edge)));
+          if (performance.now() - t0 < 1200) requestAnimationFrame(frame);
+          else done(off);
+        };
+        frame();
+      }),
+  );
+  expect(ride.length).toBeGreaterThan(5);
+  expect(Math.max(...ride)).toBeLessThanOrEqual(3);
   // The arrow has drawn itself (its window and the arrow inside are back at rest), and the words wobble now and then.
   await expect
     .poll(() =>
@@ -1041,7 +1069,7 @@ test("Where & how much: To ???. opens Where to?, the district is checked live, t
   );
 
   await page
-    .getByRole("button", { name: "Let’s get to know eachother" })
+    .getByRole("button", { name: "Let’s get to know each other" })
     .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
@@ -1059,7 +1087,7 @@ test("Where & how much: collecting needs no place; the budget untouched goes as 
   await expect(page.getByText(/I’ll collect it in Winchburgh\./)).toBeVisible();
   await expect(page.getByText(/free delivery around/)).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Let’s get to know eachother" })
+    .getByRole("button", { name: "Let’s get to know each other" })
     .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
@@ -1088,7 +1116,7 @@ async function toAbout(page: Page) {
     .getByRole("button", { name: "I’ll collect it from Linda" })
     .click();
   await page
-    .getByRole("button", { name: "Let’s get to know eachother" })
+    .getByRole("button", { name: "Let’s get to know each other" })
     .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
@@ -1286,7 +1314,7 @@ test("Your cake: the summary reads every answer, open ones as ???; tapping one g
   ).toHaveAttribute("aria-pressed", "true");
   await budget(page).fill("25000");
   await page
-    .getByRole("button", { name: "Let’s get to know eachother" })
+    .getByRole("button", { name: "Let’s get to know each other" })
     .click();
   await expect(bit(page, "budget")).toHaveText(/^£250/);
 
@@ -1343,7 +1371,7 @@ test("Send it to Linda: saved with its answers, e-mail 6 queued without the word
     page.getByText("for trusting me with your dream cake"),
   ).toBeVisible();
   await expect(
-    page.getByText("everything has arrived and the designin has started"),
+    page.getByText("everything has arrived and the designing has started"),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Back to home" }),
@@ -1702,6 +1730,8 @@ test("One look of ??? on every step (step 2's), the summary too; Where takes two
   for (const [place, drawnSize] of [
     ["Hopetoun House", true],
     ["Hopetoun House, South Queensferry", false],
+    // one long word breaks inside itself, never runs over (Bohoka's iPad, 2026-12-17)
+    ["DxzvghzfldjbvnxzjvnxzfbvunvxzfngvxcmbnfzdnbcvxsfDxzvghzfldjbvnxz", false],
   ] as const) {
     await s.click();
     const where = page.getByRole("dialog", { name: "Where to?" });
@@ -1712,9 +1742,10 @@ test("One look of ??? on every step (step 2's), the summary too; Where takes two
     await settled(page);
     const sb = (await s.boundingBox())!;
     expect(sb.x + sb.width).toBeLessThanOrEqual(middle);
-    const { size, lines } = await s.evaluate((el) => {
+    const { size, lines, over } = await s.evaluate((el) => {
       const cs = getComputedStyle(el);
       return {
+        over: el.scrollWidth - el.clientWidth,
         size: parseFloat(cs.fontSize),
         lines: Math.round(
           (el as HTMLElement).offsetHeight / parseFloat(cs.lineHeight),
@@ -1722,6 +1753,7 @@ test("One look of ??? on every step (step 2's), the summary too; Where takes two
       };
     });
     expect(lines).toBe(2);
+    expect(over).toBeLessThanOrEqual(1);
     if (drawnSize) expect(size).toBeCloseTo(72 * f.u, 0);
     else expect(size).toBeLessThan(72 * f.u);
     await oneScreen(page);
@@ -1738,7 +1770,7 @@ test("One look of ??? on every step (step 2's), the summary too; Where takes two
 
   // About you and the summary (the budget left open: ???) draw the same three.
   await page
-    .getByRole("button", { name: "Let’s get to know eachother" })
+    .getByRole("button", { name: "Let’s get to know each other" })
     .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Nice to meet you." }),

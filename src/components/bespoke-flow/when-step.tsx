@@ -114,7 +114,7 @@ export function WhenStep({
         </em>
       </h1>
       <p className={styles.sub} data-out data-pop>
-        you can tell an aproximate data if you’re not sure in something
+        you can give an approximate date if you’re not sure of something
       </p>
       <div className={styles.row}>
         <button
@@ -157,9 +157,12 @@ export function WhenStep({
       <span className={styles.hint} aria-hidden data-out>
         <span className={styles.hintWords}>click it to fill it in!</span>
       </span>
-      <span className={styles.arrowClip} aria-hidden data-out>
-        <FillArrow className={styles.arrow} />
-      </span>
+      <FillArrow
+        shown={hint && !touched}
+        clipClass={styles.arrowClip}
+        arrowClass={styles.arrow}
+        headClass={styles.arrowHead}
+      />
       <PeoplePopup
         open={open === "people"}
         start={a.people}

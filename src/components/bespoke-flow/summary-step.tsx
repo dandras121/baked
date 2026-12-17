@@ -126,7 +126,7 @@ export function SummaryStep({
       )}
       <div className={styles.note} data-out data-pop>
         <p className={styles.card}>
-          All of this is only a rough description, i will help you throuh the
+          All of this is only a rough description, I will help you through the
           rest
         </p>
         <span className={styles.badge} aria-hidden>

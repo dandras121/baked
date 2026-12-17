@@ -34,15 +34,15 @@ export type WhereSettings = {
  *  stays clear of the budget (Bohoka 2026-12-17). Wider, it takes two lines; only if two are not enough is it set
  *  smaller. */
 const LINE_MAX = 640 - 24 - 127;
-/** Two lines at most, of 1.2 line height (where-step.module.css: room for the underline between them). */
-const TWO_LINES = 2 * 1.2;
+/** Two lines at most, of 1.35 line height (where-step.module.css: room for the underline between them). */
+const TWO_LINES = 2 * 1.35;
 
 /**
  * Step 5, “Where & how much?” (1892:14603, note 1892:14741). On the left “Bring it to me” / “I’ll collect it from
  * Linda”: bringing it, the sentence “To ???.” opens “Where to?” and the place is written in (violet, underlined);
  * collecting, the sentence is “I’ll collect it in {town}.”. On the right the budget: a large number over a slider
  * from £0 to £1,000 in £50 steps (← → too), starting at £0 (answer 5), faint till it is moved, and “Not answered”
- * till then; under the bespoke minimum its line turns playful, never a block. “Let’s get to know eachother” opens
+ * till then; under the bespoke minimum its line turns playful, never a block. “Let’s get to know each other” opens
  * “Where to?” while there is no place (answer 4A), then goes on.
  */
 export function WhereStep({
@@ -70,12 +70,16 @@ export function WhereStep({
     const el = sentence.current;
     if (!el) return;
     el.removeAttribute("data-two");
+    el.removeAttribute("data-long");
     el.style.removeProperty("--fit");
     if (el.offsetWidth <= LINE_MAX * u + 0.5) return;
     // Two lines, each no wider than LINE_MAX; smaller only while they do not fit.
     el.setAttribute("data-two", "");
+    // A word longer than a line breaks anywhere, going on right after “To” (Bohoka 2026-12-17: it ran over).
+    if (el.scrollWidth > el.clientWidth + 1) el.setAttribute("data-long", "");
     let fit = 1;
-    for (let i = 0; i < 8; i++) {
+    // (a place may be 200 characters, one word or many: small steps down till two lines hold it)
+    for (let i = 0; i < 32; i++) {
       const size = parseFloat(getComputedStyle(el).fontSize);
       if (
         // (the line boxes' height: the underline and the descenders may hang below them)
@@ -249,7 +253,7 @@ export function WhereStep({
           onGo={() => onDone({ ...w, place: collect ? "" : w.place.trim() })}
           onWait={() => setOpen(true)}
         >
-          Let’s get to know eachother
+          Let’s get to know each other
         </NextButton>
       </div>
       <WherePopup

@@ -29,6 +29,8 @@
   font: 400 calc(44 * var(--u) * var(--fit, 1)) / 1.15 var(--font-display);
   font-variation-settings: var(--font-display-axes);
   text-wrap: balance;
+  /* (a place written as one long word breaks rather than runs over, as on Where & how much) */
+  overflow-wrap: anywhere;
 }
 
 .line {

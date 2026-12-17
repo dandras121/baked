@@ -86,14 +86,14 @@ export function DoneStep({ onSummary }: { onSummary: () => void }) {
       </p>
       <div className={styles.note} data-pop>
         <p className={styles.card}>
-          everything has arrived and the designin has started
+          everything has arrived and the designing has started
         </p>
         <span className={styles.badge} aria-hidden>
           note!
         </span>
       </div>
       <p className={styles.reply} data-pop>
-        I will reach back to you as soon as possible
+        I will get back to you as soon as possible
       </p>
       {/* Last in the page, so they pop in after the words; drawn at the top corners. */}
       <div className={styles.top}>

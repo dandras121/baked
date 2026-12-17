@@ -131,18 +131,32 @@
 }
 
 /*
- * The arrow draws itself from the words to the sentence: a window slides over it from its right end to its head
- * while the arrow inside slides the other way, so it stays put and shows bit by bit (transform only).
+ * The arrow draws itself from the words to the sentence: a window slides over its line from its right end to its
+ * head while the line inside slides the other way, so it stays put and shows bit by bit (transform only). The head
+ * lies over it in the same box, unclipped, and rides the line's growing end (fill-arrow.tsx).
  */
-.arrowClip {
+.arrowClip,
+.arrowHead {
   position: absolute;
   top: calc(350.8 * var(--u));
   left: calc(754.1 * var(--u));
   width: calc(390 * var(--u));
   height: calc(118 * var(--u));
-  overflow: hidden;
   pointer-events: none;
+}
+
+.arrowClip {
+  overflow: hidden;
   transform: translateX(100%);
+}
+
+.arrowHead svg {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow: visible;
+  color: var(--colour-accent);
 }
 
 .arrow {

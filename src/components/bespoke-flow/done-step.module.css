@@ -28,11 +28,12 @@
   text-align: center;
 }
 
+/* 24 wider than drawn (244), its middle kept: “designing” spelt right needs it to stay on three lines. */
 .note {
   position: absolute;
   top: calc(238 * var(--u));
-  left: calc(518 * var(--u));
-  width: calc(244 * var(--u));
+  left: calc(506 * var(--u));
+  width: calc(268 * var(--u));
   height: calc(105 * var(--u));
 }
 
@@ -61,7 +62,7 @@
 .badge {
   position: absolute;
   top: 0;
-  left: calc(79 * var(--u));
+  left: calc(93 * var(--u));
   display: grid;
   place-items: center;
   width: calc(82 * var(--u));
