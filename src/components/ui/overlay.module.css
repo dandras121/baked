@@ -69,6 +69,18 @@
   touch-action: pan-x;
 }
 
+/* The top strip that moves the sheet (ANIM-13 swipe down): the whole width, 44 tall, the grey line in it. Nothing
+   below it starts a swipe, so a list in the sheet scrolls under the finger (Bohoka 2026-12-17). */
+.grab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 44px;
+  touch-action: none;
+}
+
 .grabber {
   position: absolute;
   top: var(--space-10);

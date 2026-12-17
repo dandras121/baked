@@ -212,13 +212,22 @@ test("a tile opens the lightbox: ?photo=, caption, occasion, I’d like one like
 
 test("I’d like one like this → leaves no open lightbox behind: the bespoke page scrolls and takes clicks", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto("/gallery");
   await openTile(page, "Rosette wedding · 2025");
   await dialog(page)
     .getByRole("link", { name: "I’d like one like this" })
     .click();
   await expect(page).toHaveURL(/\/bespoke\?inspired=\d+/);
+  if (testInfo.project.name === "desktop") {
+    // The desktop flow (B8b) shows no “Inspired by” card; the photo goes with the enquiry. It takes clicks.
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Start enquiry" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "The occasion." }),
+    ).toBeVisible();
+    return;
+  }
   await expect(page.getByText("Inspired by")).toBeVisible();
   expect(
     await page.evaluate(() => ({

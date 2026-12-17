@@ -171,6 +171,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A finger on the cakes scrolls them, up and down (the sheet around it only moves sideways). */
+  touch-action: pan-y;
   /* Scrolled by wheel, trackpad or finger only: no scroll bar (Bohoka 2026-12-16). */
   scrollbar-width: none;
   list-style: none;

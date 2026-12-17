@@ -290,8 +290,9 @@ export function Overlay({
   const onPointerDown = (e: React.PointerEvent) => {
     if (kind !== "sheet" || e.pointerType !== "touch" || !panelRef.current)
       return;
-    if ((e.target as HTMLElement).closest("button, a, input, textarea, select"))
-      return;
+    // Only the top strip with the grey line moves the sheet; a finger anywhere else scrolls what is under it
+    // (Bohoka 2026-12-17: the cakes in My order could hardly be scrolled).
+    if (!(e.target as HTMLElement).closest("[data-grab]")) return;
     drag.current = {
       y: e.clientY,
       t: e.timeStamp,
@@ -363,7 +364,11 @@ export function Overlay({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        {kind === "sheet" && <span className={styles.grabber} aria-hidden />}
+        {kind === "sheet" && (
+          <span className={styles.grab} data-grab aria-hidden>
+            <span className={styles.grabber} />
+          </span>
+        )}
         {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
         <h2 id={titleId} className={classNames.title ?? styles.title}>
           {title}

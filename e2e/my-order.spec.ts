@@ -294,3 +294,84 @@ test("a list that scrolls shows a part of the next cake at its foot, so it is cl
   await list.evaluate((ul) => ul.scrollTo(0, ul.scrollHeight));
   await expect(list).toHaveAttribute("data-end", "");
 });
+
+test("on a phone a finger on the cakes scrolls them; only the top strip with the grey line moves the sheet (Bohoka 2026-12-17)", async ({
+  browser,
+}) => {
+  test.slow();
+  const ctx = await browser.newContext({
+    viewport: { width: 402, height: 902 },
+    hasTouch: true,
+    isMobile: true,
+    extraHTTPHeaders: { "x-forwarded-for": `10.${Date.now() % 250}.8.8` },
+  });
+  const page = await ctx.newPage();
+  for (let i = 1; i <= 5; i++) await addLothian(page, `Cake ${i}`);
+  await page.goto("/faq");
+  await myOrder(page).tap();
+  const sheet = page.getByRole("dialog", { name: "Your order" });
+  await expect(sheet).toHaveAttribute("data-kind", "sheet");
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  const list = sheet.locator("ul");
+  const panel = sheet.locator("> div").nth(1);
+  expect(
+    await list.evaluate((ul) => ul.scrollHeight > ul.clientHeight + 1),
+  ).toBe(true);
+
+  const cdp = await ctx.newCDPSession(page);
+  const swipe = async (x: number, from: number, to: number) => {
+    const point = (y: number) => [{ x, y, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: point(from),
+    });
+    for (let i = 1; i <= 12; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: point(from + ((to - from) * i) / 12),
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  };
+
+  // Up on the cakes: the list scrolls, the sheet stays where it is.
+  const box = (await list.boundingBox())!;
+  const transforms: string[] = [];
+  await panel.evaluate((el) => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    new MutationObserver(() => seen.push(el.style.transform)).observe(el, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+  });
+  await swipe(box.x + box.width / 2, box.y + box.height - 20, box.y + 20);
+  await expect
+    .poll(() => list.evaluate((ul) => ul.scrollTop))
+    .toBeGreaterThan(40);
+  transforms.push(
+    ...(await page.evaluate(
+      () => (window as unknown as { seen: string[] }).seen,
+    )),
+  );
+  expect(transforms.filter((t) => t && t !== "none")).toEqual([]);
+
+  // Down on the cakes: the list scrolls back; the sheet does not follow the finger and stays open.
+  await swipe(box.x + box.width / 2, box.y + 20, box.y + box.height - 20);
+  await expect.poll(() => list.evaluate((ul) => ul.scrollTop)).toBe(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { seen: string[] }).seen),
+  ).toEqual(transforms);
+  await expect(sheet).toBeVisible();
+
+  // Down from the top strip: the sheet follows and closes.
+  const top = (await panel.boundingBox())!;
+  await swipe(top.x + top.width / 2, top.y + 12, top.y + 12 + top.height * 0.6);
+  await expect(sheet).toBeHidden();
+  await ctx.close();
+});
