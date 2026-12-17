@@ -10,6 +10,7 @@ import type { BlobMode } from "@/lib/storage";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import { countCharacters } from "@/lib/words";
 import { IDEA_MAX } from "./idea-answer";
+import { Rolling } from "./rolling";
 import type { Picture } from "./summary";
 import flow from "./flow.module.css";
 import styles from "./idea-step.module.css";
@@ -94,7 +95,7 @@ export function IdeaStep({
         />
         {used >= COUNT_FROM && (
           <span className={styles.count} aria-live="polite">
-            {IDEA_MAX - used} left
+            <Rolling value={String(IDEA_MAX - used)} /> left
           </span>
         )}
       </div>

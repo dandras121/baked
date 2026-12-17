@@ -27,7 +27,7 @@ const NEXT_POPUP_MS = 220;
 
 /**
  * Step 2, “For when and for how many?” (1868:14476). The sentence “For ??? people on ???.” is one button: it grows
- * as every button does (ANIM-07) and its question marks wave, each growing 5 % in reading order, over and over. A
+ * as every button does (ANIM-07) and its question marks wave, each growing 13 % in reading order, over and over. A
  * second after the step has popped up, “click it to fill it in!” appears, its arrow draws itself to the sentence and
  * the words wobble now and then, like a warning. Transform and opacity only; reduced motion = all at once, still.
  *

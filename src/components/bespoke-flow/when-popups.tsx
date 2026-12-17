@@ -7,6 +7,7 @@ import { Overlay } from "@/components/ui/overlay";
 import { dateWarning } from "@/lib/bespoke";
 import { londonDate, type CalendarDate } from "@/lib/london-time";
 import { sliderDrag } from "./slider-drag";
+import { Rolling } from "./rolling";
 import { bespokeMonths, PEOPLE_MAX } from "./when-answers";
 import styles from "./when-popups.module.css";
 
@@ -65,7 +66,7 @@ export function PeoplePopup({
       }}
     >
       <output className={styles.count} htmlFor="bx-people" aria-hidden>
-        {n}
+        <Rolling value={String(n)} />
       </output>
       <input
         id="bx-people"

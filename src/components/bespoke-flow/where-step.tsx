@@ -6,6 +6,7 @@ import { Pill } from "@/components/ui/pill";
 import { formatPrice } from "@/lib/money";
 import { Marks } from "./marks";
 import { sliderDrag } from "./slider-drag";
+import { Rolling } from "./rolling";
 import {
   BUDGET_MAX,
   BUDGET_STEP,
@@ -205,7 +206,7 @@ export function WhereStep({
         data-out
         data-pop
       >
-        {formatPrice(budget)}
+        <Rolling value={formatPrice(budget)} />
       </output>
       <div className={styles.budget} data-out data-pop>
         <input

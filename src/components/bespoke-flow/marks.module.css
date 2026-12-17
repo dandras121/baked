@@ -49,11 +49,6 @@
   animation: wave 2400ms calc(var(--i) * 110ms) infinite;
 }
 
-/* “Not sure yet” keeps the marks, still. */
-.marks[data-still] .mark > span {
-  animation: none;
-}
-
 /* In a line of text: a box as wide as the three, standing on the baseline. */
 .inline {
   position: relative;
@@ -77,7 +72,8 @@
   top: calc(0.0625em - 0.32em);
 }
 
-/* Each mark grows 5 % and back, one after another in reading order, then a rest (Bohoka 2026-12-16). */
+/* Each mark grows 13 % and back, one after another in reading order, then a rest (Bohoka 2026-12-16; 13 % and on
+   every set of marks, “Not sure yet” too: 2026-12-17). */
 @keyframes wave {
   0%,
   15%,
@@ -85,7 +81,7 @@
     transform: none;
   }
   7.5% {
-    transform: scale(1.05);
+    transform: scale(1.13);
   }
 }
 

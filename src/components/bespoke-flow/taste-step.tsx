@@ -200,7 +200,8 @@ export function TasteStep({
 
 /**
  * A blank: the light rule with three waving question marks over it; once answered, the answer's words in its place,
- * violet and underlined (they pop in). “Not sure yet” is an answer without words: the marks stay, still.
+ * violet and underlined (they pop in). “Not sure yet” is an answer without words: the marks stay (and wave, as every
+ * set does).
  */
 function Slot({
   blank,
@@ -230,11 +231,7 @@ function Slot({
         data-answer={answer ? blank : undefined}
       >
         ______
-        <Marks
-          first={first}
-          className={styles.marks}
-          data-still={answer ? "" : undefined}
-        />
+        <Marks first={first} className={styles.marks} />
       </span>
     </>
   );

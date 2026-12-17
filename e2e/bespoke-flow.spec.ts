@@ -321,7 +321,7 @@ test("When and how many: the sentence button waves its question marks; a second 
     page.getByRole("button", { name: "fill me in first!" }),
   ).toBeVisible();
 
-  // The six question marks wave in reading order: the same 5 % grow, each a little later than the one before.
+  // The six question marks wave in reading order: the same 13 % grow, each a little later than the one before.
   const waves = await sentence(page).evaluate((el) =>
     el
       .getAnimations({ subtree: true })
@@ -1454,9 +1454,8 @@ const marksLook = (page: Page) =>
     .first()
     .evaluate((m) => {
       const em = parseFloat(getComputedStyle(m).fontSize);
-      const boxes = [...m.children].map((k) =>
-        (k.firstElementChild as HTMLElement).getBoundingClientRect(),
-      );
+      // (each mark's own box: the figure inside it waves, 13 %)
+      const boxes = [...m.children].map((k) => k.getBoundingClientRect());
       return [...m.children].map((k, i) => [
         +((boxes[i].left - boxes[0].left) / em).toFixed(2),
         +((boxes[i].top - boxes[0].top) / em).toFixed(2),
@@ -1494,6 +1493,32 @@ test("iPad width: the occasion and when steps fit one screen; the moustache sits
     page.getByRole("heading", { level: 1, name: "For when and for how many?" }),
   ).toBeFocused();
   await oneScreen(page);
+});
+
+test("live numbers roll: only the figures that change roll up, the number reads as it is", async ({
+  page,
+}) => {
+  await toWhen(page);
+  await sentence(page).click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  const count = many.locator("output");
+  await many.getByRole("slider").fill("10");
+  await expect(count).toHaveText("10");
+  await many.getByRole("slider").fill("12");
+  // 10 → 12: the 1 stays, the 0 rolls away and the 2 comes up in its place.
+  await expect(count).toHaveText("12");
+  await expect(count.locator("[data-c]")).toHaveCount(1);
+  await expect(count.locator("[data-c]")).toHaveAttribute("data-c", "0");
+  expect(
+    await count.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .map((a) => (a as CSSAnimation).animationName)
+        .sort(),
+    ),
+  ).toEqual(expect.arrayContaining([expect.stringMatching(/roll-in/)]));
+  await many.getByRole("slider").fill("100");
+  await expect(count).toHaveText("100");
 });
 
 test("The people slider: touched anywhere it jumps there and follows; no ring round it, the keys still show focus", async ({
