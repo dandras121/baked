@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useDraft } from "./saved";
+import { useLift } from "./lift";
+import liftStyles from "./lift.module.css";
 import {
   PictureTiles,
   type PicturesState,
@@ -56,6 +58,9 @@ export function IdeaStep({
   const [problem, setProblem] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  /** The box is lifted to the middle before it is written in (lift.ts). */
+  const { lifted, lift, drop } = useLift(card, box);
   const used = countCharacters(text);
   const shown = pictures.shown;
   useDraft(
@@ -100,7 +105,13 @@ export function IdeaStep({
       >
         <span>The cake as you</span> <em>imagined it.</em>
       </h1>
-      <div className={styles.idea} data-writable data-out data-pop>
+      <div
+        ref={card}
+        className={`${styles.idea} ${liftStyles.box}`}
+        data-writable
+        data-out
+        data-pop
+      >
         <textarea
           ref={box}
           className={styles.text}
@@ -123,16 +134,31 @@ export function IdeaStep({
             setGiven(true);
             e.currentTarget.blur();
           }}
+          onFocus={() => !lifted && lift(true)}
           onBlur={() => {
             if (text.trim()) setGiven(true);
+            drop();
           }}
         />
+        {!lifted && (
+          <span
+            className={liftStyles.cover}
+            aria-hidden
+            onClick={() => lift()}
+          />
+        )}
         {used >= COUNT_FROM && (
           <span className={styles.count} aria-live="polite">
             <Rolling value={String(IDEA_MAX - used)} /> left
           </span>
         )}
       </div>
+      <div
+        className={liftStyles.veil}
+        data-shown={lifted || undefined}
+        aria-hidden
+        onClick={drop}
+      />
       <p id="bx-idea-problem" className={styles.problem} role="alert">
         {problem}
       </p>

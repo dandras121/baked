@@ -87,3 +87,23 @@ textarea {
   background: var(--colour-lilac);
   color: var(--colour-ink);
 }
+
+/* A text box lifted to the middle of the bespoke flow (lift.ts): the header fades with the page behind it. */
+[data-site-header] {
+  transition: opacity 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html[data-lifted] [data-site-header],
+html[data-lifted] [data-my-order-button] {
+  opacity: 0.16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-site-header] {
+    transition: none;
+  }
+}
+
+html[data-motion="reduce"] [data-site-header] {
+  transition: none;
+}

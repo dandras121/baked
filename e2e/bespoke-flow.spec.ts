@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { connect } from "../src/db/client";
@@ -678,6 +678,12 @@ async function toIdea(page: Page) {
   ).toBeFocused();
 }
 const idea = (page: Page) => page.getByRole("textbox", { name: "Your idea" });
+/** Writes into a text box and lets it go again (it is lifted while written in: the page behind waits). */
+async function write(page: Page, field: Locator, text: string) {
+  await field.fill(text);
+  await field.blur();
+  await expect(page.locator("html[data-lifted]")).toHaveCount(0);
+}
 const moveOn = (page: Page) => stepButton(page);
 const steps = (page: Page) =>
   page.getByRole("navigation", { name: "Enquiry steps" });
@@ -739,7 +745,9 @@ test("Your idea in words: the indicator shows its start, the next step comes", a
   page,
 }) => {
   await toIdea(page);
-  await idea(page).fill(
+  await write(
+    page,
+    idea(page),
     "Three tiers of lemon sponge with wild flowers, pale lilac icing",
   );
   await moveOn(page).click();
@@ -756,7 +764,7 @@ test("Your idea: the button turns only once the words are given (Enter or leavin
 }) => {
   await toIdea(page);
   const go = stepButton(page);
-  await idea(page).click();
+  await idea(page).focus();
   await page.keyboard.type("Three tiers");
   await page.waitForTimeout(400);
   await expect(go).toHaveAttribute("data-face", "wait");
@@ -785,7 +793,7 @@ test("Your idea: pressing the button with words not yet given goes on, no shake"
   page,
 }) => {
   await toIdea(page);
-  await idea(page).click();
+  await idea(page).focus();
   await page.keyboard.type("Lemon and elderflower");
   // (a click that leaves the box focused: the words are not given yet)
   await expect(stepButton(page)).toHaveAttribute("data-face", "wait");
@@ -844,7 +852,7 @@ test("Your idea with reduced motion: everything is simply there", async ({
   await expect(page.getByRole("button", { name: "Add a picture" })).toHaveCount(
     3,
   );
-  await idea(page).fill("Chocolate");
+  await write(page, idea(page), "Chocolate");
   await moveOn(page).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Taste" }),
@@ -854,7 +862,7 @@ test("Your idea with reduced motion: everything is simply there", async ({
 // B5: “The taste.” (1890:14538): three sentences to fill, each with its popup, and a note for Linda.
 async function toTaste(page: Page) {
   await toIdea(page);
-  await idea(page).fill("Lilac and gold");
+  await write(page, idea(page), "Lilac and gold");
   await moveOn(page).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "The taste." }),
@@ -946,9 +954,11 @@ test("The taste: Which sponge?, Which filling?, Anything to avoid? fill the sent
   await avoid.getByRole("button", { name: "Done" }).click();
   await expect(page.locator("[data-answer=avoid]")).toHaveText("nuts & dairy");
 
-  await page
-    .getByRole("textbox", { name: "Notes for Linda" })
-    .fill("No alcohol please");
+  await write(
+    page,
+    page.getByRole("textbox", { name: "Notes for Linda" }),
+    "No alcohol please",
+  );
   await go.click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Where & how much?" }),
@@ -1408,7 +1418,7 @@ test("Your cake: back on the idea, the words are there again; with reduced motio
     page.getByRole("heading", { level: 1, name: IDEA }),
   ).toBeFocused();
   await expect(idea(page)).toHaveValue("Lilac and gold");
-  await idea(page).fill("Lilac and gold, three tiers");
+  await write(page, idea(page), "Lilac and gold, three tiers");
   await moveOn(page).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Your cake." }),
@@ -1759,7 +1769,7 @@ test("iPad width: the idea fits one screen as drawn; the taste's note “!” gr
   expect(share.y).toBeGreaterThanOrEqual(rb.y + rb.height - 1);
   expect(rb.x).toBeGreaterThan(f.x + 640 * f.u);
 
-  await idea(page).fill("Lilac and gold");
+  await write(page, idea(page), "Lilac and gold");
   await moveOn(page).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "The taste." }),
@@ -1778,7 +1788,8 @@ test("iPad width: the idea fits one screen as drawn; the taste's note “!” gr
   await page.mouse.move(5, 5);
   await expect.poll(opacity, { timeout: 2000 }).toBe(1);
   // Written in: gone for good, even when the note is left.
-  await note.locator("textarea").click();
+  await note.click();
+  await expect(note.locator("textarea")).toBeFocused();
   await page.keyboard.type("Gold leaf");
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
@@ -2210,4 +2221,143 @@ test("upright tablet: each step starts just under the indicator; Where's cards h
   // the line box's top: the same for every step within a few design pixels, near the band
   for (const g of gaps) expect(g).toBeLessThan(80 * 0.732);
   expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(40 * u);
+});
+
+// Bohoka 2026-12-17: the chosen occasion holds a moment (its joke on the title, the card a little larger), and the
+// step's button changes size as a jelly.
+test("choosing an occasion holds about 1.2 s: the title wears its joke, the card grows, then the step moves on", async ({
+  page,
+}) => {
+  await toOccasion(page);
+  const card = cards(page).filter({ hasText: "Wedding" });
+  await card.click();
+  const steps = page.getByRole("navigation", { name: "Enquiry steps" });
+  await page.waitForTimeout(800);
+  // still here: the joke on, the card grown, nothing written in the indicator yet
+  await expect(page.locator('[data-hover="wedding"]')).toHaveCount(1);
+  expect(
+    await card.evaluate((el) => Number(getComputedStyle(el).scale)),
+  ).toBeGreaterThan(1.03);
+  await expect(steps.locator('li[data-state="done"]')).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "For when and for how many?" }),
+  ).toBeFocused({ timeout: 4000 });
+  await expect(steps.locator('li[data-state="done"]')).toContainText("Wedding");
+});
+
+test("the step’s button changes size as a jelly, squashed a little on the way", async ({
+  page,
+}) => {
+  await toIdea(page);
+  await idea(page).fill("Three tiers");
+  const pill = moveOn(page).locator("span").first();
+  const seen = pill.evaluate(
+    (el) =>
+      new Promise<{ minY: number; maxX: number }>((done) => {
+        let minY = 1;
+        let maxX = 1;
+        const t0 = performance.now();
+        const look = () => {
+          const m = new DOMMatrix(getComputedStyle(el).transform);
+          minY = Math.min(minY, m.d);
+          maxX = Math.max(maxX, m.a);
+          if (performance.now() - t0 < 2400) requestAnimationFrame(look);
+          else done({ minY, maxX });
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  await idea(page).press("Enter");
+  const { minY, maxX } = await seen;
+  // squashed as it widened, stretched as it drew in (and never past 1 s each)
+  expect(minY).toBeLessThan(0.97);
+  expect(maxX).toBeLessThan(1.2);
+  await expect(moveOn(page)).toHaveAttribute("data-face", "go");
+});
+
+test("a text box, pressed, flies to the middle a little larger, the page fading; written in only once it has landed; Escape or a tap beside it puts it back", async ({
+  page,
+}) => {
+  await toIdea(page);
+  const card = idea(page).locator("xpath=..");
+  // (the step's own entrance over first)
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+  const r0 = (await card.boundingBox())!;
+  await page.mouse.click(r0.x + r0.width / 2, r0.y + r0.height / 2);
+  await expect(page.locator("html[data-lifted]")).toHaveCount(1);
+  // not yet: the flight first (a tablet's keyboard comes only once it has landed)
+  await page.waitForTimeout(300);
+  await expect(idea(page)).not.toBeFocused();
+  await expect(idea(page)).toBeFocused({ timeout: 1500 });
+  // (the pointer off it, so its hover growth, ANIM-05, is not counted)
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+  const r1 = (await card.boundingBox())!;
+  const vw = page.viewportSize()!.width;
+  expect(r1.width / r0.width).toBeGreaterThan(1.0);
+  expect(r1.width / r0.width).toBeLessThanOrEqual(1.121);
+  expect(Math.abs(r1.x + r1.width / 2 - vw / 2)).toBeLessThan(4);
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-site-header]")
+        .evaluate((el) => Number(getComputedStyle(el).opacity)),
+    )
+    .toBeLessThan(0.3);
+  await page.keyboard.type("Gold leaf");
+  await expect(idea(page)).toHaveValue("Gold leaf");
+  // Escape: back in its place, the words kept and given (the button turns)
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html[data-lifted]")).toHaveCount(0);
+  await expect
+    .poll(async () => Math.round((await card.boundingBox())!.y))
+    .toBe(Math.round(r0.y));
+  await expect(idea(page)).toHaveValue("Gold leaf");
+  await expect(stepButton(page)).toHaveAttribute("data-face", /load|tick|go/);
+  // a tap beside it puts it back too; the page behind does nothing with that tap
+  await page.mouse.click(r0.x + r0.width / 2, r0.y + r0.height / 2);
+  await expect(idea(page)).toBeFocused({ timeout: 1500 });
+  const go = (await stepButton(page).boundingBox())!;
+  await page.mouse.click(go.x + go.width / 2, go.y + go.height / 2);
+  await expect(page.locator("html[data-lifted]")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { level: 1, name: IDEA }),
+  ).toBeVisible();
+  await expect(idea(page)).not.toBeFocused();
+});
+
+test("the taste's note lifts the same way, its “!” with it; with reduced motion the box is simply there and written in at once", async ({
+  page,
+}) => {
+  await toTaste(page);
+  const notes = page.getByRole("textbox", { name: "Notes for Linda" });
+  const note = notes.locator("xpath=..");
+  const r0 = (await note.boundingBox())!;
+  const badge = note.locator("[class*=badge]");
+  const b0 = (await badge.boundingBox())!;
+  await note.click();
+  await expect(notes).toBeFocused({ timeout: 1500 });
+  const b1 = (await badge.boundingBox())!;
+  const r1 = (await note.boundingBox())!;
+  // the “!” keeps its corner of the note
+  expect(
+    Math.abs(b1.x - r1.x - (b0.x - r0.x) * (r1.width / r0.width)),
+  ).toBeLessThan(3);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html[data-lifted]")).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await note.click();
+  // at once: no flight, the focus straight away
+  await expect(notes).toBeFocused({ timeout: 150 });
+  expect(await note.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await page.keyboard.type("Gold");
+  await notes.blur();
+  await expect(page.locator("html[data-lifted]")).toHaveCount(0);
+  await expect(notes).toHaveValue("Gold");
 });

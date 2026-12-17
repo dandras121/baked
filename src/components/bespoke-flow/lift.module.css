@@ -1,0 +1,41 @@
+/*
+ * A text box lifted to the middle (lift.ts, Bohoka 2026-12-17). At rest a cover lies over the field, so a tap plays
+ * the box's press and starts the flight instead of bringing the keyboard at once. Lifted, the page behind fades
+ * under a white veil (the header too: base.css); the box stays over it, also on its way back.
+ */
+.box {
+  z-index: 30;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  cursor: text;
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--colour-white);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.veil[data-shown] {
+  opacity: 0.84;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    transition: none;
+  }
+}
+
+:global(html[data-motion="reduce"]) .veil {
+  transition: none;
+}

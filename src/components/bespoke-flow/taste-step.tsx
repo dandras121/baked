@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useDraft } from "./saved";
+import { useLift } from "./lift";
+import liftStyles from "./lift.module.css";
 import { NextButton } from "./next-button";
 import {
   avoidWords,
@@ -65,6 +67,9 @@ export function TasteStep({
   };
   const last = useRef<TasteBlank>("sponge");
   const notes = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  /** The note is lifted to the middle before it is written in (lift.ts). */
+  const { lifted, lift, drop } = useLift(notes, field);
   // A sentence too wide to stay centred grows to the right; one wider than LINE_MAX is set smaller till it fits.
   useLayoutEffect(() => {
     // One design pixel, from the note (244 wide as drawn).
@@ -165,8 +170,15 @@ export function TasteStep({
           to avoid.
         </>,
       )}
-      <div ref={notes} className={styles.notes} data-writable data-out data-pop>
+      <div
+        ref={notes}
+        className={`${styles.notes} ${liftStyles.box}`}
+        data-writable
+        data-out
+        data-pop
+      >
         <textarea
+          ref={field}
           className={styles.text}
           aria-label="Notes for Linda"
           placeholder="Some notes I want to leave here..."
@@ -177,7 +189,16 @@ export function TasteStep({
             if (notes.trim()) setWrote(true);
             setT((x) => ({ ...x, notes }));
           }}
+          onFocus={() => !lifted && lift(true)}
+          onBlur={drop}
         />
+        {!lifted && (
+          <span
+            className={liftStyles.cover}
+            aria-hidden
+            onClick={() => lift()}
+          />
+        )}
         {/* Inside the note, so it grows with it (ANIM-05), then fades while the note is pointed at. */}
         {!wrote && (
           <span className={styles.badge} aria-hidden>
@@ -185,6 +206,12 @@ export function TasteStep({
           </span>
         )}
       </div>
+      <div
+        className={liftStyles.veil}
+        data-shown={lifted || undefined}
+        aria-hidden
+        onClick={drop}
+      />
       <div className={styles.next} data-out data-pop>
         <NextButton
           ready={!nextTasteBlank(t)}
