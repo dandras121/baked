@@ -33,6 +33,7 @@ export function NextButton({
   onGo,
   onWait,
   onShake,
+  onEarly,
   busy = false,
   busyLabel,
 }: {
@@ -44,12 +45,17 @@ export function NextButton({
   onWait: () => void;
   /** Pressed too early: at once, as the button starts shaking. */
   onShake?: () => void;
+  /** Pressed while not ready: first asked whether the step can go on after all (true: no shake, no wait). */
+  onEarly?: () => boolean;
   /** Waiting for something before going on (pictures still uploading, UI-03). */
   busy?: boolean;
   busyLabel?: string;
 }) {
   const [face, setFace] = useState<Face>(ready ? "go" : "wait");
   const [was, setWas] = useState(ready);
+  /** Pressed and not yet let go: the face holds still, so the press is not lost (a box left by this very press may
+   *  make the step ready under the finger; the click then goes on). */
+  const [held, setHeld] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const ends = useRef<(HTMLSpanElement | null)[]>([]);
   const width = useRef<number | null>(null);
@@ -61,7 +67,7 @@ export function NextButton({
   const [prev, setPrev] = useState<Face>(shown);
 
   // The answers changed: the tick on the way in, the waiting words on the way out.
-  if (ready !== was) {
+  if (ready !== was && !held) {
     setWas(ready);
     setFace(ready ? (isMotionReduced() ? "go" : "load") : "wait");
   }
@@ -131,8 +137,10 @@ export function NextButton({
   );
 
   const press = () => {
+    setHeld(false);
     if (busy) return;
     if (ready) return onGo();
+    if (onEarly?.()) return;
     if (isMotionReduced()) return onWait();
     onShake?.();
     // (translate and rotate, not transform: the press, ANIM-07, keeps the transform)
@@ -160,6 +168,13 @@ export function NextButton({
       data-face={shown}
       aria-busy={busy || undefined}
       aria-disabled={busy || undefined}
+      onPointerDown={() => {
+        setHeld(true);
+        // (let go anywhere: the click frees it; on a tablet the click comes a little after the finger lifts)
+        const release = () => window.setTimeout(() => setHeld(false), 500);
+        window.addEventListener("pointerup", release, { once: true });
+        window.addEventListener("pointercancel", release, { once: true });
+      }}
       onClick={press}
     >
       <span className={styles.pill} aria-hidden>

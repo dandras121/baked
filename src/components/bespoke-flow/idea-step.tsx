@@ -25,6 +25,9 @@ export type Idea = { text: string; pictures: Picture[] };
  * reference pictures in three scattered white cards (PictureTiles, the old form's uploads: each picture uploads as
  * soon as it is picked). Its parts pop in one after another, the cards left to right. “move to the next step” goes
  * on once there are words or a picture; with pictures still uploading it waits for them, then goes on by itself.
+ * The button turns to go on (ring, tick, words) once the words are given: Enter in the box (Shift+Enter is a new
+ * line), or leaving the box — not at the first letter (Bohoka 2026-12-17). Pressed with words in the box but not yet
+ * given, it simply goes on.
  */
 export function IdeaStep({
   formKey,
@@ -39,6 +42,8 @@ export function IdeaStep({
   onDone: (idea: Idea) => void;
 }) {
   const [text, setText] = useState(start?.text ?? "");
+  /** The words are given (Enter, or the box left): the button may turn. Back from the summary they are. */
+  const [given, setGiven] = useState(!!start?.text.trim());
   const [pictures, setPictures] = useState<PicturesState>({
     ids: start?.pictures.map((p) => p.id) ?? [],
     pending: 0,
@@ -50,7 +55,14 @@ export function IdeaStep({
   const used = countCharacters(text);
 
   const ready =
-    !!text.trim() || pictures.ids.length > 0 || pictures.pending > 0;
+    (given && !!text.trim()) || pictures.ids.length > 0 || pictures.pending > 0;
+  /** Pressed before the words were given: with words in the box, that gives them and goes on (no shake). */
+  const early = () => {
+    if (!text.trim()) return false;
+    setGiven(true);
+    go(pictures);
+    return true;
+  };
   /** Pressed too early: once the button has shaken, the reason under the box and the box takes the focus. */
   const wait = () => {
     setProblem(
@@ -91,6 +103,19 @@ export function IdeaStep({
           onChange={(e) => {
             setText(e.target.value);
             setProblem(null);
+            if (!e.target.value.trim()) setGiven(false);
+          }}
+          onKeyDown={(e) => {
+            // Enter gives the words (the keyboard closes on a tablet); Shift+Enter is a new line.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing)
+              return;
+            e.preventDefault();
+            if (!text.trim()) return;
+            setGiven(true);
+            e.currentTarget.blur();
+          }}
+          onBlur={() => {
+            if (text.trim()) setGiven(true);
           }}
         />
         {used >= COUNT_FROM && (
@@ -127,6 +152,7 @@ export function IdeaStep({
         <NextButton
           ready={ready}
           onGo={() => go(pictures)}
+          onEarly={early}
           onWait={wait}
           busy={waiting}
           busyLabel={PICTURE_COPY.waiting(pictures.pending)}

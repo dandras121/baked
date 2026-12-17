@@ -748,6 +748,54 @@ test("Your idea in words: the indicator shows its start, the next step comes", a
   );
 });
 
+test("Your idea: the button turns only once the words are given (Enter or leaving the box), not at the first letter", async ({
+  page,
+}) => {
+  await toIdea(page);
+  const go = stepButton(page);
+  await idea(page).click();
+  await page.keyboard.type("Three tiers");
+  await page.waitForTimeout(400);
+  await expect(go).toHaveAttribute("data-face", "wait");
+  // Shift+Enter is a new line, still not given.
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("lilac icing");
+  await expect(idea(page)).toHaveValue("Three tiers\nlilac icing");
+  await expect(go).toHaveAttribute("data-face", "wait");
+  // Enter gives them: the ring, the tick, the step's words; the box lets go (a tablet's keyboard closes).
+  await page.keyboard.press("Enter");
+  await expect(idea(page)).toHaveValue("Three tiers\nlilac icing");
+  await expect(idea(page)).not.toBeFocused();
+  await expect(go).toHaveAttribute("data-face", "load");
+  await expect(go).toHaveAttribute("data-face", "go", { timeout: 2500 });
+  // Emptied, it waits again; written and left (a tap elsewhere), it turns again.
+  await idea(page).fill("");
+  await expect(go).toHaveAttribute("data-face", "wait");
+  await idea(page).fill("Chocolate");
+  await page.waitForTimeout(300);
+  await expect(go).toHaveAttribute("data-face", "wait");
+  await idea(page).blur();
+  await expect(go).toHaveAttribute("data-face", "load");
+});
+
+test("Your idea: pressing the button with words not yet given goes on, no shake", async ({
+  page,
+}) => {
+  await toIdea(page);
+  await idea(page).click();
+  await page.keyboard.type("Lemon and elderflower");
+  // (a click that leaves the box focused: the words are not given yet)
+  await expect(stepButton(page)).toHaveAttribute("data-face", "wait");
+  await stepButton(page).dispatchEvent("click");
+  expect(
+    await stepButton(page).evaluate((el) => el.getAnimations().length),
+  ).toBe(0);
+  await expect(page.locator("#bx-idea-problem")).toBeEmpty();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Taste" }),
+  ).toBeFocused();
+});
+
 test("Your idea as a picture only: it uploads into the first card and counts in the indicator", async ({
   page,
 }) => {
