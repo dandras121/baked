@@ -212,7 +212,7 @@
   --type-body-tight: 400 max(calc(16px * var(--type-scale)), min(16px, 14px))/1.5 var(--font-ui); /* About card text · 42:30 */
   --type-about-iam-phone: 300 36px/normal var(--font-display); /* “I am” on the phone · 578:4981 */
   --type-about-name-phone: 400 96px/normal var(--font-display); /* “Linda” on the phone · 578:4982 */
-  --type-about-intro-phone: 400 13px/27px var(--font-ui); /* About introduction on the phone · 578:4983 */
+  --type-about-intro-phone: 500 13px/25px var(--font-ui); /* About introduction on the phone · 578:4983; the weight and spacing of “Based in West Lothian…” (Bohoka 2026-12-17) */
   --type-about-local-phone: 500 13px/25px var(--font-ui); /* “Based in West Lothian…” on the phone · 482:2691 */
   --type-page-title: 400 max(calc(145px * var(--type-scale)), min(145px, 14px))/0.9 var(--font-display); /* page title on a white band, e.g. “We have all the answers.” · 658:4023 */
   --type-page-title-phone: 400 64px/60px var(--font-display); /* page title on the phone · 803:5741 */
