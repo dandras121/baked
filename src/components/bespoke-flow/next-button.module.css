@@ -39,7 +39,7 @@
    left edge. */
 .pill > span:nth-child(2) {
   left: calc(var(--h, 52px) / 2 - 1px);
-  right: calc(var(--h, 52px) / 2 - 1px);
+  width: max(2px, calc(100% - var(--h, 52px) + 2px));
   transform-origin: 0 50%;
 }
 

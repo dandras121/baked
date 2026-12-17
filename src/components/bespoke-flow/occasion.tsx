@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { isMotionReduced } from "@/motion/reduced-motion";
 import kids from "../../../public/bespoke/occasion-kids.webp";
 import adults from "../../../public/bespoke/occasion-adults.webp";
 import other from "../../../public/bespoke/occasion-else.webp";
@@ -8,6 +9,10 @@ import wedding from "../../../public/bespoke/occasion-wedding.webp";
 import { BrideI, Moustache } from "./glyphs";
 import { OCCASIONS, type OccasionId, partyColours } from "./steps";
 import styles from "./occasion.module.css";
+
+/** Chosen, the card grows a little and the title wears its joke this long before the step moves on (ms): on a touch
+ *  screen there is no pointing, so this is where the joke is seen (Bohoka 2026-12-17: „1–1,5 másodperc”). */
+export const HOLD_MS = 1200;
 
 const PICTURES: Record<OccasionId, { src: string }> = {
   wedding,
@@ -30,6 +35,8 @@ export function OccasionStep({
 }) {
   const [hover, setHover] = useState<OccasionId | null>(null);
   const [chosen, setChosen] = useState(false);
+  const hold = useRef(0);
+  useEffect(() => () => clearTimeout(hold.current), []);
   return (
     <div className={styles.step} data-hover={hover ?? undefined}>
       <h1
@@ -84,7 +91,28 @@ export function OccasionStep({
               if (chosen) return;
               setChosen(true);
               setHover(o.id);
-              onChoose(o.id, e.currentTarget);
+              const card = e.currentTarget;
+              if (isMotionReduced()) return onChoose(o.id, card);
+              // It grows 6 % with a soft spring (`scale`, beside the press's own transform: ANIM-07) and stays so
+              // while the step leaves.
+              card.animate(
+                [
+                  { scale: "1" },
+                  { scale: "1.075", offset: 0.45 },
+                  { scale: "1.05", offset: 0.75 },
+                  { scale: "1.06" },
+                ],
+                {
+                  duration: 640,
+                  delay: 120,
+                  easing: "cubic-bezier(0.3, 0, 0.3, 1)",
+                  fill: "forwards",
+                },
+              );
+              hold.current = window.setTimeout(
+                () => onChoose(o.id, card),
+                HOLD_MS,
+              );
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a hashed static file, drawn at one size */}

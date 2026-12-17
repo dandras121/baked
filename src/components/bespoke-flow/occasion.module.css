@@ -27,7 +27,7 @@
    is covered (no two half-faded titles), and comes back at once under the look that leaves. */
 .layer {
   opacity: 0;
-  transition: opacity 180ms ease;
+  transition: opacity 260ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .base {
@@ -44,7 +44,8 @@
 .step[data-hover="kids"] .base,
 .step[data-hover="adults"] .base {
   opacity: 0;
-  transition: opacity 100ms linear 140ms;
+  /* (gone under the look as it reaches full: never two half-faded titles) */
+  transition: opacity 120ms linear 200ms;
 }
 
 /* ---- the letters that carry a joke ---- */

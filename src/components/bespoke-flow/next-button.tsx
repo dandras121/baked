@@ -14,8 +14,38 @@ export const SHAKE_MS = 420;
 export const LOAD_MS = 500;
 /** …then the tick holds this long, then the step's own words come (ms). */
 export const TICK_MS = 900;
-/** The pill's width follows its words (ms). */
-const MORPH_MS = 460;
+/** The pill's width follows its words, as a soft jelly: past the new width, back, and settled (ms). */
+export const MORPH_MS = 700;
+
+/**
+ * A damped spring from 0 to 1 (a little past it and back), sampled: `p` the progress, `v` its speed (−1…1, the
+ * fastest moment = 1). The pill's jelly (Bohoka 2026-12-17: „folyékonyan … zseli állaga”): reused wherever a button
+ * changes size.
+ */
+export function jelly(samples = 28) {
+  const zeta = 0.5;
+  const omega = 15; // rad per second of the motion's own time (0.7 s)
+  const wd = omega * Math.sqrt(1 - zeta * zeta);
+  const at = (t: number) =>
+    1 -
+    Math.exp(-zeta * omega * t) *
+      (Math.cos(wd * t) + ((zeta * omega) / wd) * Math.sin(wd * t));
+  const out: { p: number; v: number }[] = [];
+  const secs = MORPH_MS / 1000;
+  for (let i = 0; i <= samples; i++) {
+    const t = (i / samples) * secs;
+    out.push({
+      p: i === samples ? 1 : at(t),
+      v: (at(t + 0.004) - at(t)) / 0.004,
+    });
+  }
+  const top = Math.max(...out.map((o) => Math.abs(o.v)));
+  return out.map((o, i) => ({
+    p: o.p,
+    v: i === 0 || i === samples ? 0 : o.v / top,
+    offset: i / samples,
+  }));
+}
 
 type Face = "wait" | "load" | "tick" | "go" | "busy";
 
@@ -58,6 +88,7 @@ export function NextButton({
   const [held, setHeld] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const ends = useRef<(HTMLSpanElement | null)[]>([]);
+  const pill = useRef<HTMLSpanElement>(null);
   const width = useRef<number | null>(null);
   const timer = useRef(0);
   const [leaving, setLeaving] = useState<{ face: Face; n: number } | null>(
@@ -96,31 +127,53 @@ export function NextButton({
     el.style.setProperty("--h", `${el.offsetHeight}px`);
     const old = width.current;
     width.current = now;
+    const midNow = Math.max(ends.current[1]?.offsetWidth ?? 2, 1);
     if (old === null || isMotionReduced() || Math.abs(old - now) < 0.5) return;
     const h = el.offsetHeight;
-    const dl = (now - old) / 2;
-    const dr = -dl;
-    // (the middle reaches 1 px into each end, so it is 2 px wide even when the pill is a circle)
-    const stretch = Math.max(old - h + 2, 0) / Math.max(now - h + 2, 1);
+    // The ends move from where they were, past their new place and back; the middle stretches between them; the
+    // whole pill squashes a little as it widens (stretches up as it narrows) by its speed: a jelly.
+    const change = now - old;
+    // Each moment's width (past the new one and back); under a circle the ends never cross: the circle itself is
+    // pressed narrower instead.
+    const curve = jelly().map(({ p, v, offset }) => {
+      const w = old + change * p;
+      const drawn = Math.max(w, h);
+      return { offset, v, shift: (now - drawn) / 2, drawn, narrow: w / drawn };
+    });
     const [l, mid, r] = ends.current;
-    const timing = {
-      duration: MORPH_MS,
-      easing: "cubic-bezier(0.3, 1.25, 0.5, 1)",
-    };
+    const timing = { duration: MORPH_MS, easing: "linear" };
+    const squash = Math.min(0.14, Math.abs(change) / 900 + 0.05);
+    const k = Math.sign(change) * squash;
     const runs = [
       l?.animate(
-        [{ transform: `translateX(${dl}px)` }, { transform: "none" }],
+        curve.map(({ offset, shift }) => ({
+          offset,
+          transform: `translateX(${shift}px)`,
+        })),
         timing,
       ),
       r?.animate(
-        [{ transform: `translateX(${dr}px)` }, { transform: "none" }],
+        curve.map(({ offset, shift }) => ({
+          offset,
+          transform: `translateX(${-shift}px)`,
+        })),
         timing,
       ),
       mid?.animate(
-        [
-          { transform: `translateX(${dl}px) scaleX(${stretch})` },
-          { transform: "translateX(0) scaleX(1)" },
-        ],
+        curve.map(({ offset, shift }) => ({
+          offset,
+          transform: `translateX(${shift}px) scaleX(${Math.max(
+            (midNow - 2 * shift) / midNow,
+            0.01,
+          )})`,
+        })),
+        timing,
+      ),
+      pill.current?.animate(
+        curve.map(({ offset, v, narrow }) => ({
+          offset,
+          transform: `scale(${narrow * (1 + k * 0.4 * v)}, ${1 - k * v})`,
+        })),
         timing,
       ),
     ];
@@ -177,7 +230,7 @@ export function NextButton({
       }}
       onClick={press}
     >
-      <span className={styles.pill} aria-hidden>
+      <span ref={pill} className={styles.pill} aria-hidden>
         <span ref={(e) => void (ends.current[0] = e)} />
         <span ref={(e) => void (ends.current[1] = e)} />
         <span ref={(e) => void (ends.current[2] = e)} />
