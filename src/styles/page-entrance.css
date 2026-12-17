@@ -23,6 +23,15 @@
   }
 }
 
+/* On the iPhone and iPad (html[data-entrance-lead], page-entrance.tsx: Safari's engine) the screen goes on below the
+   large viewport, behind Safari's bottom bar: there the old page's copy stopped and the new page had not yet come, and
+   the page's own ground showed as a strip all through the rise (Bohoka 2026-12-17: „a kis alsó sáv … tűnjön el”). So
+   the copy reaches 12 % of the way further down, and the new page starts that much lower; its rise takes 12 % longer
+   (538 ms to the header), so it moves exactly as fast as before; the bounces are the same. The motion: 998 ms. */
+:root {
+  --entrance-lead: calc(var(--entrance-from) * 0.12);
+}
+
 /* The old page's copy: fixed where the old page was on screen, under the header (page-entrance.ts sets its top
    edge), over the old page (which goes to its top under it) and taking the taps meant for it. From the click to the
    end it stays exactly as it was put on screen — one drawn layer, its place, size, stacking and background never
@@ -39,6 +48,10 @@
   /* White below the copied page, behind Safari's bottom bar (Bohoka 2026-12-16: no strip under the bar). */
   background: var(--colour-white);
   will-change: transform;
+}
+
+html[data-entrance-lead] [data-entrance-old] {
+  height: calc(100lvh + var(--entrance-lead));
 }
 
 [data-entrance-old]:empty {
@@ -81,6 +94,16 @@ html[data-entering] [data-page-content] {
 
 html[data-entering] :has(> [data-page-content]) {
   background: var(--colour-white);
+}
+
+html[data-entrance-lead][data-entering] [data-entrance-old] {
+  animation-name: bbl-page-entrance-old-lead;
+  animation-duration: 1996ms;
+}
+
+html[data-entrance-lead][data-entering] [data-page-content] {
+  animation-name: bbl-page-entrance-lead;
+  animation-duration: 1996ms;
 }
 
 /* Both wait at their start until the new page is drawn and frames come on time (page-entrance.ts runEntrance sets
@@ -136,6 +159,53 @@ html[data-entering]:not([data-entrance-run]) [data-entrance-old] {
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
   47.87% {
+    translate: 0 calc(var(--entrance-bounce) * 0.12);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  50%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* The lead's run (html[data-entrance-lead], above): 1996 ms, the 998 ms motion in its first half, then at rest. */
+@keyframes bbl-page-entrance-old-lead {
+  0%,
+  26.95% {
+    opacity: 1;
+  }
+  26.96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bbl-page-entrance-lead {
+  0% {
+    translate: 0 calc(var(--entrance-from) + var(--entrance-lead));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.47);
+  }
+  26.954% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  32.966% {
+    translate: 0 var(--entrance-bounce);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  38.978% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  42.485% {
+    translate: 0 calc(var(--entrance-bounce) * 0.36);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  45.992% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  47.996% {
     translate: 0 calc(var(--entrance-bounce) * 0.12);
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
   }

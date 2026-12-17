@@ -19,7 +19,7 @@ import {
   uncoverPage,
   wouldEnter,
 } from "@/motion/page-entrance";
-import { putInPlace } from "@/motion/page-change";
+import { jumpsBlank, putInPlace } from "@/motion/page-change";
 import { keepTitle } from "./provisional-title";
 
 /**
@@ -170,6 +170,11 @@ export function PageEntrance() {
   }, [pathname]);
 
   useEffect(() => () => stop.current(), []);
+  // On the iPhone and iPad the rise starts lower and the old page's copy reaches as far (page-entrance.css: the strip
+  // behind Safari's bottom bar). Set once, so the copy's frame never changes size over a page change.
+  useEffect(() => {
+    if (jumpsBlank()) document.documentElement.dataset.entranceLead = "";
+  }, []);
   return (
     <>
       <OldPageCopier

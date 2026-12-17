@@ -579,7 +579,7 @@ const SLOW_FRAME_MS = 100;
  * — the first frame of a new page can take long (Safari: about 170 ms on an iPhone), and a rise started in it ran on
  * unseen, then showed half-way (Bohoka 2026-12-14: „félúton … aztán hirtelen ugrott”) — and once its first screen's
  * pictures are ready (firstScreenPictures). Till then everything waits at its start (the old page on screen, as it
- * was). It lets go two frames after the 940 ms motion (the run rests in place till then: Safari runs it apart from
+ * was). It lets go two frames after the motion (940 ms; 998 on an iPhone or iPad; the run rests in place till then: Safari runs it apart from
  * the page, and a run that ended there while the page was busy showed for a few frames where the page was last
  * drawn). `done` runs once, when it is over or stopped. Returns a stop.
  */
@@ -603,14 +603,18 @@ export function runEntrance(done: () => void): () => void {
       .getAnimations()
       .find(
         (a): a is CSSAnimation =>
-          a instanceof CSSAnimation && a.animationName === "bbl-page-entrance",
+          a instanceof CSSAnimation &&
+          /^bbl-page-entrance(-lead)?$/.test(a.animationName),
       );
     if (!live) return end();
     root.dataset.entranceRun = "";
+    // (the motion is the run's first half: 940 ms, or 998 with the iPhone's lead, page-entrance.css)
+    const motion =
+      Number(live.effect?.getComputedTiming().duration) / 2 || ENTRANCE_MS;
     const watch = () => {
       frame = requestAnimationFrame(() => {
         if (live.playState === "idle") return end();
-        if (Number(live.currentTime ?? 0) < ENTRANCE_MS) return watch();
+        if (Number(live.currentTime ?? 0) < motion) return watch();
         frame = requestAnimationFrame(() => {
           frame = requestAnimationFrame(end);
         });

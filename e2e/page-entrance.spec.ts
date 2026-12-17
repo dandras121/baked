@@ -206,6 +206,79 @@ test("a new page rises over the old one at once, bounces off the header and sett
   await expect(page.locator("[data-entrance-old] > *")).toHaveCount(0);
 });
 
+test("on an iPhone or iPad the rise starts lower and the old page reaches as far, at the same speed", async ({
+  page,
+}, testInfo) => {
+  // Behind Safari's bottom bar the screen goes on below the large viewport: the copy stopped there and the new page
+  // had not yet come, a strip of the page's ground (Bohoka 2026-12-17). Safari's engine sets html[data-entrance-lead]
+  // (page-entrance.tsx); here it is set by hand.
+  test.skip(testInfo.project.name === "desktop", "the phone and tablet way");
+  await page.goto("/cakes");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => {
+    document.documentElement.dataset.entranceLead = "";
+  });
+  await page.locator('footer a[href="/allergens"]').first().click();
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .some(
+        (a) => (a as CSSAnimation).animationName === "bbl-page-entrance-lead",
+      ),
+  );
+  const r = await page.evaluate(() => {
+    const named = (name: string) =>
+      document
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === name)!;
+    const a = named("bbl-page-entrance-lead");
+    const o = named("bbl-page-entrance-old-lead");
+    a.pause();
+    o.pause();
+    const content = (a.effect as KeyframeEffect).target as HTMLElement;
+    const frame = document.querySelector<HTMLElement>("[data-entrance-old]")!;
+    const y = (ms: number) => {
+      a.currentTime = ms;
+      return parseFloat(
+        getComputedStyle(content).translate.split(" ")[1] ?? "0",
+      );
+    };
+    const fade = (ms: number) => {
+      o.currentTime = ms;
+      return Number(getComputedStyle(frame).opacity);
+    };
+    const header = document
+      .querySelector("[data-site-header]")!
+      .getBoundingClientRect().bottom;
+    const out = {
+      header,
+      screen: innerHeight,
+      frame: frame.getBoundingClientRect().height,
+      at: [0, 538, 998, 1995].map(y),
+      opacity: [0, 530, 545].map(fade),
+      total: a.effect!.getComputedTiming().endTime as number,
+    };
+    a.currentTime = 0;
+    o.currentTime = 0;
+    a.play();
+    o.play();
+    return out;
+  });
+  const way = r.screen - r.header;
+  // 12 % further down, the copy as far; both below the screen's end.
+  expect(Math.abs(r.at[0] - way * 1.12)).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.frame - (r.screen + way * 0.12))).toBeLessThanOrEqual(1);
+  expect(r.header + r.at[0]).toBeGreaterThanOrEqual(r.frame - 1);
+  // The same speed: 12 % more way in 12 % more time (538 ms to the header, 480 before); under 1 s in all.
+  expect(r.at[0] / 538).toBeCloseTo(way / 480, 1);
+  expect(r.at.slice(1).map(Math.round)).toEqual([0, 0, 0]);
+  expect(r.total).toBe(1996);
+  // The old page goes once covered.
+  expect(r.opacity).toEqual([1, 1, 0]);
+  await settledPage(page);
+  expect(await offset(page)).toBe(0);
+});
+
 test("while the entrance runs, the gap under the header in the bounces is white", async ({
   page,
 }) => {
