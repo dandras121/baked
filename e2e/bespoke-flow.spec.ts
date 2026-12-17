@@ -2382,6 +2382,48 @@ test("phone: the compact indicator names the step and lists the answers; each st
   ).toHaveProperty("violations", []);
 });
 
+test("phone: scrolled down, the page first glides to its top, then the step changes there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 402, height: 520 });
+  await toOccasion(page);
+  // Watch: while step 1 is still on screen the page reaches its top; step 2 arrives at the top.
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      seen: { y: number; body: string | null }[];
+    };
+    w.seen = [];
+    const look = () => {
+      w.seen.push({
+        y: scrollY,
+        body:
+          document.querySelector("[data-body]")?.getAttribute("data-body") ??
+          null,
+      });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await cards(page).filter({ hasText: "Something" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "For when and for how many?" }),
+  ).toBeVisible();
+  const seen = await page.evaluate(
+    () =>
+      (window as unknown as { seen: { y: number; body: string | null }[] })
+        .seen,
+  );
+  const first = seen.findIndex((s) => s.body === "1" && s.y > 2);
+  expect(first).toBeGreaterThanOrEqual(0);
+  const top = seen.findIndex((s, i) => i > first && s.body === "1" && s.y < 1);
+  expect(top).toBeGreaterThan(first);
+  // it glided (several frames on the way), and step 2 came only at the top
+  expect(seen.slice(first, top).filter((s) => s.y > 2).length).toBeGreaterThan(
+    4,
+  );
+  expect(seen.filter((s) => s.body === "2").every((s) => s.y < 1)).toBe(true);
+});
+
 test("phone: the popups are the site's phone sheet — at the bottom, a little in from the edges, the grey line to pull down", async ({
   page,
 }) => {

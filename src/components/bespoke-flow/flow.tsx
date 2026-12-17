@@ -39,7 +39,46 @@ import {
   STEP_NAMES,
 } from "./steps";
 import { whenAnswer } from "./when-answers";
+import { PHONE_QUERY } from "./frame";
 import styles from "./flow.module.css";
+
+/**
+ * On the phone, scrolled down: the page glides up to its top (an ease-in-out, 300–650 ms by the way to go), then
+ * `then` runs; at the top already, or elsewhere, at once. A touch on the screen stops the glide where it is and goes
+ * on. Returns a stop.
+ */
+function glideToTop(then: () => void): () => void {
+  const from = window.scrollY;
+  if (from < 2 || !matchMedia(PHONE_QUERY).matches) {
+    then();
+    return () => {};
+  }
+  const ms = Math.min(650, 300 + from * 0.35);
+  const t0 = performance.now();
+  let frame = 0;
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(frame);
+    window.removeEventListener("touchstart", finish);
+    then();
+  };
+  const tick = (t: number) => {
+    const k = Math.min((t - t0) / ms, 1);
+    const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+    window.scrollTo({ top: from * (1 - e), behavior: "instant" });
+    if (k < 1) frame = requestAnimationFrame(tick);
+    else finish();
+  };
+  window.addEventListener("touchstart", finish, { passive: true });
+  frame = requestAnimationFrame(tick);
+  return () => {
+    done = true;
+    cancelAnimationFrame(frame);
+    window.removeEventListener("touchstart", finish);
+  };
+}
 
 type View = "intro" | "steps" | "recap";
 
@@ -341,8 +380,12 @@ function StepsView({
     let over = false;
     void whenPressed(pressed.current).then(() => {
       if (over) return;
-      stop = sendOut(el, () => {
-        if (!over) setBody(step);
+      // On the phone the page first glides up to its top, then the step changes there (Bohoka 2026-12-17).
+      stop = glideToTop(() => {
+        if (over) return;
+        stop = sendOut(el, () => {
+          if (!over) setBody(step);
+        });
       });
     });
     return () => {
