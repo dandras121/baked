@@ -7,11 +7,12 @@ import { addDays, londonDate } from "../src/lib/london-time";
 
 // Slice 7.2: Enquiry sent, Your enquiry and e-mail 6 (§7.2, §8.2 row 6).
 const octet = () => Math.floor(Math.random() * 254) + 1;
-// From 1120 px /bespoke shows the new flow (Bohoka 2026-12-17, answer 3A): the form is tested below it.
-test.beforeEach(({ page }) => {
+// From 768 px (and 600 high) /bespoke shows the new flow (Bohoka 2026-12-17: answer 3A, then the tablet drawing):
+// the form is sent from a phone.
+test.beforeEach(({}, testInfo) => {
   test.skip(
-    (page.viewportSize()?.width ?? 0) >= 1120,
-    "desktop shows the new flow",
+    testInfo.project.name !== "phone",
+    "tablets and desktops show the new flow",
   );
 });
 

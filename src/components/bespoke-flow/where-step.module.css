@@ -282,6 +282,160 @@ p.sentence {
   justify-content: center;
 }
 
+.card {
+  display: none;
+}
+
+/* Tablet held upright (1905:15335): the title on two lines, then each half centred on its own white card, one
+   under the other (step y = frame y − 119). */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    /* The pills stay 38 px whatever the frame's size: what is under them moves by what they differ from the
+       drawn 38, so a smaller frame never pushes them into the sentence. */
+    --pill-extra: calc(38px - 38 * var(--u));
+    min-height: calc(1075 * var(--u));
+  }
+
+  .title.title {
+    margin-top: calc(17 * var(--u));
+  }
+
+  .title em {
+    display: block;
+  }
+
+  .sub {
+    top: calc(264 * var(--u));
+  }
+
+  .card {
+    position: absolute;
+    top: calc(311 * var(--u));
+    left: calc(180 * var(--u));
+    display: block;
+    width: calc(475 * var(--u));
+    height: calc(309 * var(--u) + var(--pill-extra));
+    border-radius: calc(15 * var(--u));
+    background: var(--colour-white);
+    box-shadow: 0 0 26px
+      color-mix(in srgb, var(--colour-placeholder) 38%, transparent);
+  }
+
+  .cardBudget {
+    top: calc(654 * var(--u) + var(--pill-extra));
+    height: calc(324 * var(--u));
+  }
+
+  .ask {
+    left: 0;
+    width: 100%;
+    text-align: center;
+  }
+
+  .askWhere {
+    top: calc(329 * var(--u));
+  }
+
+  .askBudget {
+    top: calc(662 * var(--u) + var(--pill-extra));
+    line-height: 1.22;
+  }
+
+  .askBudget em {
+    display: block;
+  }
+
+  .pills {
+    top: calc(390 * var(--u));
+    left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* The sentence centred on the card. */
+  .sentence,
+  p.sentence {
+    top: calc(462 * var(--u) + var(--pill-extra));
+    left: 0;
+    right: 0;
+    width: fit-content;
+    margin-inline: auto;
+    font-size: calc(72 * var(--u) * var(--fit, 1));
+  }
+
+  button.sentence {
+    font-size: calc(96 * var(--u) * var(--fit, 1));
+  }
+
+  p.sentence {
+    top: calc(478 * var(--u) + var(--pill-extra));
+  }
+
+  /* Two lines fit the card only a little smaller and closer (the delivery line steps down under them). */
+  .sentence[data-two] {
+    top: calc(436 * var(--u) + var(--pill-extra));
+    width: calc(435 * var(--u));
+    font-size: calc(56 * var(--u) * var(--fit, 1));
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  /* The blank's marks as drawn here: 64 high, the middle one 23 under the blank's top. */
+  .marks.marks {
+    top: calc(23 * var(--u));
+    font-size: calc(64 * var(--u));
+  }
+
+  .area {
+    top: calc(571 * var(--u) + var(--pill-extra));
+    left: calc(229 * var(--u));
+    width: calc(377 * var(--u));
+    text-align: center;
+  }
+
+  .step:has(.sentence[data-two]) .area {
+    top: calc(584 * var(--u) + var(--pill-extra));
+  }
+
+  .amount {
+    top: calc(768 * var(--u) + var(--pill-extra));
+    left: calc(217 * var(--u));
+    font-size: calc(96 * var(--u));
+  }
+
+  .budget {
+    top: calc(876 * var(--u) + var(--pill-extra));
+    left: calc(180 * var(--u));
+    width: calc(475 * var(--u));
+  }
+
+  .slider,
+  .ends {
+    width: calc(342 * var(--u));
+    margin-left: calc(64 * var(--u));
+  }
+
+  .ends {
+    margin-top: calc(-11 * var(--u));
+  }
+
+  .slider::-webkit-slider-thumb {
+    width: 49px;
+    height: 26px;
+    margin-top: -10.5px;
+  }
+
+  .slider::-moz-range-thumb {
+    width: 49px;
+    height: 26px;
+  }
+
+  .next {
+    /* (not moved: the gap above it takes the pills' difference) */
+    top: calc(1004 * var(--u));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .answer {
     animation: none;

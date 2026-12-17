@@ -219,8 +219,9 @@ test("I’d like one like this → leaves no open lightbox behind: the bespoke p
     .getByRole("link", { name: "I’d like one like this" })
     .click();
   await expect(page).toHaveURL(/\/bespoke\?inspired=\d+/);
-  if (testInfo.project.name === "desktop") {
-    // The desktop flow (B8b) shows no “Inspired by” card; the photo goes with the enquiry. It takes clicks.
+  if (testInfo.project.name !== "phone") {
+    // The flow (B8b; tablets too since the tablet drawing) shows no “Inspired by” card; the photo goes with the
+    // enquiry. It takes clicks.
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await page.getByRole("button", { name: "Start enquiry" }).click();
     await expect(

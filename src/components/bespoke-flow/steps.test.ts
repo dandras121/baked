@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DONE,
   INTRO_TILES,
+  INTRO_TILES_TABLET,
   STEP_NAMES,
   stepperItems,
   tileDelay,
@@ -51,6 +52,20 @@ describe("bespoke flow steps", () => {
     expect(a.y < b.y && b.y < c.y).toBe(true);
     expect(d.x > 640 && e.x > 640 && f.x > 640).toBe(true);
     expect(d.y > e.y && e.y > f.y).toBe(true);
+  });
+
+  it("on the upright tablet: six pictures in its 834 × 1194 frame, round the page in the same order", () => {
+    expect(INTRO_TILES_TABLET).toHaveLength(INTRO_TILES.length);
+    for (const t of INTRO_TILES_TABLET) {
+      expect(t.x > 0 && t.x < 834 && t.y > 0 && t.y < 1194).toBe(true);
+      expect(Math.abs(t.tilt)).toBeLessThan(45);
+    }
+    const [a, b, c, d, e, f] = INTRO_TILES_TABLET;
+    // down the left, along the foot, up the right, back along the top
+    expect(a.x < 417 && b.x < 417 && a.y < b.y).toBe(true);
+    expect(b.x < c.x && c.x < d.x).toBe(true);
+    expect(d.x > 417 && e.x > 417 && d.y > e.y).toBe(true);
+    expect(e.x > f.x && f.y < 600).toBe(true);
   });
 });
 

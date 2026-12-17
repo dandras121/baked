@@ -249,8 +249,9 @@ li[data-state="now"] .disc {
   padding-inline: 44px;
 }
 
-/* A letter of an answer being written in (stepper.tsx). */
-.letter {
+/* A letter of an answer being written in (stepper.tsx); its word keeps together. */
+.letter,
+.word {
   display: inline-block;
 }
 
@@ -318,4 +319,116 @@ li[data-state="now"] .disc {
 .merging {
   position: absolute;
   inset: 0;
+}
+
+/*
+ * ---- Tablet held upright (Bohoka 2026-12-17; Figma 1904:15226 … 1905:15409, 834 × 1194) ----
+ * The same rules as the desktop: one screen, the indicator always in sight. The 834 × 1194 frame (the indicator's
+ * band, 119 tall, and the step under it) fits under the header; the design pixel is the smaller of the width's and
+ * the screen height's. A tablet on its side keeps the desktop frame (it is wide, like the desktop drawing).
+ */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .flow {
+    --u: min(
+      calc(100cqw / 834),
+      max(calc((100svh - var(--header-height)) / 1194), 0.5px)
+    );
+  }
+
+  .intro {
+    width: calc(834 * var(--u));
+    min-height: calc(1194 * var(--u));
+    padding: calc(398 * var(--u)) 0 calc(60 * var(--u));
+  }
+
+  .tile {
+    left: calc((var(--tx) - var(--tsize) / 2) * var(--u));
+    top: calc((var(--ty) - var(--tsize) / 2) * var(--u));
+    width: calc(var(--tsize) * var(--u));
+    height: calc(var(--tsize) * var(--u));
+    rotate: var(--ttilt);
+  }
+
+  .step {
+    width: calc(834 * var(--u));
+    min-height: calc(1194 * var(--u));
+  }
+
+  /* The indicator in the band (119 tall): seven columns, each its disc with its words under it (two lines at
+     most), the line from disc to disc; nothing runs below the band. */
+  .stepper ol {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: center;
+    height: calc(119 * var(--u));
+    padding: 0 calc(20 * var(--u));
+    /* the words: 13 px, smaller only when the band is (a short window) */
+    font-size: clamp(10px, calc(15.3 * var(--u)), 13px);
+  }
+
+  .stepper li {
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+
+  .stepper li + li {
+    margin-left: 0;
+  }
+
+  .item {
+    flex-direction: column;
+    gap: 4px;
+    font-size: inherit;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* Every disc in a 24 px slot, so the line meets them all at one height. */
+  .disc {
+    margin-block: 3px;
+  }
+
+  li[data-state="now"] .disc {
+    margin-block: 0;
+  }
+
+  /* Two lines kept for the words, so every column is as tall and the discs line up. */
+  .itemText,
+  li[data-state="done"] .itemText {
+    display: -webkit-box;
+    height: 2.4em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
+  }
+
+  li[data-state="done"] .item {
+    flex: none;
+  }
+
+  /* From the disc before to this one, through the middle of the slot. */
+  .line {
+    position: absolute;
+    top: calc(50% - (28px + 2.4em) / 2 + 12px - 0.5px);
+    left: calc(-50% + 18px);
+    right: calc(50% + 18px);
+    min-width: 0;
+  }
+
+  .stepper li[data-state="done"] .line,
+  .stepper li[data-state="now"] .line {
+    margin-top: -0.5px;
+  }
+
+  .doneRow {
+    height: calc(119 * var(--u));
+  }
+
+  .doneBar {
+    left: calc(40 * var(--u));
+    right: calc(40 * var(--u));
+  }
 }

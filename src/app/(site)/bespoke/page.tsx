@@ -55,7 +55,7 @@ export default async function Page({
   searchParams: Promise<{ inspired?: string }>;
 }) {
   const settings = await getSiteSettings();
-  // From 1120 px the new flow (Bohoka 2026-12-17, answer 3A); below it the form, till the flow's phone design comes.
+  // From 768 px the new flow (tablet: Bohoka 2026-12-17); below it the form, till the flow's phone design comes.
   const form = (
     <BespokePage
       settings={settings}

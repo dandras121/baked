@@ -88,6 +88,13 @@ export function whenPressed(el: HTMLElement | null): Promise<void> {
   ]);
 }
 
+/** The parts drawn on this screen: one drawn only for another width (display: none) takes no turn. */
+function shown(box: HTMLElement, sel: string) {
+  return [...box.querySelectorAll<HTMLElement>(sel)].filter(
+    (p) => p.getClientRects().length > 0,
+  );
+}
+
 /**
  * A step's parts (`[data-out]`, in order) glide a little to the left and fade, one after another (Bohoka 2026-12-17:
  * „sokkal smoothabb”: a short, even move instead of flying off the screen). They are gone (faded) at 70 % of their
@@ -95,7 +102,7 @@ export function whenPressed(el: HTMLElement | null): Promise<void> {
  */
 export const OUT = { ms: 340, stagger: 40, shift: 72, gone: 0.7 } as const;
 export function sendOut(box: HTMLElement, done: () => void): () => void {
-  const parts = [...box.querySelectorAll<HTMLElement>("[data-out]")];
+  const parts = shown(box, "[data-out]");
   const runs = parts.map((p, i) => {
     const rest = getComputedStyle(p).transform;
     const at = rest === "none" ? "" : ` ${rest}`;
@@ -127,24 +134,23 @@ export function sendOut(box: HTMLElement, done: () => void): () => void {
  */
 export const POP = { ms: 620, stagger: 55 } as const;
 export function popIn(box: HTMLElement): () => void {
-  const runs = [...box.querySelectorAll<HTMLElement>("[data-pop]")].map(
-    (p, i) =>
-      p.animate(
-        [
-          {
-            opacity: 0,
-            transform: "translate(40px, 10px) scale(0.97)",
-          },
-          { opacity: 1, offset: 0.55 },
-          { opacity: 1, transform: "none" },
-        ],
+  const runs = shown(box, "[data-pop]").map((p, i) =>
+    p.animate(
+      [
         {
-          duration: POP.ms,
-          delay: i * POP.stagger,
-          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-          fill: "backwards",
+          opacity: 0,
+          transform: "translate(40px, 10px) scale(0.97)",
         },
-      ),
+        { opacity: 1, offset: 0.55 },
+        { opacity: 1, transform: "none" },
+      ],
+      {
+        duration: POP.ms,
+        delay: i * POP.stagger,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "backwards",
+      },
+    ),
   );
   return () => {
     for (const r of runs) r.cancel();

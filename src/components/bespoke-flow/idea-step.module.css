@@ -120,3 +120,47 @@
 .next > button {
   padding-inline: calc(43.5px * var(--type-scale));
 }
+
+/* Tablet held upright (1905:15292): one column — the title on two lines, the idea under it, then the pictures'
+   heading, line and cards, the button at the foot; all centred, placed where the frame puts them. */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    min-height: calc(1075 * var(--u));
+  }
+
+  .title {
+    margin-top: calc(71 * var(--u));
+  }
+
+  .idea {
+    top: calc(401 * var(--u));
+    left: calc(200 * var(--u));
+  }
+
+  .problem {
+    top: calc(655 * var(--u));
+    left: calc(200 * var(--u));
+  }
+
+  .refs,
+  .share {
+    left: calc(417.5 * var(--u));
+  }
+
+  .refs {
+    top: calc(687 * var(--u));
+  }
+
+  .share {
+    top: calc(766 * var(--u));
+  }
+
+  .tiles {
+    top: calc(804 * var(--u));
+    left: calc(178 * var(--u));
+  }
+
+  .next {
+    top: calc(989 * var(--u));
+  }
+}

@@ -107,9 +107,30 @@ export function SummaryStep({
       <p ref={sentence} className={styles.sentence} data-out data-pop>
         {lines.map((line, l) => (
           <span key={l} className={styles.line}>
-            {line.map((p, k) =>
-              typeof p === "string" ? <span key={k}>{p}</span> : bit(p, n++),
-            )}
+            {line.map((p, k) => {
+              if (typeof p !== "string") {
+                // An answer keeps the stop or comma after it on its line (a button may end a line).
+                const next = line[k + 1];
+                const stop =
+                  typeof next === "string"
+                    ? /^[,.]/.exec(next)?.[0]
+                    : undefined;
+                return stop ? (
+                  <span key={k} className={styles.glue}>
+                    {bit(p, n++)}
+                    {stop}
+                  </span>
+                ) : (
+                  bit(p, n++)
+                );
+              }
+              const prev = line[k - 1];
+              const text =
+                prev && typeof prev !== "string" && /^[,.]/.test(p)
+                  ? p.slice(1)
+                  : p;
+              return text ? <span key={k}>{text}</span> : null;
+            })}
           </span>
         ))}
       </p>

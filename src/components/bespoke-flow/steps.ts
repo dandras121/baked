@@ -59,6 +59,19 @@ export const INTRO_TILES = [
   { x: 1039.7, y: 156.7, size: 171, tilt: -21.5 }, // top right
 ] as const;
 
+/**
+ * The same six on the upright tablet (1904:15226, 834 × 1194), in the same round order: three over the words, three
+ * under them — down the left, along the foot, up the right and back along the top.
+ */
+export const INTRO_TILES_TABLET = [
+  { x: 110.4, y: 309.4, size: 149, tilt: -31.27 }, // top left
+  { x: 114.3, y: 1040.3, size: 167.4, tilt: 16.75 }, // bottom left
+  { x: 402.2, y: 1105.2, size: 138.3, tilt: 5.17 }, // bottom middle
+  { x: 706.6, y: 1018.6, size: 151.6, tilt: -20.5 }, // bottom right
+  { x: 702.6, y: 299.6, size: 118.9, tilt: 16.1 }, // top right
+  { x: 401.7, y: 267.7, size: 154.2, tilt: -7.69 }, // top middle
+] as const;
+
 /** Each picture's pop (ms) and the gap between two starting (ms): one round motion, all over within 1 s. */
 export const TILE_POP_MS = 460;
 export const TILE_STAGGER_MS = 95;

@@ -787,8 +787,18 @@ test("Your idea: pressing the button with words not yet given goes on, no shake"
   // (a click that leaves the box focused: the words are not given yet)
   await expect(stepButton(page)).toHaveAttribute("data-face", "wait");
   await stepButton(page).dispatchEvent("click");
+  // No shake (a sideways move); the press's own spring (ANIM-07, a scale) may still be settling.
   expect(
-    await stepButton(page).evaluate((el) => el.getAnimations().length),
+    await stepButton(page).evaluate(
+      (el) =>
+        el
+          .getAnimations()
+          .filter((a) =>
+            JSON.stringify(
+              (a.effect as KeyframeEffect).getKeyframes(),
+            ).includes("translate"),
+          ).length,
+    ),
   ).toBe(0);
   await expect(page.locator("#bx-idea-problem")).toBeEmpty();
   await expect(
@@ -1533,24 +1543,37 @@ test("Send it to Linda: saved with its answers, e-mail 6 queued without the word
   await expect(rows).toContainText("“Lilac and gold”");
 });
 
-test("/bespoke: the flow from 1120 px, the form below it; /bespoke/new leads to /bespoke", async ({
+test("/bespoke: the flow from 768 px (600 high), the form on phones and short screens; /bespoke/new leads to /bespoke", async ({
   page,
 }) => {
   await page.goto("/bespoke/new");
   await expect(page).toHaveURL(/\/bespoke$/);
-  await expect(
-    page.getByRole("button", { name: "Start enquiry" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "My date is still flexible" }),
-  ).toBeHidden();
-  await page.setViewportSize({ width: 1119, height: 900 });
-  await expect(
-    page.getByRole("button", { name: "My date is still flexible" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Start enquiry" }),
-  ).toBeHidden();
+  const flowShown = page.getByRole("button", { name: "Start enquiry" });
+  const formShown = page.getByRole("button", {
+    name: "My date is still flexible",
+  });
+  await expect(flowShown).toBeVisible();
+  await expect(formShown).toBeHidden();
+  // Tablets, upright or on their side (Bohoka 2026-12-17: the tablet drawing, 1904:15226 …).
+  for (const size of [
+    { width: 1119, height: 900 },
+    { width: 834, height: 1117 },
+    { width: 768, height: 950 },
+    { width: 1024, height: 691 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(flowShown, `${size.width} × ${size.height}`).toBeVisible();
+    await expect(formShown).toBeHidden();
+  }
+  // A phone, upright or on its side: the form.
+  for (const size of [
+    { width: 402, height: 902 },
+    { width: 932, height: 430 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(formShown, `${size.width} × ${size.height}`).toBeVisible();
+    await expect(flowShown).toBeHidden();
+  }
 });
 
 // Bohoka 2026-12-17 (checked on an iPad, 1180 × 760 in Safari): one screen with the indicator in sight, the
@@ -1558,7 +1581,7 @@ test("/bespoke: the flow from 1120 px, the form below it; /bespoke/new leads to 
 const IPAD = { width: 1180, height: 760 };
 
 /** The step and the indicator on one screen under the header, nothing scrolled. */
-async function oneScreen(page: Page) {
+async function oneScreen(page: Page, height = IPAD.height) {
   // (nothing pointed at: a grown card or button may reach past its place)
   await page.mouse.move(5, 5);
   await settled(page);
@@ -1588,7 +1611,7 @@ async function oneScreen(page: Page) {
   });
   expect(r.y).toBe(0);
   expect(r.nav).toBeGreaterThanOrEqual(r.header - 1);
-  expect(r.bottom, r.lowest).toBeLessThanOrEqual(IPAD.height + 1);
+  expect(r.bottom, r.lowest).toBeLessThanOrEqual(height + 1);
 }
 
 /** Two looks of the marks alike: the same turns, the places within a pixel's rounding (0.03 em). */
@@ -1841,4 +1864,69 @@ test("One look of ??? on every step (step 2's), the summary too; Where takes two
   ).toBeFocused();
   await oneScreen(page);
   sameLook(await marksLook(page), drawn);
+});
+
+// The upright tablet (Bohoka 2026-12-17, 834 × 1194, Figma 1904:15226 …): its own drawing, the indicator inside the
+// top 119 band, every step on one screen at an 11" iPad and the smallest upright tablet.
+for (const size of [
+  { width: 834, height: 1117 },
+  { width: 768, height: 950 },
+]) {
+  test(`upright tablet ${size.width} × ${size.height}: every step on one screen, the indicator inside its band`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await page.setViewportSize(size);
+    for (const to of [
+      toOccasion,
+      toWhen,
+      toIdea,
+      toTaste,
+      toWhere,
+      toAbout,
+      toSummary,
+    ]) {
+      await to(page);
+      await oneScreen(page, size.height);
+      const { u } = await frame(page);
+      expect(u).toBeCloseTo(
+        Math.min(size.width / 834, (size.height - 77) / 1194),
+        2,
+      );
+      const band = await page.evaluate(() => {
+        const header = document
+          .querySelector("header")!
+          .getBoundingClientRect();
+        const nav = document
+          .querySelector('nav[aria-label="Enquiry steps"]')!
+          .getBoundingClientRect();
+        let low = 0;
+        for (const el of document.querySelectorAll(
+          'nav[aria-label="Enquiry steps"] li *',
+        )) {
+          const b = el.getBoundingClientRect();
+          if (b.height) low = Math.max(low, b.bottom);
+        }
+        return { top: header.bottom, bottom: nav.bottom, low };
+      });
+      expect(band.bottom - band.top, to.name).toBeLessThanOrEqual(119 * u + 1);
+      expect(band.low, to.name).toBeLessThanOrEqual(band.top + 119 * u + 1);
+    }
+  });
+}
+
+test("the hint's arrow, already drawn, goes back without a hitch when the sentence is pressed", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await toWhen(page);
+  // (the hint and its arrow come a second after the step, the drawing takes under one more)
+  await page.waitForTimeout(2600);
+  await settled(page);
+  await sentence(page).click();
+  await expect(
+    page.getByRole("dialog", { name: "For how many?" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
 });

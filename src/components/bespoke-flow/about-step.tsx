@@ -13,11 +13,14 @@ import {
 import { Marks } from "./marks";
 import { ContactPopup, NamePopup } from "./about-popups";
 import { fitLine } from "./fit";
+import { frameWidth } from "./frame";
 import flow from "./flow.module.css";
 import styles from "./about-step.module.css";
 
 /** The widest a sentence may be (px at 1280): a long e-mail is set smaller. */
 const LINE_MAX = 1100;
+/** On the upright tablet: 30 short of either edge. */
+const LINE_MAX_TABLET = 834 - 60;
 const SPOKEN: Record<AboutBlank, string> = {
   name: "your name",
   contact: "how to reach you",
@@ -45,11 +48,12 @@ export function AboutStep({
   };
   const last = useRef<AboutBlank>("name");
   useLayoutEffect(() => {
-    // One design pixel, from the step (1280 wide as drawn, at most).
+    // One design pixel, from the step (1280 wide as drawn, at most; 834 on the upright tablet).
+    const fw = frameWidth();
     const u =
-      Math.min(lines.name.current?.parentElement?.offsetWidth ?? 1280, 1280) /
-      1280;
-    for (const r of Object.values(lines)) fitLine(r.current, LINE_MAX, u);
+      Math.min(lines.name.current?.parentElement?.offsetWidth ?? fw, fw) / fw;
+    const max = fw === 834 ? LINE_MAX_TABLET : LINE_MAX;
+    for (const r of Object.values(lines)) fitLine(r.current, max, u);
   });
 
   const fill = (b: AboutBlank) => {

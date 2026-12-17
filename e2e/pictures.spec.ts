@@ -49,10 +49,10 @@ async function thumbShown(page: Page, name: string) {
 
 test("pictures upload as soon as picked, show their thumbnail, and come off with ×", async ({
   page,
-}) => {
+}, testInfo) => {
   test.skip(
-    (page.viewportSize()?.width ?? 0) >= 1120,
-    "desktop shows the new flow (answer 3A)",
+    testInfo.project.name !== "phone",
+    "tablets and desktops show the new flow (from 768 px)",
   );
   await page.goto("/bespoke");
   await ready(page);
@@ -75,10 +75,10 @@ test("pictures upload as soon as picked, show their thumbnail, and come off with
 
 test("the limits: too big as drawn (J), a wrong type, more than three", async ({
   page,
-}) => {
+}, testInfo) => {
   test.skip(
-    (page.viewportSize()?.width ?? 0) >= 1120,
-    "desktop shows the new flow (answer 3A)",
+    testInfo.project.name !== "phone",
+    "tablets and desktops show the new flow (from 768 px)",
   );
   await page.goto("/bespoke");
   await ready(page);
@@ -130,10 +130,10 @@ test("the limits: too big as drawn (J), a wrong type, more than three", async ({
 
 test("a failed upload offers Try again; Send waits for an unfinished one; the pictures are kept with the enquiry", async ({
   page,
-}) => {
+}, testInfo) => {
   test.skip(
-    (page.viewportSize()?.width ?? 0) >= 1120,
-    "desktop shows the new flow (answer 3A)",
+    testInfo.project.name !== "phone",
+    "tablets and desktops show the new flow (from 768 px)",
   );
   await page.goto("/bespoke");
   await ready(page);
@@ -196,9 +196,10 @@ test("a picture is only reachable through its signed link", async ({
   expect(r.status()).toBe(404);
 });
 
+// The form's widths: a phone upright, and on its side (from 768 px and 600 high the flow shows instead).
 for (const [w, h] of [
   [402, 902],
-  [1024, 1366],
+  [932, 430],
 ] as const)
   test(`screenshots at ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });

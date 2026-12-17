@@ -30,7 +30,7 @@ export function NewBespoke({ settings }: { settings: Settings | null }) {
   );
 }
 
-/** From 1120 px the new flow, below it the old form (answer 3A). */
+/** From 768 px the new flow (a phone on its side and narrower screens keep the old form; by-width.module.css). */
 export function ByWidth({ flow, form }: { flow: ReactNode; form: ReactNode }) {
   return (
     <>

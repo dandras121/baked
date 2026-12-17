@@ -116,6 +116,34 @@
   justify-content: center;
 }
 
+/* Tablet held upright (1905:15374): the same column, lower and the title a little smaller (step y = frame y − 119). */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    min-height: calc(1075 * var(--u));
+  }
+
+  .title.title {
+    margin-top: calc(220 * var(--u));
+    font-size: calc(118 * var(--u));
+  }
+
+  .sub {
+    top: calc(350 * var(--u));
+  }
+
+  .name {
+    top: calc(495 * var(--u));
+  }
+
+  .contact {
+    top: calc(607 * var(--u));
+  }
+
+  .next {
+    top: calc(806 * var(--u));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .answer,
   .marks[data-shake] {

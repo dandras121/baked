@@ -37,6 +37,10 @@
   display: block;
 }
 
+.glue {
+  white-space: nowrap;
+}
+
 .answer {
   display: inline-block;
   padding: 0;
@@ -166,4 +170,64 @@
 .badge > span {
   display: block;
   transform: rotate(-21.75deg);
+}
+
+/* Tablet held upright (1905:15393): the title larger, the sentence 808 wide, and the tilted note in the column
+   between “plus …” and Send (it follows them down when the sentence takes more lines). Step y = frame y − 119. */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    min-height: calc(1075 * var(--u));
+  }
+
+  .title.title {
+    margin-top: calc(95 * var(--u));
+    font-size: calc(155 * var(--u));
+  }
+
+  .sub {
+    margin-top: calc(14 * var(--u));
+  }
+
+  .sentence {
+    max-width: calc(808 * var(--u));
+    margin-top: calc(25 * var(--u));
+  }
+
+  /* one paragraph, as drawn: the four lines run on */
+  .line {
+    display: inline;
+  }
+
+  .line + .line::before {
+    content: " ";
+  }
+
+  .plus {
+    margin-top: calc(25 * var(--u));
+  }
+
+  .note {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: calc(284 * var(--u));
+    margin: calc(91 * var(--u)) auto 0;
+    /* (the card's corner reaches 22 over the box, as drawn) */
+  }
+
+  .badge {
+    top: calc(-22 * var(--u));
+    left: calc(0 * var(--u));
+    width: calc(44.6 * var(--u));
+    height: calc(44.6 * var(--u));
+    font-size: calc(36.6 * var(--u));
+  }
+
+  .card {
+    top: 0;
+  }
+
+  .send {
+    margin-top: calc(27 * var(--u));
+  }
 }

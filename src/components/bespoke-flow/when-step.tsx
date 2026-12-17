@@ -133,7 +133,9 @@ export function WhenStep({
             first={0}
             answer={a.people ? String(a.people) : null}
           />{" "}
-          {a.people === 1 ? "person" : "people"} on{" "}
+          {a.people === 1 ? "person" : "people"}
+          {/* (the upright tablet sets “on …” on a line of its own) */}
+          <br className={styles.turn} /> on{" "}
           <BlankSlot
             blank="date"
             first={3}

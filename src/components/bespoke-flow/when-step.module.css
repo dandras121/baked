@@ -200,3 +200,65 @@
 :global(html[data-motion="reduce"]) .arrow {
   transition: none;
 }
+
+/* The sentence's turn, used on the upright tablet only. */
+.turn {
+  display: none;
+}
+
+/*
+ * Tablet held upright (1905:15258, 834 × 1194, the step under the 119 band): the title on two lines, the sentence on
+ * two (“For ??? people / on ???.”, 96 / 1.12), the button under it; the hint over the sentence's right end and its
+ * arrow, its own shorter arc from the words to the first blank (1905:15290).
+ */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    min-height: calc(1075 * var(--u));
+  }
+
+  .step h1 {
+    margin-top: calc(101 * var(--u));
+  }
+
+  .sub {
+    top: calc(372 * var(--u));
+  }
+
+  .row {
+    top: calc(582 * var(--u));
+  }
+
+  .sentence {
+    line-height: 1.12;
+    text-align: center;
+  }
+
+  .turn {
+    display: inline;
+  }
+
+  .next {
+    top: calc(924 * var(--u));
+  }
+
+  .hint {
+    top: calc(490.4 * var(--u));
+    left: calc(712.7 * var(--u));
+  }
+
+  /* Its own, shorter arc (fill-arrow.tsx), its box where drawn and turned as drawn (−32.88°). */
+  .arrowClip,
+  .arrowHead {
+    top: calc(506.14 * var(--u));
+    left: calc(424.1 * var(--u));
+    width: calc(219.244 * var(--u));
+    height: calc(40.968 * var(--u));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .arrowClip,
+  .arrowHead {
+    rotate: -32.88deg;
+  }
+}

@@ -1,12 +1,14 @@
 /*
- * /bespoke (Bohoka 2026-12-17, answer 3A): from 1120 px the new flow, below it the §7.1 form, till the flow has its
- * phone and tablet design. Both are on the page (it is prerendered); the one not shown is out of the reading order.
+ * /bespoke: the new flow from 768 px — a tablet held upright gets its own drawing (Bohoka 2026-12-17, 1904:15226 …),
+ * a wider or landscape screen the desktop one — and the §7.1 form below 768 px (and on a screen under 600 px tall, a
+ * phone on its side), till the flow has its phone design. Both are on the page (it is prerendered); the one not
+ * shown is out of the reading order.
  */
 .flow {
   display: none;
 }
 
-@media (min-width: 1120px) {
+@media (min-width: 1120px), (min-width: 768px) and (min-height: 600px) {
   .flow {
     display: block;
   }

@@ -193,3 +193,41 @@
 :global(html[data-motion="reduce"]) .answer {
   animation: none;
 }
+
+/* Tablet held upright (1905:15311): the three sentences centred under the title, the note under them (its “!” where
+   drawn), the button at the foot. */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    min-height: calc(1075 * var(--u));
+  }
+
+  .title.title {
+    margin-top: calc(72 * var(--u));
+  }
+
+  .sponge {
+    top: calc(307 * var(--u));
+  }
+
+  .filling {
+    top: calc(424 * var(--u));
+  }
+
+  .avoid {
+    top: calc(539 * var(--u));
+  }
+
+  .notes {
+    top: calc(686 * var(--u));
+    left: calc(295 * var(--u));
+  }
+
+  .badge {
+    top: calc(-10 * var(--u));
+    left: calc(-27 * var(--u));
+  }
+
+  .next {
+    top: calc(976 * var(--u));
+  }
+}

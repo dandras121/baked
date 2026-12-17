@@ -7,11 +7,12 @@ import { addDays, londonDate } from "../src/lib/london-time";
 
 // Slice 7.1a: the bespoke enquiry form (§7.1) — without pictures (7.1b).
 const octet = () => Math.floor(Math.random() * 254) + 1;
-// From 1120 px /bespoke shows the new flow (Bohoka 2026-12-17, answer 3A): the form is tested below it.
-test.beforeEach(({ page }) => {
+// From 768 px (and 600 high) /bespoke shows the new flow (Bohoka 2026-12-17: answer 3A, then the tablet drawing):
+// the form is a phone's, upright or on its side.
+test.beforeEach(({}, testInfo) => {
   test.skip(
-    (page.viewportSize()?.width ?? 0) >= 1120,
-    "desktop shows the new flow",
+    testInfo.project.name !== "phone",
+    "tablets and desktops show the new flow",
   );
 });
 
@@ -127,15 +128,15 @@ test("redesign (Bohoka 2026-12-11): the title on the left, the questions as open
 
 test("no field or pill runs off its row or the page, at every width in between (Bohoka 2026-12-11)", async ({
   page,
-}, testInfo) => {
-  // The form shows below 1120 px (answer 3A): the tablet goes through the widths a desktop window passes.
-  const widths =
-    testInfo.project.name === "phone"
-      ? [320, 360, 375, 402, 430]
-      : [768, 820, 900, 1024, 1112];
+}) => {
+  // The form is a phone's: upright, then on its side (too short for the flow, however wide).
+  const sizes = [
+    ...[320, 360, 375, 402, 430].map((width) => ({ width, height: 900 })),
+    ...[667, 844, 932].map((width) => ({ width, height: 430 })),
+  ];
   await page.goto("/bespoke");
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const { width, height } of sizes) {
+    await page.setViewportSize({ width, height });
     const off = await page.evaluate(() => {
       const out: string[] = [];
       const vw = document.documentElement.clientWidth;
@@ -316,9 +317,10 @@ test("Inspired by: from the gallery, removable", async ({ page }) => {
   await expect(page.getByText("Inspired by", { exact: true })).toHaveCount(0);
 });
 
+// The form's widths: a phone upright, and on its side (from 768 px and 600 high the flow shows instead).
 for (const [w, h] of [
   [402, 902],
-  [1024, 1366],
+  [932, 430],
 ] as const)
   test(`screenshots at ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });

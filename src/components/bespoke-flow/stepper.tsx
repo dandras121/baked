@@ -271,15 +271,26 @@ export function Stepper({
   );
 }
 
-/** An answer as letters, to be written in one by one (read as the whole word). */
+/**
+ * An answer as letters, to be written in one by one (read as the whole word). The letters of a word keep together,
+ * so where the words wrap (the upright tablet's two lines) they break between words only.
+ */
 function Letters({ text }: { text: string }) {
+  let n = 0;
   return (
     <>
       <span className="visually-hidden">{text}</span>
       <span aria-hidden>
-        {[...text].map((ch, i) => (
-          <span key={i} data-letter className={styles.letter}>
-            {ch === " " ? "\u00a0" : ch}
+        {text.split(" ").map((w, j) => (
+          <span key={j}>
+            {j > 0 && " "}
+            <span className={styles.word}>
+              {[...w].map((ch) => (
+                <span key={n++} data-letter className={styles.letter}>
+                  {ch}
+                </span>
+              ))}
+            </span>
           </span>
         ))}
       </span>

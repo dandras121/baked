@@ -119,3 +119,41 @@
   width: 100%;
   height: 100%;
 }
+
+/* Tablet held upright (1905:15409): the 834 × 1075 step, the title larger, the mascot larger and lower, cut by the
+   bottom edge at the same place on its drawing (above the plate). Step y = frame y − 119. */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .step {
+    height: calc(1075 * var(--u));
+  }
+
+  .title {
+    margin-top: calc(74 * var(--u));
+    font-size: calc(155 * var(--u));
+  }
+
+  .sub {
+    top: calc(265 * var(--u));
+  }
+
+  .note {
+    top: calc(383 * var(--u));
+    left: calc(283 * var(--u));
+  }
+
+  .reply {
+    top: calc(515 * var(--u));
+  }
+
+  .top {
+    left: calc(40 * var(--u));
+    right: calc(40 * var(--u));
+  }
+
+  .mascot {
+    top: calc(610 * var(--u));
+    left: calc(123 * var(--u));
+    width: calc(588 * var(--u));
+    height: calc(641 * var(--u));
+  }
+}

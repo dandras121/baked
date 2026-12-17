@@ -14,6 +14,7 @@ import {
 import { Marks } from "./marks";
 import { TastePopup } from "./taste-popups";
 import { fitLine } from "./fit";
+import { frameWidth } from "./frame";
 import flow from "./flow.module.css";
 import styles from "./taste-step.module.css";
 
@@ -63,11 +64,16 @@ export function TasteStep({
   useLayoutEffect(() => {
     // One design pixel, from the note (244 wide as drawn).
     const u = (notes.current?.offsetWidth ?? 244) / 244;
+    // The upright tablet has the note under the sentences: they stay centred, 40 from either edge at most.
+    const tablet = frameWidth() === 834;
     for (const r of Object.values(lines)) {
       const el = r.current;
       if (!el) continue;
-      fitLine(el, LINE_MAX, u);
-      el.toggleAttribute("data-wide", el.offsetWidth > CENTRED_MAX * u + 0.5);
+      fitLine(el, tablet ? 834 - 80 : LINE_MAX, u);
+      el.toggleAttribute(
+        "data-wide",
+        !tablet && el.offsetWidth > CENTRED_MAX * u + 0.5,
+      );
     }
   });
   const fill = (b: TasteBlank) => {

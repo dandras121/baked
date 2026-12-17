@@ -18,6 +18,8 @@ import {
   whereAnswered,
 } from "./where-answers";
 import { WherePopup } from "./where-popup";
+import { frameWidth } from "./frame";
+import { fitLine } from "./fit";
 import flow from "./flow.module.css";
 import styles from "./where-step.module.css";
 
@@ -34,6 +36,8 @@ export type WhereSettings = {
  *  stays clear of the budget (Bohoka 2026-12-17). Wider, it takes two lines; only if two are not enough is it set
  *  smaller. */
 const LINE_MAX = 640 - 24 - 127;
+/** On the upright tablet the sentence sits on the 475 wide card, 20 in from either side. */
+const LINE_MAX_TABLET = 475 - 40;
 /** Two lines at most, of 1.35 line height (where-step.module.css: room for the underline between them). */
 const TWO_LINES = 2 * 1.35;
 
@@ -62,17 +66,26 @@ export function WhereStep({
   const collect = w.handover === "collect";
 
   useLayoutEffect(() => {
-    // One design pixel, from the slider (400 wide as drawn).
+    // One design pixel, from the slider (400 wide as drawn; 342 on the upright tablet).
+    const tablet = frameWidth() === 834;
+    const drawn = tablet ? 342 : 400;
     const slider = sentence.current
       ?.closest("[data-body]")
       ?.querySelector("input[type=range]");
-    const u = ((slider as HTMLElement | null)?.offsetWidth ?? 400) / 400;
+    const u = ((slider as HTMLElement | null)?.offsetWidth ?? drawn) / drawn;
     const el = sentence.current;
     if (!el) return;
     el.removeAttribute("data-two");
     el.removeAttribute("data-long");
     el.style.removeProperty("--fit");
-    if (el.offsetWidth <= LINE_MAX * u + 0.5) return;
+    const max = tablet ? LINE_MAX_TABLET : LINE_MAX;
+    if (el.offsetWidth <= max * u + 0.5) return;
+    // On the tablet's card a line a little too wide is first set a little smaller (Fraunces draws a smaller size
+    // wider): two lines only for what one cannot hold at 0.85.
+    if (tablet && (max * u) / el.offsetWidth >= 0.85) {
+      fitLine(el, max, u);
+      return;
+    }
     // Two lines, each no wider than LINE_MAX; smaller only while they do not fit.
     el.setAttribute("data-two", "");
     // A word longer than a line breaks anywhere, going on right after “To” (Bohoka 2026-12-17: it ran over).
@@ -114,6 +127,8 @@ export function WhereStep({
         roughly is fine — we can talk it through later
       </p>
 
+      {/* The upright tablet sets each half on a white card (1905:15368, 1905:15371); not drawn elsewhere. */}
+      <div className={styles.card} aria-hidden data-out data-pop />
       <h2
         id="bx-where"
         className={`${styles.ask} ${styles.askWhere}`}
@@ -191,6 +206,12 @@ export function WhereStep({
         </p>
       )}
 
+      <div
+        className={`${styles.card} ${styles.cardBudget}`}
+        aria-hidden
+        data-out
+        data-pop
+      />
       <h2
         id="bx-budget"
         className={`${styles.ask} ${styles.askBudget}`}

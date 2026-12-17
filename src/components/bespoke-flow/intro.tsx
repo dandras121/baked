@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { afterPageOpens, TILE_POP } from "./flow-motion";
-import { INTRO_TILES, tileDelay } from "./steps";
+import { INTRO_TILES, INTRO_TILES_TABLET, tileDelay } from "./steps";
 import styles from "./flow.module.css";
 
 /**
@@ -56,6 +56,11 @@ export function Intro({ onStart }: { onStart: () => void }) {
                 "--y": t.y,
                 "--size": t.size,
                 "--tilt": `${t.tilt}deg`,
+                // (the upright tablet's place: flow.module.css)
+                "--tx": INTRO_TILES_TABLET[i].x,
+                "--ty": INTRO_TILES_TABLET[i].y,
+                "--tsize": INTRO_TILES_TABLET[i].size,
+                "--ttilt": `${INTRO_TILES_TABLET[i].tilt}deg`,
               } as React.CSSProperties
             }
           >

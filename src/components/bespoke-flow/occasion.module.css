@@ -238,3 +238,16 @@
 :global(html[data-motion="reduce"]) .step * {
   transition: none !important;
 }
+
+/* Tablet held upright (1905:15243): the title 145, its letters where drawn (the grid stands taller than the 0.9
+   line, so 149, not the drawn 157, under the band); the cards as on the desktop, their top 382 under the band. */
+@media (min-width: 768px) and (max-width: 1119.98px) and (orientation: portrait) {
+  .title {
+    margin-top: calc(149 * var(--u));
+    font-size: calc(145 * var(--u));
+  }
+
+  .cards {
+    margin-top: calc(88 * var(--u));
+  }
+}
