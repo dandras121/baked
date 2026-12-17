@@ -19,6 +19,8 @@ import { ideaAnswer } from "./idea-answer";
 import { TasteStep } from "./taste-step";
 import { WhereStep, type WhereSettings } from "./where-step";
 import { type Where, whereAnswer } from "./where-answers";
+import { AboutStep } from "./about-step";
+import { type About, aboutAnswer } from "./about-answers";
 import { type Taste, tasteAnswer } from "./taste-answers";
 import type { BlobMode } from "@/lib/storage";
 import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
@@ -138,6 +140,7 @@ export function BespokeFlow({
               onTaste={(t) => answer(4, tasteAnswer(t))}
               where={where}
               onWhere={(w) => answer(5, whereAnswer(w))}
+              onAbout={(a) => answer(6, aboutAnswer(a))}
             />
           )}
         </div>
@@ -165,6 +168,7 @@ function StepsView({
   onTaste,
   where,
   onWhere,
+  onAbout,
 }: {
   step: FlowStep;
   answers: (string | null)[];
@@ -178,6 +182,7 @@ function StepsView({
   onTaste: (taste: Taste) => void;
   where: WhereSettings;
   onWhere: (w: Where) => void;
+  onAbout: (a: About) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -263,15 +268,22 @@ function StepsView({
               onWhere(w);
             }}
           />
+        ) : body === 6 ? (
+          <AboutStep
+            onDone={(a) => {
+              pressed.current = document.activeElement as HTMLElement | null;
+              onAbout(a);
+            }}
+          />
         ) : (
-          // (the next steps come with slices B7 on)
+          // (the summary comes with slice B8)
           <h1
             id="bx-step-title"
             className={styles.stepTitle}
             tabIndex={-1}
             data-pop
           >
-            About you
+            Your cake
           </h1>
         )}
       </div>

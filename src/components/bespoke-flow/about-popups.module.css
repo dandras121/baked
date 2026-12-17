@@ -1,0 +1,116 @@
+/*
+ * Step 6's popups (Figma 1893:14756 “Your name?”, 1893:14764 “How can I reach you?”): the flow's popup card (530
+ * wide, the soft glow, the large violet title), labelled fields as drawn. In px (the top layer).
+ */
+dialog > .panel.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 530px;
+  max-height: none;
+  padding: 29px 40px 36px;
+  border-radius: 15px;
+  box-shadow: 0 0 26px rgb(217 217 217 / 0.3);
+  --public-edge: rgb(36 27 51 / 0.22);
+  --public-lift: none;
+  --public-fill: transparent;
+}
+
+.title {
+  width: 450px;
+  margin: 0;
+  color: var(--colour-accent);
+  font: 400 60px / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+}
+
+/* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+.qm {
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+}
+
+.sub {
+  margin: 12px 0 0;
+  color: var(--colour-accent);
+  font: 300 20px / 1.25 var(--font-ui);
+}
+
+.body {
+  display: contents;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 450px;
+  margin-top: 28px;
+}
+
+.group + .group {
+  margin-top: 16px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--colour-meta);
+  font: 500 12px / normal var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.field {
+  width: 450px;
+  height: 52px;
+  border: 1px solid var(--colour-placeholder);
+  border-radius: 12px;
+  background: var(--colour-white);
+}
+
+.field:has(.input:focus-visible) {
+  border-color: var(--colour-accent);
+}
+
+.field[data-invalid] {
+  border-color: var(--colour-error);
+}
+
+.input {
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--colour-display);
+  font: 400 20px / normal var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  outline: none;
+}
+
+.error {
+  width: 450px;
+}
+
+.call {
+  margin-top: 20px;
+}
+
+.problem {
+  margin: 12px 0 0;
+  color: var(--colour-error);
+  font: var(--type-small);
+}
+
+.problem:empty {
+  display: none;
+}
+
+.form .done {
+  align-self: center;
+  margin-top: 40px;
+  padding-inline: 28px;
+}

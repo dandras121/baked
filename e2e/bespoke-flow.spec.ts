@@ -912,7 +912,7 @@ test("Where & how much: To ???. opens Where to?, the district is checked live, t
     .getByRole("button", { name: "Let’s get to know eachother" })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "About you" }),
+    page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
   ).toBeFocused();
   await expect(steps(page)).toContainText(/Step 5, done:\s*To EH30 · £1,000/);
 });
@@ -930,7 +930,7 @@ test("Where & how much: collecting needs no place; the budget untouched goes as 
     .getByRole("button", { name: "Let’s get to know eachother" })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "About you" }),
+    page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
   ).toBeFocused();
   await expect(steps(page)).toContainText(/Step 5, done:\s*Collect/);
 });
@@ -940,6 +940,122 @@ test("Where & how much with reduced motion: the marks are still", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await toWhere(page);
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+});
+
+// B7: “Nice to meet you.” (1893:14646): the name and a way to reach them, never skipped.
+async function toAbout(page: Page) {
+  await toWhere(page);
+  await page
+    .getByRole("button", { name: "I’ll collect it from Linda" })
+    .click();
+  await page
+    .getByRole("button", { name: "Let’s get to know eachother" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
+  ).toBeFocused();
+}
+const NAME = /^Hi, I’m/;
+const REACH = /^Reach me at/;
+
+test("Nice to meet you: summary shakes the missing blank and opens it; the name and the e-mail are written in", async ({
+  page,
+}) => {
+  await toAbout(page);
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+      .violations,
+  ).toEqual([]);
+
+  const summary = page.getByRole("button", { name: "summary" });
+  await summary.click();
+  // The marks shake first, then “Your name?” opens.
+  await expect(page.locator("[data-shake]")).toHaveCount(1);
+  const name = page.getByRole("dialog", { name: "Your name?" });
+  await expect(name).toBeVisible();
+  await expect(page.locator("[data-shake]")).toHaveCount(0);
+  const field = name.getByRole("textbox", { name: "Full name" });
+  await expect(field).toBeFocused();
+  await field.fill("M");
+  await name.getByRole("button", { name: "Done" }).click();
+  await expect(name).toContainText(
+    "Add your name — between 2 and 80 characters.",
+  );
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await field.fill("Mairi Sinclair");
+  await field.press("Enter");
+  await expect(name).toBeHidden();
+  await expect(page.getByRole("button", { name: NAME })).toBeFocused();
+  await expect(page.locator("[data-answer=name]")).toHaveText("Mairi Sinclair");
+
+  await summary.click();
+  const reach = page.getByRole("dialog", { name: "How can I reach you?" });
+  await expect(reach).toBeVisible();
+  await reach.getByRole("button", { name: "Done" }).click();
+  await expect(reach).toContainText(
+    "Add an email address or a phone number so I can reply.",
+  );
+  await reach.getByRole("textbox", { name: "Email" }).fill("mairi@example");
+  await reach.getByRole("button", { name: "Done" }).click();
+  await expect(reach).toContainText("That email address does not look right");
+  await reach
+    .getByRole("textbox", { name: "Email" })
+    .fill("mairi@example.co.uk");
+  await reach
+    .getByRole("button", { name: "I’d rather talk it through on the phone" })
+    .click();
+  await reach.getByRole("button", { name: "Done" }).click();
+  await expect(reach).toContainText("Add a phone number so I can ring you");
+  await reach.getByRole("textbox", { name: "Phone" }).fill("07700 900 000");
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await reach.getByRole("button", { name: "Done" }).click();
+  await expect(reach).toBeHidden();
+  await expect(page.locator("[data-answer=contact]")).toHaveText(
+    "mairi@example.co.uk",
+  );
+
+  await summary.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cake" }),
+  ).toBeFocused();
+  await expect(steps(page)).toContainText(/Step 6, done:\s*Mairi Sinclair/);
+});
+
+test("Nice to meet you: a phone alone is written in; with reduced motion nothing shakes", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toAbout(page);
+  await page.getByRole("button", { name: REACH }).click();
+  const reach = page.getByRole("dialog", { name: "How can I reach you?" });
+  await reach.getByRole("textbox", { name: "Phone" }).fill("07700 900 000");
+  await reach.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-answer=contact]")).toHaveText(
+    "07700 900 000",
+  );
+  await page.getByRole("button", { name: "summary" }).click();
+  await expect(page.getByRole("dialog", { name: "Your name?" })).toBeVisible({
+    timeout: 300,
+  });
   expect(
     await page.evaluate(
       () =>
