@@ -94,19 +94,19 @@ p.sentence {
 }
 
 /* Too long for one line left of the middle (where-step.tsx): two lines at 72, a little higher, the place breaking
-   with them. */
+   with them. A little more room between the two lines (1.2, Bohoka 2026-12-17), the pair's middle where it was. */
 .sentence[data-two] {
-  top: calc(380 * var(--u));
+  top: calc(373 * var(--u));
   width: calc(489 * var(--u));
   margin-top: 0;
   font-size: calc(72 * var(--u) * var(--fit, 1));
-  line-height: 1.1;
+  line-height: 1.2;
   white-space: normal;
 }
 
 /* … and the delivery line steps down under them. */
 .step:has(.sentence[data-two]) .area {
-  top: calc(560 * var(--u));
+  top: calc(567 * var(--u));
 }
 
 .sentence[data-two] .answer {

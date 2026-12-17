@@ -93,7 +93,7 @@ export async function clearAllergyNotes(db: Db, now = new Date()) {
         .where(inArray(drafts.id, draftIds));
     await tx
       .update(enquiries)
-      .set({ answers: sql`${enquiries.answers} - 'dietary'` })
+      .set({ answers: sql`${enquiries.answers} - 'dietary' - 'notes'` })
       .where(inArray(enquiries.orderId, ids));
     for (const h of await tx
       .select()

@@ -34,8 +34,8 @@ export type WhereSettings = {
  *  stays clear of the budget (Bohoka 2026-12-17). Wider, it takes two lines; only if two are not enough is it set
  *  smaller. */
 const LINE_MAX = 640 - 24 - 127;
-/** Two lines at most, of 1.1 line height (where-step.module.css: room for the underline between them). */
-const TWO_LINES = 2 * 1.1;
+/** Two lines at most, of 1.2 line height (where-step.module.css: room for the underline between them). */
+const TWO_LINES = 2 * 1.2;
 
 /**
  * Step 5, “Where & how much?” (1892:14603, note 1892:14741). On the left “Bring it to me” / “I’ll collect it from

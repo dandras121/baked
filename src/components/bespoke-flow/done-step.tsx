@@ -25,8 +25,9 @@ export function DoneStep({ onSummary }: { onSummary: () => void }) {
     const el = root.current;
     const m = mascot.current;
     if (!el || !m || isMotionReduced()) return;
-    // The parts' pop-in is running (flow-motion popIn): the mascot waits for it, then rises from under the edge, a
-    // little past its place and back, and wiggles once.
+    // The parts' pop-in is running (flow-motion popIn): the mascot waits for it, then rises from under the edge to its
+    // place, dips a little and sways once. It never goes higher than its place and never tilts (Bohoka 2026-12-17:
+    // the plate under the cake is never seen, not even mid-way).
     const popping = el
       .getAnimations({ subtree: true })
       .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
@@ -43,10 +44,23 @@ export function DoneStep({ onSummary }: { onSummary: () => void }) {
           transform: "translateY(100%)",
           easing: "cubic-bezier(0.2, 0.9, 0.3, 1)",
         },
-        { transform: "translateY(-6%) rotate(-3deg)", offset: 0.5 },
-        { transform: "translateY(2%) rotate(2deg)", offset: 0.72 },
-        { transform: "translateY(-1%) rotate(-1deg)", offset: 0.88 },
-        { transform: "none" },
+        { transform: "translate(0, 0)", offset: 0.45, easing: "ease-in-out" },
+        {
+          transform: "translate(-1.5%, 3%)",
+          offset: 0.62,
+          easing: "ease-in-out",
+        },
+        {
+          transform: "translate(1.5%, 0)",
+          offset: 0.78,
+          easing: "ease-in-out",
+        },
+        {
+          transform: "translate(-0.5%, 1%)",
+          offset: 0.9,
+          easing: "ease-in-out",
+        },
+        { transform: "translate(0, 0)" },
       ],
       {
         duration: PEEK_MS,

@@ -10,17 +10,20 @@ export const WAIT_WORDS = "fill me in first!";
 
 /** The button's shake when pressed too early (ms); the step opens its missing blank once it is over. */
 export const SHAKE_MS = 420;
-/** The tick holds this long once the last answer is in, then the step's own words come (ms). */
+/** Once the last answer is in, the button turns into a little spinning ring this long (ms)… */
+export const LOAD_MS = 500;
+/** …then the tick holds this long, then the step's own words come (ms). */
 export const TICK_MS = 900;
 /** The pill's width follows its words (ms). */
 const MORPH_MS = 460;
 
-type Face = "wait" | "tick" | "go" | "busy";
+type Face = "wait" | "load" | "tick" | "go" | "busy";
 
 /**
  * A step's button (Bohoka 2026-12-17). While the step still needs an answer it says “fill me in first!”, and pressed
- * it shakes once (`onWait`: the step then opens what is missing). The moment the last answer is in, the words turn
- * into a tick, then into the step's own words; the pill grows or shrinks to each of them. Transform and opacity
+ * it shakes once (`onWait`: the step then opens what is missing). The moment the last answer is in, the pill draws
+ * in to a circle with a little ring spinning in it (half a second), then a tick, then the step's own words; the pill
+ * grows or shrinks to each of them (Bohoka 2026-12-17). Transform and opacity
  * only: the pill is drawn as two round ends and a middle that move and stretch (its real width changes at once).
  * Reduced motion: no shake, no tick, the words change at once.
  */
@@ -60,7 +63,7 @@ export function NextButton({
   // The answers changed: the tick on the way in, the waiting words on the way out.
   if (ready !== was) {
     setWas(ready);
-    setFace(ready ? (isMotionReduced() ? "go" : "tick") : "wait");
+    setFace(ready ? (isMotionReduced() ? "go" : "load") : "wait");
   }
   if (shown !== prev) {
     setPrev(shown);
@@ -69,8 +72,11 @@ export function NextButton({
   }
 
   useEffect(() => {
-    if (face !== "tick") return;
-    timer.current = window.setTimeout(() => setFace("go"), TICK_MS);
+    if (face !== "load" && face !== "tick") return;
+    timer.current = window.setTimeout(
+      () => setFace(face === "load" ? "tick" : "go"),
+      face === "load" ? LOAD_MS : TICK_MS,
+    );
     return () => clearTimeout(timer.current);
   }, [face]);
 
@@ -88,7 +94,8 @@ export function NextButton({
     const h = el.offsetHeight;
     const dl = (now - old) / 2;
     const dr = -dl;
-    const stretch = Math.max(old - h, 0) / Math.max(now - h, 1);
+    // (the middle reaches 1 px into each end, so it is 2 px wide even when the pill is a circle)
+    const stretch = Math.max(old - h + 2, 0) / Math.max(now - h + 2, 1);
     const [l, mid, r] = ends.current;
     const timing = {
       duration: MORPH_MS,
@@ -184,6 +191,13 @@ export function NextButton({
 }
 
 function Words({ face, go, busy }: { face: Face; go: string; busy?: string }) {
+  if (face === "load")
+    return (
+      <>
+        <span className={styles.ring} aria-hidden />
+        <span className="visually-hidden">All filled in. {go}</span>
+      </>
+    );
   if (face === "tick")
     return (
       <>

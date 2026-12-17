@@ -100,9 +100,12 @@
   pointer-events: auto;
 }
 
-/* The mascot (V2 · Logo mark, 364 × 397), cut by the bottom edge. */
+/* The mascot (V2 · Logo mark, 364 × 397), cut by the bottom edge. Its plate's rim starts 289 down the drawing, the
+   step's edge cuts it at 283: the drawing is also cut at 286 (28 % from its foot), which moves with it, so the plate
+   never shows whatever the peek does (Bohoka 2026-12-17). */
 .mascot {
   position: absolute;
+  clip-path: inset(0 0 28% 0);
   top: calc(427 * var(--u));
   left: calc(458 * var(--u));
   width: calc(364 * var(--u));

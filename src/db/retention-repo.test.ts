@@ -80,7 +80,11 @@ describe.skipIf(!url)("database: the retention jobs (§10.10, §12)", () => {
         status: o.status ?? (o.orderId ? "ordered" : "replied"),
         orderId: o.orderId ?? null,
         answers: o.dietary
-          ? { occasion: "Birthday", dietary: ["No nuts"] }
+          ? {
+              occasion: "Birthday",
+              dietary: ["No nuts"],
+              notes: "My son is allergic",
+            }
           : { occasion: "Birthday" },
         name: `Enquirer ${seq}`,
         email: `${tag}e${seq}@example.com`,
@@ -223,7 +227,8 @@ describe.skipIf(!url)("database: the retention jobs (§10.10, §12)", () => {
     expect((await row(oldComplaint.id)).allergyNote).toBeNull();
     // No note, no “Cleared” line.
     expect(allergyShown(await row(noNote.id))).toBeNull();
-    // The enquiry it came from loses its dietary answers; the order then reads “Cleared”.
+    // The enquiry it came from loses its dietary answers and the notes for Linda
+    // (owner decision 2026-12-17); the order then reads “Cleared”.
     const [e] = await db()
       .select()
       .from(enquiries)

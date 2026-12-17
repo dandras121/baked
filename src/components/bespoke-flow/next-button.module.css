@@ -35,10 +35,11 @@
   right: 0;
 }
 
-/* The middle, between the ends' centres; it stretches from its left edge. */
+/* The middle, between the ends' centres and 1 px into each (never nothing, even as a circle); it stretches from its
+   left edge. */
 .pill > span:nth-child(2) {
-  left: calc(var(--h, 52px) / 2);
-  right: calc(var(--h, 52px) / 2);
+  left: calc(var(--h, 52px) / 2 - 1px);
+  right: calc(var(--h, 52px) / 2 - 1px);
   transform-origin: 0 50%;
 }
 
@@ -47,6 +48,22 @@
   align-items: center;
   justify-content: center;
   gap: inherit;
+}
+
+/* Loading: the pill draws in to a circle, as wide as it is high (--h), a little ring spinning in it. */
+.button[data-face="load"] {
+  width: var(--h, 52px);
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.ring {
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
 }
 
 /* The words going: they shrink a little and fade (200 ms). */

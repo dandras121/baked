@@ -30,7 +30,7 @@ const frame = (page: Page) =>
   });
 const IDEA = "The cake as you imagined it.";
 
-/** A step's button (next-button.tsx): its words change (“fill me in first!”, a tick, the step's own words). */
+/** A step's button (next-button.tsx): its words change (“fill me in first!”, a ring, a tick, the step's own words). */
 const stepButton = (page: Page) => page.locator("button[data-face]");
 
 test("Let's get started: words and button, then the pictures pop in round the page", async ({
@@ -214,10 +214,33 @@ test("The occasion: four cards; pointing at one grows it, zooms its picture and 
   await expect
     .poll(() =>
       title
-        .locator("[class*=base] svg")
+        .locator("[class*=adultsLayer] svg")
         .evaluate((el) => getComputedStyle(el).opacity),
     )
     .toBe("1");
+  // …and the whole title takes the card name's ink.
+  await expect
+    .poll(() =>
+      title
+        .locator("[class*=adultsLayer]")
+        .evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe("1");
+  const ink = await cards(page)
+    .filter({ hasText: "For adults" })
+    .locator("[class*=label]")
+    .evaluate((el) => getComputedStyle(el).color);
+  expect(
+    await title
+      .locator("[class*=adultsLayer] span")
+      .evaluateAll((els) => [
+        ...new Set(
+          els
+            .filter((e) => e.style.color)
+            .map((e) => getComputedStyle(e).color),
+        ),
+      ]),
+  ).toEqual([ink]);
   await cards(page).filter({ hasText: "Something" }).hover();
   await expect
     .poll(() =>
@@ -511,7 +534,7 @@ test("let’s talk about your idea opens the first blank still without an answer
   ).toBeFocused();
 });
 
-test("the step's button: “fill me in first!” shakes when pressed early; the last answer turns it into a tick, then the step's words, the pill following each", async ({
+test("the step's button: “fill me in first!” shakes when pressed early; the last answer turns it into a spinning ring, a tick, then the step's words, the pill following each", async ({
   page,
 }) => {
   await toWhen(page);
@@ -538,8 +561,23 @@ test("the step's button: “fill me in first!” shakes when pressed early; the 
   await many.getByRole("button", { name: "That’s my answer" }).click();
   await pickDay(page);
   await page.getByRole("button", { name: "Dial that!" }).click();
-  // The last answer: a tick (a narrow pill), then the step's own words (a wide one).
-  await expect(go).toHaveAttribute("data-face", "tick");
+  // The last answer: the pill draws in to a circle with a spinning ring (half a second), then a tick (a narrow
+  // pill), then the step's own words (a wide one).
+  await expect(go).toHaveAttribute("data-face", "load");
+  await expect
+    .poll(async () => {
+      const r = (await go.boundingBox())!;
+      return Math.round(r.width - r.height);
+    })
+    .toBe(0);
+  expect(
+    await go.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .some((a) => /spin/.test((a as CSSAnimation).animationName)),
+    ),
+  ).toBe(true);
+  await expect(go).toHaveAttribute("data-face", "tick", { timeout: 1000 });
   const tick = (await go.boundingBox())!.width;
   expect(tick).toBeLessThan(early - 40);
   // The pill's ends move from where they were while its width settles (transform only).
@@ -1310,6 +1348,47 @@ test("Send it to Linda: saved with its answers, e-mail 6 queued without the word
   await expect(
     page.getByRole("link", { name: "Back to home" }),
   ).toHaveAttribute("href", "/");
+  // The mascot peeks in but never rises past its place nor tilts, and its drawing is cut above the plate: the plate
+  // under the cake is never seen, not even mid-way (Bohoka 2026-12-17).
+  const peek = await page.locator("[data-body] span[class*=mascot]").evaluate(
+    (m) =>
+      new Promise<{
+        highest: number;
+        rest: number;
+        tilted: boolean;
+        clip: string;
+      }>((done) => {
+        const step = m.parentElement!;
+        const top = () =>
+          m.getBoundingClientRect().top - step.getBoundingClientRect().top;
+        let highest = Infinity;
+        let tilted = false;
+        const t0 = performance.now();
+        const frame = () => {
+          highest = Math.min(highest, top());
+          // (a matrix's second number is the turn's sine: 0 untilted)
+          const b = getComputedStyle(m).transform.split(",")[1];
+          if (b && Math.abs(Number(b)) > 1e-3) tilted = true;
+          const spent = performance.now() - t0;
+          const moving = m
+            .getAnimations()
+            .some((a) => a.playState !== "finished");
+          if (spent < 5000 && (moving || spent < 500))
+            requestAnimationFrame(frame);
+          else
+            done({
+              highest,
+              rest: top(),
+              tilted,
+              clip: getComputedStyle(m).clipPath,
+            });
+        };
+        frame();
+      }),
+  );
+  expect(peek.highest).toBeGreaterThanOrEqual(peek.rest - 0.5);
+  expect(peek.tilted).toBe(false);
+  expect(peek.clip).toMatch(/inset\(0(px)? 0(px)? 28%/);
   await page.waitForFunction(() =>
     document
       .getAnimations()

@@ -20,7 +20,7 @@ const PICTURES: Record<OccasionId, { src: string }> = {
  * Step 1, “The occasion.” (1867:14474): four illustrated cards, each named in the same type and place as “For
  * adults”. Pointing at one (or tabbing to it) grows it as every button does (ANIM-07, 10 %), zooms its picture 10 %,
  * and plays its joke on the title (Bohoka 2026-12-16): Wedding — the title in Wedding's colours, its “i” a bride;
- * Kid's party — the title in party colours; For adults — the first “o” grows a moustache; Something else — the full
+ * Kid's party — the title in party colours; For adults — the title in the card's ink, the first “o” grows a moustache; Something else — the full
  * stop turns into a question mark. Opacity and transform only; reduced motion = at once (occasion.module.css).
  */
 export function OccasionStep({
@@ -49,6 +49,9 @@ export function OccasionStep({
         </span>
         <span className={`${styles.layer} ${styles.kidsLayer}`} aria-hidden>
           <TitleText look="kids" />
+        </span>
+        <span className={`${styles.layer} ${styles.adultsLayer}`} aria-hidden>
+          <TitleText look="adults" />
         </span>
       </h1>
       <div
@@ -152,19 +155,21 @@ const DOT_AT = 12;
 
 /**
  * “The occasion.” in one of its looks, letter for letter the same boxes in each (so the copies lie exactly over one
- * another): the plain one carries the moustache (For adults) and the question mark (Something else); the Wedding and
- * Kid's party looks are whole copies laid over it.
+ * another): the plain one carries the question mark (Something else); the Wedding, Kid's party and For adults (with
+ * the moustache) looks are whole copies laid over it.
  */
-function TitleText({ look }: { look?: "wedding" | "kids" }) {
+function TitleText({ look }: { look?: "wedding" | "kids" | "adults" }) {
   const party = partyColours(TITLE);
   const colour = (i: number) =>
     look === "kids"
       ? party[i]
       : look === "wedding"
         ? "var(--colour-wedding-ink)"
-        : i < 3
-          ? "var(--colour-display)"
-          : "var(--colour-accent)";
+        : look === "adults"
+          ? "var(--colour-adults-ink)"
+          : i < 3
+            ? "var(--colour-display)"
+            : "var(--colour-accent)";
   const letter = (i: number) => {
     const c = colour(i);
     return (
@@ -179,7 +184,7 @@ function TitleText({ look }: { look?: "wedding" | "kids" }) {
       out.push(
         <span key={i} className={styles.oBox}>
           {letter(i)}
-          {!look && <Moustache />}
+          {look === "adults" && <Moustache />}
         </span>,
       );
     else if (i === I_AT)
