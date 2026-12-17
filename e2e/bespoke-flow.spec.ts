@@ -1295,8 +1295,43 @@ test("Send it to Linda: saved with its answers, e-mail 6 queued without the word
   test.slow();
   await toSummary(page);
   await page.getByRole("button", { name: "Send it to Linda" }).click();
-  await expect(page).toHaveURL(/\/bespoke\/sent\?ref=/, { timeout: 15_000 });
-  const ref = new URL(page.url()).searchParams.get("ref")!;
+  // Done in place (1894:14738): the indicator is one line with “Done!”, the thank-you, then the mascot peeks in.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Thank you!" }),
+  ).toBeFocused({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/bespoke$/);
+  await expect(steps(page)).toHaveText(/All steps done:\s*Done!/);
+  await expect(
+    page.getByText("for trusting me with your dream cake"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("everything has arrived and the designin has started"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to home" }),
+  ).toHaveAttribute("href", "/");
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+      .violations,
+  ).toEqual([]);
+  // Summary: what was sent, as a page.
+  await page.getByRole("button", { name: "Summary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "We’ve got your idea." }),
+  ).toBeFocused();
+  await expect(page.locator("p", { hasText: /^Summary$/ })).toBeVisible();
+  const meta = await page.getByText(/^Enquiry BBL-/).textContent();
+  const ref = /BBL-\d{4}-E-\d+/.exec(meta ?? "")![0];
+  await expect(page.locator("dl").first()).toContainText("“Lilac and gold”");
+  await expect(
+    page.getByRole("heading", { name: "What happens next" }),
+  ).toBeVisible();
   const { db, close } = connect();
   let token = "";
   try {

@@ -2,11 +2,28 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { isMotionReduced } from "@/motion/reduced-motion";
-import { type FlowStep, stepperItems } from "./steps";
+import { DONE, type FlowStep, stepperItems } from "./steps";
 import styles from "./flow.module.css";
 
 /** The answer is written in letter by letter (ms apart; each letter 260 ms). */
 const LETTER_MS = 32;
+
+/**
+ * Sent (Bohoka 2026-12-17): the steps' words and discs go, one after another, while the line closes over them into
+ * one; it then opens in the middle and “Done!” pops up there (1894:14739). Timings (ms) from the send.
+ */
+export const MERGE = {
+  /** each step's disc and words shrink and fade, this far apart */
+  stagger: 30,
+  fade: 260,
+  /** the old row is gone by then: the line is one */
+  joined: 520,
+  /** the line opens in the middle */
+  open: 560,
+  openMs: 380,
+  /** “Done!” pops up */
+  done: 760,
+} as const;
 
 /**
  * The step indicator (1889:14538 “V2 · Bespoke progress”): a white bar, 64 design px from the sides; a step behind
@@ -23,14 +40,90 @@ export function Stepper({
   answers: readonly (string | null | undefined)[];
 }) {
   const items = stepperItems(step, answers);
+  const done = step >= DONE;
   // The step just answered (its answer is drawn letter by letter, to be written in).
   const [seen, setSeen] = useState(step);
   const [fresh, setFresh] = useState<number | null>(null);
+  // Just sent: the old row stays on top while its steps go (merging).
+  const [merging, setMerging] = useState(false);
   if (seen !== step) {
     setSeen(step);
-    setFresh(step === seen + 1 ? seen : null);
+    setFresh(step === seen + 1 && step < DONE ? seen : null);
+    if (step >= DONE && seen < DONE && !isMotionReduced()) setMerging(true);
   }
   const list = useRef<HTMLOListElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const row = bar.current;
+    if (!merging || !row) return;
+    const runs: Animation[] = [];
+    const old = list.current;
+    const parts = [
+      ...(old?.querySelectorAll<HTMLElement>("[data-item]") ?? []),
+    ];
+    parts.forEach((p, i) =>
+      runs.push(
+        p.animate(
+          [
+            { opacity: 1, transform: "none" },
+            { opacity: 0, transform: "scale(0.6)" },
+          ],
+          {
+            duration: MERGE.fade,
+            delay: i * MERGE.stagger,
+            easing: "cubic-bezier(0.4, 0, 1, 1)",
+            fill: "forwards",
+          },
+        ),
+      ),
+    );
+    const at = (sel: string) => row.querySelector<HTMLElement>(sel);
+    const line = at("[data-bar]");
+    const gap = at("[data-gap]");
+    const item = at("[data-item]");
+    if (line)
+      runs.push(
+        line.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 240,
+          delay: 160,
+          fill: "backwards",
+        }),
+      );
+    if (gap)
+      runs.push(
+        gap.animate([{ transform: "scaleX(0)" }, { transform: "none" }], {
+          duration: MERGE.openMs,
+          delay: MERGE.open,
+          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+          fill: "backwards",
+        }),
+      );
+    if (item)
+      runs.push(
+        item.animate(
+          [
+            { transform: "scale(0.3)", opacity: 0 },
+            { transform: "scale(1.15)", opacity: 1, offset: 0.6 },
+            { transform: "none", opacity: 1 },
+          ],
+          {
+            duration: 420,
+            delay: MERGE.done,
+            easing: "ease-out",
+            fill: "backwards",
+          },
+        ),
+      );
+    const timer = window.setTimeout(() => setMerging(false), MERGE.joined);
+    return () => {
+      clearTimeout(timer);
+      // (the row's own parts keep playing when only the old row goes)
+      for (const r of runs)
+        if (!row.contains((r.effect as KeyframeEffect | null)?.target ?? null))
+          r.cancel();
+    };
+  }, [merging]);
 
   useLayoutEffect(() => {
     const ol = list.current;
@@ -101,6 +194,44 @@ export function Stepper({
       for (const r of runs) r.cancel();
     };
   }, [fresh]);
+
+  if (done)
+    return (
+      <nav
+        className={`${styles.stepper} ${styles.sent}`}
+        aria-label="Enquiry steps"
+      >
+        <div ref={bar} className={styles.doneRow}>
+          <span className={styles.doneBar} data-bar aria-hidden />
+          <span className={styles.doneMid}>
+            <span className={styles.doneGap} data-gap aria-hidden />
+            <span className={`${styles.item} ${styles.doneItem}`} data-item>
+              <span className={styles.disc} aria-hidden>
+                <Tick />
+              </span>
+              <span className="visually-hidden">All steps done: </span>
+              Done!
+            </span>
+          </span>
+        </div>
+        {merging && (
+          <ol ref={list} className={styles.merging} aria-hidden>
+            {/* (the row as it was on the summary, which goes) */}
+            {stepperItems(DONE - 1, answers).map((it) => (
+              <li key={it.n} data-state={it.state}>
+                {it.n > 1 && <span className={styles.line} />}
+                <span className={styles.item} data-item>
+                  <span className={styles.disc}>
+                    {it.state === "done" ? <Tick /> : it.n}
+                  </span>
+                  <span className={styles.itemText}>{it.text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </nav>
+    );
 
   return (
     <nav className={styles.stepper} aria-label="Enquiry steps">

@@ -322,6 +322,8 @@
   --colour-step-todo-disc: #c9c2d3; /* step indicator disc edge ahead of the current step · 1889:14749 */
   --colour-note-placeholder: #c0c0c0; /* placeholder in the white note boxes, as drawn · 1868:14613, 1890:14538 */
   --colour-note-soft: #8460c6; /* the summary note's text: accent-soft #c9a7e8 deepened to 4.7 : 1 (DEVIATIONS 11.B) · 1886:15189 */
+  --colour-thanks: #b96eb2; /* “you!” of Thank you! (large display words only, 3.5 : 1) · Figma 1886:15201 */
+  --colour-thanks-text: #9c4f95; /* the Done note's words: #b96eb2 deepened to 5.3 : 1 (DEVIATIONS 11.B) · 1886:15207 */
   --size-step-number: 10px; /* step indicator number in a disc ahead · 1889:14749 */
   --size-step-number-now: 11px; /* the current step's number · 1889:14781 */
 

@@ -1,0 +1,117 @@
+/*
+ * Done (Figma 1894:14738), under the indicator: the 1280 × 710 step, every length × --u (flow.module.css). The mascot
+ * stands at the bottom edge, cut by it as drawn.
+ */
+.step {
+  position: relative;
+  height: calc(710 * var(--u));
+  overflow: hidden;
+}
+
+.title {
+  max-width: calc(870 * var(--u));
+  margin-top: calc(21 * var(--u));
+}
+
+.title em {
+  color: var(--colour-thanks);
+}
+
+.sub {
+  position: absolute;
+  top: calc(171 * var(--u));
+  left: 0;
+  width: 100%;
+  margin: 0;
+  color: var(--colour-accent);
+  font: 300 calc(24 * var(--u)) / 1.25 var(--font-ui);
+  text-align: center;
+}
+
+.note {
+  position: absolute;
+  top: calc(238 * var(--u));
+  left: calc(518 * var(--u));
+  width: calc(244 * var(--u));
+  height: calc(105 * var(--u));
+}
+
+.card {
+  position: absolute;
+  top: calc(12 * var(--u));
+  left: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(93 * var(--u));
+  margin: 0;
+  padding: 0 calc(25 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: var(--colour-white);
+  box-shadow: 0 0 calc(26 * var(--u))
+    color-mix(in srgb, var(--colour-placeholder) 38%, transparent);
+  /* the drawn pink is 3.5 : 1 on white: deepened for words this size (DEVIATIONS 11.B). */
+  color: var(--colour-thanks-text);
+  font: 400 calc(20 * var(--u)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  text-align: center;
+}
+
+.badge {
+  position: absolute;
+  top: 0;
+  left: calc(79 * var(--u));
+  display: grid;
+  place-items: center;
+  width: calc(82 * var(--u));
+  height: calc(24 * var(--u));
+  border-radius: calc(100 * var(--u));
+  background: var(--colour-display);
+  color: var(--colour-white);
+  font: 400 calc(16 * var(--u)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.reply {
+  position: absolute;
+  top: calc(358 * var(--u));
+  left: 0;
+  width: 100%;
+  margin: 0;
+  /* the drawn text-dim grey is 2.9 : 1: the site's meta grey (DEVIATIONS 11.B). */
+  color: var(--colour-meta);
+  font: 300 calc(16 * var(--u)) / 1.25 var(--font-ui);
+  text-align: center;
+}
+
+/* Back to home and Summary: not drawn; in the top corners, 64 px in, as the indicator's ends. */
+.top {
+  position: absolute;
+  top: calc(24 * var(--u));
+  left: calc(64 * var(--u));
+  right: calc(64 * var(--u));
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+/* The mascot (V2 · Logo mark, 364 × 397), cut by the bottom edge. */
+.mascot {
+  position: absolute;
+  top: calc(427 * var(--u));
+  left: calc(458 * var(--u));
+  width: calc(364 * var(--u));
+  height: calc(397 * var(--u));
+  transform-origin: 50% 100%;
+}
+
+.mascot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

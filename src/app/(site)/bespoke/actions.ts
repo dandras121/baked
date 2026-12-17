@@ -11,13 +11,15 @@ import { processMail } from "@/db/mail-repo";
 import { getSiteSettings } from "@/db/site-settings";
 import {
   cleanEnquiry,
+  dateAnswer,
   ENQUIRY_COPY,
   hardErrors,
   missing,
   type EnquiryErrors,
   type MissingKey,
 } from "@/lib/bespoke";
-import { cleanFlowEnquiry, flowErrors } from "@/lib/bespoke-flow";
+import { cleanFlowEnquiry, flowErrors, flowPageRows } from "@/lib/bespoke-flow";
+import { phoneForPeople, toE164 } from "@/lib/phone";
 import { CONTACT } from "@/lib/contact";
 import { londonDate } from "@/lib/london-time";
 import { mailTransport } from "@/lib/mail/transport";
@@ -121,10 +123,20 @@ export async function sendEnquiry(
   );
 }
 
+/** What the flow shows once its enquiry is sent: Done, and the Summary behind it (slice B9b). */
+export type FlowSent = {
+  reference: string;
+  /** Every answer as sent, as “Your enquiry” reads them (§7.2). */
+  rows: [string, string][];
+  /** Settings → the phone, for the Summary's note. */
+  phone: string | null;
+};
+
 /**
  * Send it to Linda (the new flow, slice B8b): the same path as the form — the checks that can never be skipped, the
- * send limit, the stored enquiry, Linda's alert and e-mail 6, then `/bespoke/sent`. Nothing is missing-checked: the
- * summary may be sent with open answers (note 1893:14777), kept as “sent with gaps”.
+ * send limit, the stored enquiry, Linda's alert and e-mail 6. Then the flow says thank you in place (Done, Figma
+ * 1894:14738, slice B9b) with what was sent. Nothing is missing-checked: the summary may be sent with open answers
+ * (note 1893:14777), kept as “sent with gaps”.
  */
 export async function sendFlowEnquiry(input: {
   details: unknown;
@@ -132,7 +144,7 @@ export async function sendFlowEnquiry(input: {
   pictures: string[];
   inspired: number | null;
   honeypot: string;
-}): Promise<{ notice: string }> {
+}): Promise<{ notice: string } | { sent: FlowSent }> {
   const settings = await getSiteSettings();
   const enquiry = cleanFlowEnquiry(input.details);
   const spam = !!String(input.honeypot ?? "").trim();
@@ -182,7 +194,20 @@ export async function sendFlowEnquiry(input: {
   } finally {
     await close();
   }
-  redirect(
-    `/bespoke/sent?ref=${encodeURIComponent(reference)}&t=${sentToken(`bespoke:${reference}`)}`,
-  );
+  const phone = enquiry.phone.trim() ? toE164(enquiry.phone) : null;
+  return {
+    sent: {
+      reference,
+      rows: flowPageRows(
+        enquiry,
+        {
+          email: enquiry.email.trim() || null,
+          phone: phone ? phoneForPeople(phone) : null,
+        },
+        dateAnswer(enquiry, today),
+        pictures.length,
+      ),
+      phone: settings.phone ?? null,
+    },
+  };
 }

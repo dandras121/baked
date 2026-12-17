@@ -10,35 +10,124 @@ import styles from "./enquiry-pages.module.css";
  * Enquiry sent 654:3805 / phone 839:6936; Your enquiry 1609:10885 / tablet 1609:11227 / phone 1609:11066.
  */
 function Sheet({
+  eyebrow,
   title,
   meta,
   rows,
+  more,
   actions,
   note,
 }: {
+  /** A word over the title (the flow's Summary, slice B9b). */
+  eyebrow?: string;
   title: React.ReactNode;
   meta: string;
   rows: [React.ReactNode, React.ReactNode][];
+  /** A second list under its own heading. */
+  more?: { heading: string; rows: [React.ReactNode, React.ReactNode][] };
   actions: React.ReactNode;
   note: React.ReactNode;
 }) {
   return (
     <div className={contact.page}>
-      <h1 className={`${contact.title} ${styles.title}`}>{title}</h1>
+      {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
+      <h1
+        className={`${contact.title} ${styles.title}`}
+        data-eyebrow={eyebrow ? "" : undefined}
+        tabIndex={-1}
+      >
+        {title}
+      </h1>
       <div className={styles.body}>
         <p className={styles.meta}>{meta}</p>
-        <dl className={styles.rows}>
-          {rows.map(([label, value], i) => (
-            <div key={i} className={styles.row}>
-              <dt className={styles.label}>{label}</dt>
-              <dd className={styles.value}>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Rows rows={rows} />
+        {more && (
+          <>
+            <h2 className={styles.more}>{more.heading}</h2>
+            <Rows rows={more.rows} />
+          </>
+        )}
         <div className={styles.actions}>{actions}</div>
         <p className={styles.note}>{note}</p>
       </div>
     </div>
+  );
+}
+
+function Rows({ rows }: { rows: [React.ReactNode, React.ReactNode][] }) {
+  return (
+    <dl className={styles.rows}>
+      {rows.map(([label, value], i) => (
+        <div key={i} className={styles.row}>
+          <dt className={styles.label}>{label}</dt>
+          <dd className={styles.value}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** What happens after an enquiry is sent (Enquiry sent, §7.2). */
+const NEXT: [string, string][] = [
+  ["Within 24 hours", "My reply by e-mail, or a call if you asked for one."],
+  [
+    "Then it is your call",
+    "Say yes, ask for changes, or walk away — all fine.",
+  ],
+  [
+    "Only after you agree",
+    "I book the date and send you a secure link for any payment we agree.",
+  ],
+];
+
+/** The note under Enquiry sent: the phone, if no reply comes. */
+function NoReply({ phone }: { phone: string | null }) {
+  return phone ? (
+    <>
+      No reply by this time tomorrow? Check your junk folder, then call me on{" "}
+      <Link href={telHref(phone)} variant="inline">
+        {phone}
+      </Link>{" "}
+      — it means something went astray.
+    </>
+  ) : (
+    "No reply by this time tomorrow? Check your junk folder — it means something went astray."
+  );
+}
+
+/**
+ * The flow's Summary (slice B9b; Bohoka 2026-12-17: the sent page, with “Summary” over it): Enquiry sent's page with
+ * every answer as sent first, then what happens next.
+ */
+export function EnquirySummary({
+  reference,
+  rows,
+  phone,
+}: {
+  reference: string;
+  rows: [string, string][];
+  phone: string | null;
+}) {
+  return (
+    <Sheet
+      eyebrow="Summary"
+      title={
+        <>
+          We’ve got <br className={styles.phoneBreak} />
+          your idea.
+        </>
+      }
+      meta={`Enquiry ${reference} · nothing has been charged and nothing is committed`}
+      rows={rows}
+      more={{ heading: "What happens next", rows: NEXT }}
+      actions={
+        <>
+          <Primary href="/cakes">Browse the ready-made range</Primary>
+          <Back />
+        </>
+      }
+      note={<NoReply phone={phone} />}
+    />
   );
 }
 

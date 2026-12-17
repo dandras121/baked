@@ -5,6 +5,28 @@
  */
 .title {
   white-space: normal;
+  outline: none;
+}
+
+/* The Summary's word over the title (slice B9b): the meta line's violet, a little larger; the title moves up to it. */
+.eyebrow {
+  margin: 0 0 0 calc(24 * var(--u));
+  padding-top: 32px;
+  color: var(--colour-accent);
+  font: var(--type-contact-detail-phone);
+  font-variation-settings: var(--font-display-axes);
+}
+
+.title[data-eyebrow] {
+  padding-top: 8px;
+}
+
+/* A second list's heading (the Summary's “What happens next”). */
+.more {
+  margin: 32px 0 16px;
+  color: var(--colour-display);
+  font: var(--type-contact-detail-phone);
+  font-variation-settings: var(--font-display-axes);
 }
 
 .phoneBreak {
@@ -93,6 +115,24 @@
 }
 
 @media (min-width: 768px) {
+  .eyebrow {
+    margin-left: calc(72 * var(--u));
+    padding-top: calc(72 * var(--u));
+    font: var(--type-contact-detail);
+    font-variation-settings: var(--font-display-axes);
+  }
+
+  .title[data-eyebrow] {
+    padding-top: calc(12 * var(--u));
+  }
+
+  .more {
+    margin-top: calc(48 * var(--u));
+    margin-bottom: calc(24 * var(--u));
+    font: var(--type-contact-detail);
+    font-variation-settings: var(--font-display-axes);
+  }
+
   .phoneBreak,
   .actions .phoneOnly {
     display: none;

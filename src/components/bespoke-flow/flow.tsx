@@ -25,8 +25,11 @@ import type { Details } from "./summary";
 import { type About, aboutAnswer } from "./about-answers";
 import { type Taste, tasteAnswer } from "./taste-answers";
 import type { BlobMode } from "@/lib/storage";
-import type { sendFlowEnquiry } from "@/app/(site)/bespoke/actions";
+import type { FlowSent, sendFlowEnquiry } from "@/app/(site)/bespoke/actions";
+import { EnquirySummary } from "@/components/bespoke/enquiry-pages";
+import { DoneStep } from "./done-step";
 import {
+  DONE,
   type FlowStep,
   INTRO,
   OCCASIONS,
@@ -36,10 +39,12 @@ import {
 import { whenAnswer } from "./when-answers";
 import styles from "./flow.module.css";
 
-type View = "intro" | "steps";
+type View = "intro" | "steps" | "recap";
 
 /** Step 7, “Your cake”: the summary. */
 const SUMMARY = STEP_NAMES.length;
+/** After Done: what was sent, as a page (Done's “Summary”, slice B9b). */
+const RECAP = DONE + 1;
 
 /**
  * The new bespoke enquiry, desktop (Bohoka 2026-12-16). One page: “Let's get started”, then the steps under the
@@ -69,7 +74,10 @@ export function BespokeFlow({
   const [details, setDetails] = useState<Details>({});
   /** Changing one answer from the summary: its step goes straight back there (Proposal 11.B8a). */
   const [editing, setEditing] = useState(false);
-  const view: View = step === INTRO ? "intro" : "steps";
+  const view: View =
+    step === INTRO ? "intro" : step === RECAP ? "recap" : "steps";
+  /** What was sent (slice B9b): Done and its Summary read it. */
+  const [sent, setSent] = useState<FlowSent | null>(null);
   /** The view being covered by the one sliding in. */
   const [old, setOld] = useState<View | null>(null);
   const now = useRef<HTMLDivElement>(null);
@@ -83,6 +91,11 @@ export function BespokeFlow({
   const start = () => {
     setOld(isMotionReduced() ? null : "intro");
     setStep(1);
+  };
+  /** Done's Summary opens as a page does (the steps' slide), and back. */
+  const recap = (open: boolean) => {
+    setOld(isMotionReduced() ? null : view);
+    setStep(open ? RECAP : DONE);
   };
 
   useLayoutEffect(() => {
@@ -143,6 +156,16 @@ export function BespokeFlow({
         >
           {v === "intro" ? (
             <Intro onStart={start} />
+          ) : v === "recap" ? (
+            sent && (
+              <div className={styles.recap}>
+                <EnquirySummary
+                  reference={sent.reference}
+                  rows={sent.rows}
+                  phone={sent.phone}
+                />
+              </div>
+            )
           ) : (
             <StepsView
               step={step}
@@ -167,8 +190,9 @@ export function BespokeFlow({
               where={where}
               onWhere={(w) => answer(5, whereAnswer(w), { where: w })}
               onAbout={(a) => answer(6, aboutAnswer(a), { about: a })}
-              onSend={(honeypot) =>
-                send({
+              onSummary={() => recap(true)}
+              onSend={async (honeypot) => {
+                const r = await send({
                   details,
                   formKey: keyOf(),
                   pictures: details.idea?.pictures.map((p) => p.id) ?? [],
@@ -180,8 +204,11 @@ export function BespokeFlow({
                       ),
                     ) || null,
                   honeypot,
-                })
-              }
+                });
+                if ("notice" in r) return r;
+                setSent(r.sent);
+                setStep(DONE);
+              }}
               onEdit={(n) => {
                 setEditing(true);
                 setStep(n);
@@ -217,6 +244,7 @@ function StepsView({
   onAbout,
   onEdit,
   onSend,
+  onSummary,
 }: {
   step: FlowStep;
   answers: (string | null)[];
@@ -234,6 +262,7 @@ function StepsView({
   onAbout: (a: About) => void;
   onEdit: (step: number) => void;
   onSend: (honeypot: string) => Promise<{ notice: string } | undefined>;
+  onSummary: () => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -333,6 +362,8 @@ function StepsView({
               onAbout(a);
             }}
           />
+        ) : body >= DONE ? (
+          <DoneStep onSummary={onSummary} />
         ) : (
           <SummaryStep
             details={details}

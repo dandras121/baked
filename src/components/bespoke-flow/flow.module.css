@@ -29,6 +29,11 @@
   background: var(--colour-white);
 }
 
+/* Done's Summary: the site's own page sizes (the flow's design pixel fits the step frame to the screen's height). */
+.recap {
+  --u: calc(min(100cqw, 2560px) / 1280);
+}
+
 /* ---- Let's get started ---- */
 .intro {
   position: relative;
@@ -252,4 +257,65 @@ li[data-state="now"] .disc {
 /* The line runs out from the step before. */
 .line {
   transform-origin: 0 50%;
+}
+
+/* ---- Sent: the indicator as one line, “Done!” in its middle (1894:14739) ---- */
+.sent {
+  position: relative;
+}
+
+.doneRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(54 * var(--u));
+}
+
+.doneBar {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(64 * var(--u));
+  right: calc(64 * var(--u));
+  height: 2px;
+  border-radius: 1px;
+  background: var(--colour-accent);
+}
+
+/* The opening in the line: white, 14 px either side of “Done!”; it opens from the middle. */
+.doneMid {
+  position: relative;
+  display: flex;
+  padding: 0 14px;
+}
+
+.doneGap {
+  position: absolute;
+  inset: 0;
+  background: var(--colour-white);
+}
+
+.doneItem {
+  position: relative;
+  color: var(--colour-ink);
+  font-weight: 600;
+}
+
+.doneItem .disc {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: var(--colour-ink);
+  color: var(--colour-ink-inverse);
+}
+
+.doneItem .disc svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The steps going, over the line that closes under them. */
+.merging {
+  position: absolute;
+  inset: 0;
 }
