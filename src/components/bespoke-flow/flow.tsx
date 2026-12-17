@@ -17,6 +17,8 @@ import { WhenStep } from "./when-step";
 import { type Idea, IdeaStep } from "./idea-step";
 import { ideaAnswer } from "./idea-answer";
 import { TasteStep } from "./taste-step";
+import { WhereStep, type WhereSettings } from "./where-step";
+import { type Where, whereAnswer } from "./where-answers";
 import { type Taste, tasteAnswer } from "./taste-answers";
 import type { BlobMode } from "@/lib/storage";
 import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
@@ -33,11 +35,14 @@ type View = "intro" | "steps";
 export function BespokeFlow({
   leadWeeks,
   kitchen,
+  where,
   direct,
 }: {
   leadWeeks: number;
   /** Settings → the kitchen also handles, as words (step 4's avoid popup). */
   kitchen: string[];
+  /** Settings for step 5's lines: the town, the delivery area and districts, the charge, the bespoke minimum. */
+  where: WhereSettings;
   /** Pictures upload straight to the Blob store (and how), or through the site. */
   direct: BlobMode;
 }) {
@@ -131,6 +136,8 @@ export function BespokeFlow({
               }
               kitchen={kitchen}
               onTaste={(t) => answer(4, tasteAnswer(t))}
+              where={where}
+              onWhere={(w) => answer(5, whereAnswer(w))}
             />
           )}
         </div>
@@ -156,6 +163,8 @@ function StepsView({
   onIdea,
   kitchen,
   onTaste,
+  where,
+  onWhere,
 }: {
   step: FlowStep;
   answers: (string | null)[];
@@ -167,6 +176,8 @@ function StepsView({
   onIdea: (idea: Idea) => void;
   kitchen: string[];
   onTaste: (taste: Taste) => void;
+  where: WhereSettings;
+  onWhere: (w: Where) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -244,15 +255,23 @@ function StepsView({
               onTaste(t);
             }}
           />
+        ) : body === 5 ? (
+          <WhereStep
+            settings={where}
+            onDone={(w) => {
+              pressed.current = document.activeElement as HTMLElement | null;
+              onWhere(w);
+            }}
+          />
         ) : (
-          // (the next steps come with slices B6 on)
+          // (the next steps come with slices B7 on)
           <h1
             id="bx-step-title"
             className={styles.stepTitle}
             tabIndex={-1}
             data-pop
           >
-            Where &amp; budget
+            About you
           </h1>
         )}
       </div>

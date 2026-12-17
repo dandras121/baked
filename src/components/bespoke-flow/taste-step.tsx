@@ -12,6 +12,7 @@ import {
   type TasteBlank,
 } from "./taste-answers";
 import { TastePopup } from "./taste-popups";
+import { fitLine } from "./fit";
 import flow from "./flow.module.css";
 import styles from "./taste-step.module.css";
 
@@ -48,20 +49,11 @@ export function TasteStep({
   };
   const last = useRef<TasteBlank>("sponge");
   const notes = useRef<HTMLDivElement>(null);
-  // A sentence wider than LINE_MAX (a long answer) is set smaller till it fits; set once per answer, not animated.
+  // A sentence wider than LINE_MAX (a long answer) is set smaller till it fits.
   useLayoutEffect(() => {
-    for (const el of Object.values(lines).map((r) => r.current)) {
-      if (!el) continue;
-      el.style.removeProperty("--fit");
-      // One design pixel, from the note (244 wide as drawn).
-      const u = (notes.current?.offsetWidth ?? 244) / 244;
-      // Fraunces draws smaller type a little wider (its optical size), so the fit is found in a few steps.
-      let fit = 1;
-      for (let i = 0; i < 4 && el.offsetWidth > LINE_MAX * u + 0.5; i++) {
-        fit *= (LINE_MAX * u) / el.offsetWidth;
-        el.style.setProperty("--fit", fit.toFixed(3));
-      }
-    }
+    // One design pixel, from the note (244 wide as drawn).
+    const u = (notes.current?.offsetWidth ?? 244) / 244;
+    for (const r of Object.values(lines)) fitLine(r.current, LINE_MAX, u);
   });
   const fill = (b: TasteBlank) => {
     last.current = b;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BespokeFlow } from "@/components/bespoke-flow/flow";
 import { getSiteSettings } from "@/db/site-settings";
 import { allergenLabel } from "@/lib/cakes";
+import { INITIAL_SETTINGS } from "@/lib/settings";
 import { blobMode } from "@/lib/storage";
 
 // The new bespoke enquiry while it is being built, slice by slice (Bohoka 2026-12-16; desktop first). It takes
@@ -21,6 +22,16 @@ export default async function Page() {
       kitchen={(settings?.kitchenHandles ?? []).map((a) =>
         allergenLabel(a, { allergens: [] }),
       )}
+      where={{
+        town: settings?.town ?? INITIAL_SETTINGS.town,
+        deliveryArea: settings?.deliveryArea ?? INITIAL_SETTINGS.deliveryArea,
+        districts:
+          settings?.postcodeDistricts ?? INITIAL_SETTINGS.postcodeDistricts,
+        chargePence:
+          settings?.deliveryChargePence ?? INITIAL_SETTINGS.deliveryChargePence,
+        minimumPence:
+          settings?.bespokeMinimumPence ?? INITIAL_SETTINGS.bespokeMinimumPence,
+      }}
       direct={blobMode()}
     />
   );

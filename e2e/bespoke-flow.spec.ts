@@ -746,7 +746,7 @@ test("The taste: Which sponge?, Which filling?, Anything to avoid? fill the sent
     .fill("No alcohol please");
   await go.click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Where & budget" }),
+    page.getByRole("heading", { level: 1, name: "Where & how much?" }),
   ).toBeFocused();
   await expect(steps(page)).toContainText(/Step 4, done:\s*Vanilla · Not sure/);
 });
@@ -795,6 +795,151 @@ test("The taste with reduced motion: no marks wave, answers simply appear", asyn
   await page.getByRole("button", { name: "Lemon", exact: true }).click();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.locator("[data-answer=sponge]")).toHaveText("lemon");
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+});
+
+// B6: “Where & how much?” (1892:14603): bring it (“To ???.” and Where to?) or collect it; the budget slider.
+async function toWhere(page: Page) {
+  await toTaste(page);
+  for (const [l, pill] of [
+    [SPONGE, "Vanilla"],
+    [FILLING, "Salted caramel"],
+    [AVOID, "Nothing"],
+  ] as const) {
+    await line(page, l).click();
+    await page.getByRole("button", { name: pill, exact: true }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+  }
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Where & how much?" }),
+  ).toBeFocused();
+}
+const toSentence = (page: Page) =>
+  page.getByRole("button", { name: /^To .* (Fill|Change) it/ });
+const budget = (page: Page) =>
+  page.getByRole("slider", { name: "What’s your budget?" });
+
+test("Where & how much: To ???. opens Where to?, the district is checked live, the place is written in", async ({
+  page,
+}) => {
+  await toWhere(page);
+  await expect(
+    page.getByText("free delivery around Edinburgh & the Lothians"),
+  ).toBeVisible();
+  await expect(budget(page)).toHaveAttribute(
+    "aria-valuetext",
+    "not answered yet",
+  );
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+      .violations,
+  ).toEqual([]);
+
+  // Going on without a place asks for it (4A).
+  await page
+    .getByRole("button", { name: "Let’s get to know eachother" })
+    .click();
+  const where = page.getByRole("dialog", { name: "Where to?" });
+  await expect(where).toBeVisible();
+  const field = where.getByRole("textbox", { name: "Where to" });
+  await expect(field).toBeFocused();
+  await where.getByRole("button", { name: "Done" }).click();
+  await expect(where.getByRole("alert")).toHaveText(
+    /Not kept yet: write where the cake should go/,
+  );
+  await field.fill("Glasgow G1 1AA");
+  await expect(where.locator("#bx-where-check")).toHaveText(
+    "G1 — outside my delivery area",
+  );
+  await expect(where).toContainText(
+    "Further away? Send it anyway — I’ll tell you what’s possible.",
+  );
+  await field.fill("Hopetoun House, EH30 9SL");
+  await expect(where.locator("#bx-where-check")).toHaveText(
+    "EH30 — inside my free delivery area",
+  );
+  expect(
+    (await new AxeBuilder({ page }).include("dialog[open]").analyze())
+      .violations,
+  ).toEqual([]);
+  await where.getByRole("button", { name: "Done" }).click();
+  await expect(where).toBeHidden();
+  await expect(toSentence(page)).toBeFocused();
+  await expect(page.locator("[data-answer=where]")).toHaveText(
+    "Hopetoun House, EH30 9SL",
+  );
+  await expect(
+    page.getByRole("button", { name: "Bring it to me" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  // The long place is set smaller, clear of the budget.
+  await page.mouse.move(5, 5);
+  const box = (await toSentence(page).boundingBox())!;
+  const money = (await page
+    .getByRole("heading", { name: "What’s your budget?" })
+    .boundingBox())!;
+  expect(box.x + box.width).toBeLessThan(money.x);
+
+  // The budget: £50 steps with the keys; under the minimum the line turns playful, never a block.
+  await budget(page).focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await expect(budget(page)).toHaveAttribute("aria-valuetext", "£150");
+  await expect(page.locator("#bx-budget-line")).toHaveText(
+    /^ooh, a cosy budget! My cakes usually start at £160/,
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#bx-budget-line")).toHaveText(
+    "just a guide — I’ll tell you honestly what’s possible",
+  );
+  await budget(page).fill("100000");
+  await expect(page.locator("output[for=bx-budget-slider]")).toHaveText(
+    "£1,000",
+  );
+
+  await page
+    .getByRole("button", { name: "Let’s get to know eachother" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "About you" }),
+  ).toBeFocused();
+  await expect(steps(page)).toContainText(/Step 5, done:\s*To EH30 · £1,000/);
+});
+
+test("Where & how much: collecting needs no place; the budget untouched goes as not answered", async ({
+  page,
+}) => {
+  await toWhere(page);
+  await page
+    .getByRole("button", { name: "I’ll collect it from Linda" })
+    .click();
+  await expect(page.getByText(/I’ll collect it in Winchburgh\./)).toBeVisible();
+  await expect(page.getByText(/free delivery around/)).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Let’s get to know eachother" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "About you" }),
+  ).toBeFocused();
+  await expect(steps(page)).toContainText(/Step 5, done:\s*Collect/);
+});
+
+test("Where & how much with reduced motion: the marks are still", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toWhere(page);
   expect(
     await page.evaluate(
       () =>

@@ -1,0 +1,296 @@
+/*
+ * Step 5, “Where & how much?” (Figma 1892:14603), on the 1280 × 764 step frame under the indicator (54): every
+ * length × --u, where the frame puts it.
+ */
+.step {
+  position: relative;
+  /* (its own box: the title's top margin stays inside) */
+  display: flow-root;
+  min-height: calc(710 * var(--u));
+}
+
+.title.title {
+  max-width: none;
+  margin-top: calc(34 * var(--u));
+  white-space: nowrap;
+}
+
+.sub {
+  position: absolute;
+  top: calc(160 * var(--u));
+  left: 0;
+  width: 100%;
+  margin: 0;
+  color: var(--colour-accent);
+  font: 300 calc(24 * var(--u)) / 1.25 var(--font-ui);
+  text-align: center;
+}
+
+/* “Where should it go?” and “What’s your budget?” */
+.ask {
+  position: absolute;
+  top: calc(259 * var(--u));
+  margin: 0;
+  color: var(--colour-display);
+  font: 400 calc(36 * var(--u)) / normal var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  white-space: nowrap;
+}
+
+.ask em {
+  color: var(--colour-accent);
+  font-style: normal;
+}
+
+.askWhere {
+  left: calc(166 * var(--u));
+}
+
+.askBudget {
+  left: calc(791 * var(--u));
+}
+
+.pills {
+  position: absolute;
+  top: calc(328 * var(--u));
+  left: calc(166 * var(--u));
+  display: flex;
+  gap: 10px;
+  /* Pills as drawn: a thin dark edge, no lift. */
+  --public-edge: rgb(36 27 51 / 0.22);
+  --public-lift: none;
+  --public-fill: transparent;
+}
+
+/* ---- The sentence: “To ???.” (a button) or “I’ll collect it in Winchburgh.” ---- */
+.sentence {
+  position: absolute;
+  top: calc(415 * var(--u));
+  left: calc(127 * var(--u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--colour-display);
+  font: 400 calc(96 * var(--u) * var(--fit, 1)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  text-align: left;
+  white-space: nowrap;
+}
+
+button.sentence {
+  cursor: pointer;
+}
+
+/* A smaller sentence keeps its baseline where it was drawn. */
+.sentence[style*="--fit"] {
+  margin-top: calc(86.4 * var(--u) * (1 - var(--fit, 1)));
+}
+
+/* p.sentence (collecting) is a little smaller: a town is short, but the line is longer. */
+p.sentence {
+  font-size: calc(72 * var(--u));
+  top: calc(430 * var(--u));
+}
+
+.blank {
+  position: relative;
+  display: inline-block;
+  color: var(--colour-placeholder);
+}
+
+.answer {
+  display: inline-block;
+  color: var(--colour-accent);
+  text-decoration: underline;
+  text-decoration-thickness: calc(3 * var(--u));
+  text-underline-offset: calc(14 * var(--u));
+  animation: answer-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The marks over the blank, as drawn: the middle one upright and higher, the outer two leaning out. */
+.marks {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  color: var(--colour-accent);
+  font: 400 calc(96 * var(--u)) / 0.9 var(--font-display);
+  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+}
+
+.mark {
+  position: absolute;
+  top: calc(1.7 * var(--u));
+  left: calc(-68.6 * var(--u));
+  width: calc(46 * var(--u));
+  text-align: center;
+  transform: rotate(-21.44deg) skewX(7.53deg);
+}
+
+.mark:nth-child(2) {
+  top: calc(-7 * var(--u));
+  left: calc(-23 * var(--u));
+  transform: none;
+}
+
+.mark:nth-child(3) {
+  left: calc(21.6 * var(--u));
+  transform: rotate(21.44deg) skewX(-7.53deg);
+}
+
+.mark > span {
+  display: block;
+  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
+}
+
+@keyframes wave {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  7.5% {
+    transform: scale(1.05);
+  }
+}
+
+.area {
+  position: absolute;
+  top: calc(538 * var(--u));
+  left: calc(142 * var(--u));
+  width: calc(376 * var(--u));
+  margin: 0;
+  color: var(--colour-accent);
+  font: 300 calc(18 * var(--u)) / 1.25 var(--font-ui);
+}
+
+/* ---- The budget ---- */
+.amount {
+  position: absolute;
+  top: calc(347 * var(--u));
+  left: calc(760 * var(--u));
+  width: calc(400 * var(--u));
+  color: var(--colour-accent);
+  font: 400 calc(150 * var(--u)) / 0.9 var(--font-display);
+  font-variation-settings: var(--font-display-axes);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+
+/* Faint till the slider is first moved (note 1892:14741: an open question till then). */
+.amount:not([data-moved]) {
+  opacity: 0.72; /* fainter, still 3:1 on white (rule 8) */
+}
+
+.budget {
+  position: absolute;
+  top: calc(513.5 * var(--u));
+  left: calc(720 * var(--u));
+  width: calc(480 * var(--u));
+}
+
+/* The slider: a 400 × 5 grey track filled violet up to a white 58 × 31 pill with a soft glow; 44 high to touch. */
+.slider {
+  display: block;
+  width: calc(400 * var(--u));
+  height: 44px;
+  margin: 0 0 0 calc(40 * var(--u));
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--colour-accent) var(--pct),
+    var(--colour-placeholder) var(--pct)
+  );
+}
+
+.slider::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--colour-placeholder);
+}
+
+.slider::-moz-range-progress {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--colour-accent);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 58px;
+  height: 31px;
+  margin-top: -13px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--colour-white);
+  box-shadow: 0 0 5.55px rgb(217 217 217 / 0.5);
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 58px;
+  height: 31px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--colour-white);
+  box-shadow: 0 0 5.55px rgb(217 217 217 / 0.5);
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--colour-accent);
+  outline-offset: 4px;
+  border-radius: 100px;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  width: calc(400 * var(--u));
+  margin: 0 0 0 calc(40 * var(--u));
+  color: var(--colour-meta);
+  font: 300 calc(14 * var(--u)) / 1.25 var(--font-ui);
+}
+
+.line {
+  margin: calc(8.5 * var(--u)) 0 0;
+  color: var(--colour-accent);
+  font: 300 calc(18 * var(--u)) / 1.25 var(--font-ui);
+  text-align: center;
+}
+
+.next {
+  position: absolute;
+  top: calc(634 * var(--u));
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark > span,
+  .answer {
+    animation: none;
+  }
+}
+
+:global(html[data-motion="reduce"]) .mark > span,
+:global(html[data-motion="reduce"]) .answer {
+  animation: none;
+}
