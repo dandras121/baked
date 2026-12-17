@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type Details, plusBits, replyLine, summaryLines } from "./summary";
+import {
+  type Details,
+  plusBits,
+  replyLine,
+  summaryLines,
+  summaryRows,
+} from "./summary";
 
 const full: Details = {
   occasion: "wedding",
@@ -104,5 +110,49 @@ describe("the summary", () => {
     });
     expect(phone?.before).toBe("I’ll ring you on ");
     expect(replyLine(undefined)).toBeNull();
+  });
+});
+
+describe("the phone's summary list (1912:15023)", () => {
+  it("reads as drawn, each row going back to its step", () => {
+    const rows = summaryRows(full, "Winchburgh");
+    expect(rows.map((r) => [r.label, r.words, r.step])).toEqual([
+      ["Occasion", "Wedding", 1],
+      ["When", "12.06.27 · 80 people", 2],
+      ["Your idea", "notes + 2 pictures", 3],
+      ["Taste", "vanilla sponge, salted caramel filling", 4],
+      ["To avoid", "nuts", 4],
+      ["Where", "Hopetoun House", 5],
+      ["Budget", "around £250", 5],
+      ["You", "Mairi Sinclair · mairi@example.co.uk", 6],
+    ]);
+  });
+
+  it("shows ??? for what is still open, and what there is of a half answer", () => {
+    const rows = summaryRows(
+      {
+        occasion: "kids",
+        taste: {
+          sponge: "Vanilla",
+          filling: null,
+          avoid: [],
+          consent: false,
+          notes: "",
+        },
+        where: { handover: "collect", place: "", budget: null },
+      } as unknown as Details,
+      "Winchburgh",
+    );
+    const by = Object.fromEntries(rows.map((r) => [r.key, r.words]));
+    expect(by).toMatchObject({
+      occasion: "Kid’s party",
+      when: null,
+      idea: null,
+      taste: "vanilla sponge",
+      avoid: null,
+      place: "collected in Winchburgh",
+      budget: null,
+      you: null,
+    });
   });
 });

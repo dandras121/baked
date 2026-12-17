@@ -265,3 +265,84 @@
     rotate: -32.88deg;
   }
 }
+
+.tap {
+  display: none;
+}
+
+/*
+ * Phone (1911:14816): one column under the indicator — the title 56 on three lines, the line under it, the sentence
+ * 48 on two lines (“For ??? people / on ???.”), “tap it to fill it in!” under it (no arrow), the button.
+ */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .step {
+    min-height: 0;
+    padding-bottom: calc(24 * var(--u));
+  }
+
+  .step h1 {
+    margin-top: calc(28 * var(--u));
+    font-size: calc(56 * var(--u));
+  }
+
+  .sub,
+  .row,
+  .next,
+  .hint {
+    position: relative;
+    top: auto;
+    left: auto;
+  }
+
+  .sub {
+    width: calc(330 * var(--u));
+    margin: calc(13 * var(--u)) auto 0;
+    font-size: calc(18 * var(--u));
+  }
+
+  .row {
+    margin-top: calc(40 * var(--u));
+  }
+
+  .sentence {
+    font-size: calc(48 * var(--u));
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .turn {
+    display: inline;
+  }
+
+  .marks.marks {
+    top: calc(10 * var(--u));
+    left: calc(var(--at) * var(--u) / 2);
+    font-size: calc(36 * var(--u));
+  }
+
+  .hint {
+    display: block;
+    margin-top: calc(6 * var(--u));
+    transform: none;
+    text-align: center;
+  }
+
+  .hintWords {
+    font-size: calc(16 * var(--u));
+  }
+
+  .click,
+  .arrowClip,
+  .arrowHead {
+    display: none;
+  }
+
+  .tap {
+    display: inline;
+  }
+
+  .next {
+    margin-top: calc(30 * var(--u));
+  }
+}

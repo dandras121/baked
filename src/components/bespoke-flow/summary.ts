@@ -1,7 +1,7 @@
 import type { About } from "./about-answers";
 import { reachAt } from "./about-answers";
 import { shorten } from "./idea-answer";
-import type { OccasionId } from "./steps";
+import { OCCASIONS, type OccasionId } from "./steps";
 import { avoidWords, flavourWords, type Taste } from "./taste-answers";
 import type { CalendarDate } from "@/lib/london-time";
 import { sentenceDate } from "./when-answers";
@@ -138,4 +138,75 @@ export function replyLine(
     to: a.phone.trim(),
     after: " within 24 hours. Nothing is booked or paid yet.",
   };
+}
+
+/** One row of the phone's summary list (1912:15023): a small label over the answer; tapping it changes it. */
+export type Row = Bit & { label: string };
+
+/**
+ * The phone's summary (1912:15023): the same answers as the sentence, as a list — “Occasion / Wedding”, “When /
+ * 12.06.27 · 80 people”, “Your idea / notes + 2 pictures”, “Taste / vanilla sponge, salted caramel filling”,
+ * “To avoid / nuts”, “Where / Hopetoun House”, “Budget / around £250”, “You / Mairi Sinclair · mairi@…”. Anything
+ * still open is null (shown as ???, still sendable); a half-given answer shows what there is.
+ */
+export function summaryRows(d: Details, town: string): Row[] {
+  const join = (parts: (string | null | false | undefined)[], by: string) =>
+    parts.filter(Boolean).join(by) || null;
+  const occasion = OCCASIONS.find((o) => o.id === d.occasion)?.answer ?? null;
+  const people = d.when
+    ? `${d.when.people} ${d.when.people === 1 ? "person" : "people"}`
+    : null;
+  const n = d.idea?.pictures.length ?? 0;
+  const idea = join(
+    [
+      d.idea?.text.trim() && "notes",
+      n > 0 && (n === 1 ? "1 picture" : `${n} pictures`),
+    ],
+    " + ",
+  );
+  const sponge = d.taste?.sponge ? flavourWords(d.taste.sponge) : null;
+  const filling = d.taste?.filling ? flavourWords(d.taste.filling) : null;
+  const taste = join(
+    [
+      sponge && `${sponge} sponge`,
+      filling && `${filling} filling`,
+      d.taste?.notes.trim() && "your notes",
+    ],
+    ", ",
+  );
+  const w = d.where;
+  const collect = w?.handover === "collect";
+  const place = w?.place.trim() ? shorten(w.place.trim(), WORDS_MAX) : null;
+  const a = d.about;
+  const you = a ? join([a.name.trim(), reachAt(a)], " · ") : null;
+  return [
+    { key: "occasion", step: 1, label: "Occasion", words: occasion },
+    {
+      key: "when",
+      step: 2,
+      label: "When",
+      words: join([d.when && sentenceDate(d.when.date), people], " · "),
+    },
+    { key: "idea", step: 3, label: "Your idea", words: idea },
+    { key: "taste", step: 4, label: "Taste", words: taste },
+    {
+      key: "avoid",
+      step: 4,
+      label: "To avoid",
+      words: d.taste?.avoid.length ? avoidWords(d.taste.avoid) : null,
+    },
+    {
+      key: "place",
+      step: 5,
+      label: "Where",
+      words: collect ? `collected in ${town}` : place,
+    },
+    {
+      key: "budget",
+      step: 5,
+      label: "Budget",
+      words: w?.budget == null ? null : `around ${formatPrice(w.budget)}`,
+    },
+    { key: "you", step: 6, label: "You", words: you },
+  ];
 }

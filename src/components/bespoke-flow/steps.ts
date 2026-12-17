@@ -77,6 +77,20 @@ export const INTRO_TILES_TABLET = [
   { edge: 0, across: 0.51, out: 0.445, size: 154.2, tilt: -7.69 }, // top middle
 ] as const;
 
+/**
+ * On the phone (1911:14767) four of them, two over the words and two under, in the same round order (the left and
+ * right ones of the six stay off): `edge` 0 from the top, 1 from the foot; `out` how far in from it to the
+ * picture's middle and `size`, in design px as drawn; `across` the screen (0–1); `tilt` in CSS degrees.
+ */
+export const INTRO_TILES_PHONE = [
+  { edge: 0, across: 0.169, out: 147, size: 110, tilt: 16 }, // top left
+  null,
+  { edge: 1, across: 0.204, out: 133.2, size: 124, tilt: -8 }, // bottom left
+  { edge: 1, across: 0.788, out: 115.1, size: 150, tilt: 14 }, // bottom right
+  null,
+  { edge: 0, across: 0.815, out: 158.6, size: 118, tilt: -20 }, // top right
+] as const;
+
 /** Each picture's pop (ms) and the gap between two starting (ms): one round motion, all over within 1 s. */
 export const TILE_POP_MS = 460;
 export const TILE_STAGGER_MS = 95;

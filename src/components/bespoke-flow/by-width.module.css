@@ -1,24 +1,12 @@
 /*
- * /bespoke: the new flow from 768 px — a tablet held upright gets its own drawing (Bohoka 2026-12-17, 1904:15226 …),
- * a wider or landscape screen the desktop one — and the §7.1 form below 768 px (and on a screen under 600 px tall, a
- * phone on its side), till the flow has its phone design. Both are on the page (it is prerendered); the one not
- * shown is out of the reading order.
+ * /bespoke: the new flow on every screen — the desktop drawing, the upright tablet's (Bohoka 2026-12-17,
+ * 1904:15226 …) and the phone's (1911:14767 …); the §7.1 form it replaced is no longer shown.
  */
 .flow {
-  display: none;
+  display: block;
 }
 
-@media (min-width: 1120px), (min-width: 768px) and (min-height: 600px) {
-  .flow {
-    display: block;
-  }
-
-  .form {
-    display: none;
-  }
-
-  /* The flow has no footer, on any screen it shows on (Bohoka 2026-12-17: „egyáltalán nem kell lábléc”). */
-  body:has(.flow) :global([data-site-footer]) {
-    display: none;
-  }
+/* The flow has no footer (Bohoka 2026-12-17: „egyáltalán nem kell lábléc”). */
+body:has(.flow) :global([data-site-footer]) {
+  display: none;
 }

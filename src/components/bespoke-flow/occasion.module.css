@@ -253,3 +253,19 @@
     margin-top: calc(88 * var(--u));
   }
 }
+
+/* Phone (1911:14776): the title 60, 28 under the indicator; the cards one under another, 362 × 212, 16 apart. */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .title {
+    margin-top: calc(28 * var(--u));
+    font-size: calc(60 * var(--u));
+  }
+
+  .cards {
+    grid-template-columns: calc(362 * var(--u));
+    grid-auto-rows: calc(212 * var(--u));
+    gap: calc(16 * var(--u));
+    margin-top: calc(28 * var(--u));
+  }
+}

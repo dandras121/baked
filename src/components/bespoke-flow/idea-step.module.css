@@ -162,3 +162,71 @@
     top: calc(989 * var(--u));
   }
 }
+
+/* Phone (1911:14866): one column — the title 50 on two lines, the idea 362 × 200 under it, the pictures' heading 28,
+   its line, the three cards, the button. */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .step {
+    min-height: 0;
+    padding-bottom: calc(24 * var(--u));
+  }
+
+  .title {
+    margin-top: calc(28 * var(--u));
+    font-size: calc(50 * var(--u));
+    line-height: 0.9;
+  }
+
+  .idea,
+  .problem,
+  .refs,
+  .share,
+  .tiles,
+  .next {
+    position: relative;
+    top: auto;
+    left: auto;
+  }
+
+  .idea {
+    width: calc(362 * var(--u));
+    height: calc(200 * var(--u));
+    margin: calc(32 * var(--u)) auto 0;
+  }
+
+  .text {
+    font-size: calc(20 * var(--u));
+  }
+
+  .problem {
+    width: calc(362 * var(--u));
+    margin: 8px auto 0;
+  }
+
+  .refs,
+  .share {
+    width: calc(330 * var(--u));
+    margin: 0 auto;
+  }
+
+  .refs {
+    margin-top: calc(40 * var(--u));
+    font-size: calc(28 * var(--u));
+  }
+
+  .share {
+    margin-top: calc(4 * var(--u));
+    font-size: calc(16 * var(--u));
+  }
+
+  .tiles {
+    display: flex;
+    justify-content: center;
+    margin-top: calc(30 * var(--u));
+  }
+
+  .next {
+    margin-top: calc(40 * var(--u));
+  }
+}

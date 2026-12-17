@@ -9,6 +9,7 @@ import { londonDate, type CalendarDate } from "@/lib/london-time";
 import { sliderDrag } from "./slider-drag";
 import { Rolling } from "./rolling";
 import { bespokeMonths, PEOPLE_MAX } from "./when-answers";
+import { usePopupKind } from "./frame";
 import styles from "./when-popups.module.css";
 
 /** A popup's error under its control (SITE-FLOWS §0.5 rule 5: what did not happen and what to do). */
@@ -48,6 +49,7 @@ export function PeoplePopup({
       setProblem(null);
     }
   }
+  const popupKind = usePopupKind();
   return (
     <Overlay
       open={open}
@@ -57,7 +59,7 @@ export function PeoplePopup({
           For how many<span className={styles.qm}>?</span>
         </>
       }
-      kind="dialog"
+      kind={popupKind}
       returnFocus={returnFocus}
       classNames={{
         panel: `${styles.panel} ${styles.people}`,
@@ -164,6 +166,7 @@ export function DatePopup({
     chosen && today
       ? dateWarning({ date: chosen, occasion }, today, leadWeeks)
       : null;
+  const popupKind = usePopupKind();
   return (
     <Overlay
       open={open}
@@ -173,7 +176,7 @@ export function DatePopup({
           When<span className={styles.qm}>?</span>
         </>
       }
-      kind="dialog"
+      kind={popupKind}
       returnFocus={returnFocus}
       classNames={{
         panel: `${styles.panel} ${styles.when}`,

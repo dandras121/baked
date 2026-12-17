@@ -119,3 +119,49 @@ dialog > .panel.panel {
     top: 32%;
   }
 }
+
+/* ---- Phone (Figma 1914:15210 / 15246 / 15273: the content of the sheets; the card is the site's own phone sheet, Bohoka
+   2026-12-17): the title smaller; it rises above the
+   on-screen keyboard (ui/overlay.tsx). ---- */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  /* The site's own sheet (ui/overlay.module.css): its corners, shadow and padding, its width and height. */
+  dialog > .panel.panel {
+    /* (a phone on its side: at most 440 wide in the middle, as the flow itself) */
+    right: max(var(--space-float), calc(50% - 220px));
+    left: max(var(--space-float), calc(50% - 220px));
+    width: auto;
+    max-height: calc(90% - var(--keyboard, 0px));
+    padding: var(--space-24) var(--space-18) var(--space-16);
+    border-radius: var(--radius-float);
+    box-shadow: var(--shadow-float);
+    /* a tall sheet (the calendar on a phone on its side) scrolls under the finger; only the grey line drags */
+    touch-action: pan-y;
+  }
+
+  .title {
+    font: 400 40px / 0.95 var(--font-display);
+    white-space: normal;
+  }
+
+  .sub {
+    margin-top: 8px;
+    font: 300 16px / 1.25 var(--font-ui);
+  }
+
+  .title,
+  .form,
+  .group,
+  .field,
+  .error {
+    width: 100%;
+  }
+
+  .form {
+    margin-top: 20px;
+  }
+
+  .form .done {
+    margin-top: 28px;
+  }
+}

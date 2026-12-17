@@ -157,3 +157,61 @@
     height: calc(641 * var(--u));
   }
 }
+
+/*
+ * ---- Phone (Figma 1912:15103, 402 wide) ----
+ * One column: the title, the line, the note, the reply line; “Back to home” and “Summary” (not drawn on the phone)
+ * side by side under them; the mascot peeks up from the bottom, cut by the step's edge as drawn.
+ */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .step {
+    height: calc(693 * var(--u));
+  }
+
+  .title {
+    margin-top: calc(28 * var(--u));
+    font-size: calc(84 * var(--u));
+    white-space: nowrap;
+  }
+
+  .card {
+    padding: 0 calc(16 * var(--u));
+    font-size: calc(19 * var(--u));
+  }
+
+  .sub {
+    top: calc(146 * var(--u));
+    left: calc(76 * var(--u));
+    width: calc(250 * var(--u));
+  }
+
+  .note {
+    top: calc(248 * var(--u));
+    left: calc(79 * var(--u));
+    width: calc(244 * var(--u));
+  }
+
+  .badge {
+    left: calc(81 * var(--u));
+  }
+
+  .reply {
+    top: calc(374 * var(--u));
+  }
+
+  .top {
+    top: calc(412 * var(--u));
+    left: 0;
+    right: 0;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .mascot {
+    top: calc(470 * var(--u));
+    left: calc(36 * var(--u));
+    width: calc(330 * var(--u));
+    height: calc(360 * var(--u));
+  }
+}

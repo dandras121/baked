@@ -234,3 +234,104 @@
     margin-top: calc(27 * var(--u));
   }
 }
+
+/* The list is the phone's (summary-step.tsx); hidden elsewhere it is never rendered. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * ---- Phone (Figma 1912:15023, 402 wide) ----
+ * The answers as a list: a violet dot, a small label, the answer large under it; each row goes back to its step.
+ * The note card is not drawn on the phone.
+ */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .step {
+    min-height: 0;
+    padding-bottom: calc(24 * var(--u));
+  }
+
+  .title.title {
+    margin-top: calc(28 * var(--u));
+    font-size: calc(80 * var(--u));
+  }
+
+  .sub {
+    width: calc(330 * var(--u));
+    margin: calc(10 * var(--u)) auto 0;
+    font-size: calc(18 * var(--u));
+  }
+
+  .list {
+    display: grid;
+    gap: calc(4 * var(--u));
+    width: calc(322 * var(--u));
+    margin: calc(28 * var(--u)) auto 0;
+    text-align: left;
+  }
+
+  .row {
+    position: relative;
+    display: grid;
+    width: 100%;
+    min-height: 44px;
+    padding: calc(4 * var(--u)) 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* the violet dot, level with the label */
+  .row::before {
+    content: "";
+    position: absolute;
+    top: calc(8 * var(--u));
+    left: calc(-20 * var(--u));
+    width: calc(6 * var(--u));
+    height: calc(6 * var(--u));
+    border-radius: 50%;
+    background: var(--colour-accent);
+  }
+
+  .label {
+    color: var(--colour-meta);
+    font: 400 calc(12 * var(--u)) / 1.3 var(--font-ui);
+  }
+
+  .value {
+    color: var(--colour-display);
+    font: 400 calc(24 * var(--u)) / 1.15 var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    overflow-wrap: anywhere;
+  }
+
+  .row[data-open] .value {
+    color: var(--colour-placeholder);
+  }
+
+  .value .marks.marks {
+    font-size: calc(24 * var(--u));
+  }
+
+  .note {
+    display: none;
+  }
+
+  .send {
+    margin-top: calc(40 * var(--u));
+  }
+
+  .reply {
+    width: calc(300 * var(--u));
+    margin-inline: auto;
+    font-size: calc(14 * var(--u));
+  }
+
+  .notice {
+    font-size: calc(14 * var(--u));
+  }
+}

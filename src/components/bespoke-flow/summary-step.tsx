@@ -8,7 +8,9 @@ import {
   plusBits,
   replyLine,
   summaryLines,
+  summaryRows,
 } from "./summary";
+import { usePhone } from "./frame";
 import { CONTACT } from "@/lib/contact";
 import { Marks } from "./marks";
 import flow from "./flow.module.css";
@@ -42,6 +44,8 @@ export function SummaryStep({
   const honeypot = useRef<HTMLInputElement>(null);
   const step = useRef<HTMLDivElement>(null);
   const sentence = useRef<HTMLParagraphElement>(null);
+  // The phone draws the answers as a list (1912:15023) and scrolls: nothing to fit there.
+  const phone = usePhone();
   // One screen (Bohoka 2026-12-17): long answers may wrap the sentence onto more lines than drawn; then it is set a
   // little smaller till the whole step fits its frame again.
   useLayoutEffect(() => {
@@ -49,6 +53,7 @@ export function SummaryStep({
     const s = sentence.current;
     if (!el || !s) return;
     s.style.removeProperty("--fit");
+    if (phone) return;
     const frame = parseFloat(getComputedStyle(el).minHeight);
     let fit = 1;
     for (let i = 0; i < 6 && el.scrollHeight > frame + 1; i++) {
@@ -104,46 +109,78 @@ export function SummaryStep({
       <p className={styles.sub} data-out data-pop>
         have a look — tap anything to change it
       </p>
-      <p ref={sentence} className={styles.sentence} data-out data-pop>
-        {lines.map((line, l) => (
-          <span key={l} className={styles.line}>
-            {line.map((p, k) => {
-              if (typeof p !== "string") {
-                // An answer keeps the stop or comma after it on its line (a button may end a line).
-                const next = line[k + 1];
-                const stop =
-                  typeof next === "string"
-                    ? /^[,.]/.exec(next)?.[0]
-                    : undefined;
-                return stop ? (
-                  <span key={k} className={styles.glue}>
-                    {bit(p, n++)}
-                    {stop}
-                  </span>
-                ) : (
-                  bit(p, n++)
-                );
-              }
-              const prev = line[k - 1];
-              const text =
-                prev && typeof prev !== "string" && /^[,.]/.test(p)
-                  ? p.slice(1)
-                  : p;
-              return text ? <span key={k}>{text}</span> : null;
-            })}
-          </span>
-        ))}
-      </p>
-      {plus.length > 0 && (
-        <p className={styles.plus} data-out data-pop>
-          plus{" "}
-          {plus.map((b, k) => (
-            <span key={b.key}>
-              {k > 0 && (k === plus.length - 1 ? " and " : ", ")}
-              {bit(b, n++)}
-            </span>
+      {phone ? (
+        <ul className={styles.list} data-out data-pop>
+          {summaryRows(details, town).map((r, i) => (
+            <li key={r.key}>
+              <button
+                type="button"
+                className={styles.row}
+                data-answer={r.key}
+                data-open={r.words ? undefined : ""}
+                onClick={(e) => onChange(r.step, e.currentTarget)}
+                data-pressable
+              >
+                <span className={styles.label}>{r.label}</span>
+                <span className={styles.value}>
+                  {r.words ?? (
+                    <>
+                      <Marks first={i * 3} inline className={styles.marks} />
+                      <span className="visually-hidden">not answered yet</span>
+                    </>
+                  )}
+                </span>
+                <span className="visually-hidden">
+                  {r.words ? " — change it" : " — fill it in"}
+                </span>
+              </button>
+            </li>
           ))}
-        </p>
+        </ul>
+      ) : (
+        <>
+          <p ref={sentence} className={styles.sentence} data-out data-pop>
+            {lines.map((line, l) => (
+              <span key={l} className={styles.line}>
+                {line.map((p, k) => {
+                  if (typeof p !== "string") {
+                    // An answer keeps the stop or comma after it on its line (a button may end a line).
+                    const next = line[k + 1];
+                    const stop =
+                      typeof next === "string"
+                        ? /^[,.]/.exec(next)?.[0]
+                        : undefined;
+                    return stop ? (
+                      <span key={k} className={styles.glue}>
+                        {bit(p, n++)}
+                        {stop}
+                      </span>
+                    ) : (
+                      bit(p, n++)
+                    );
+                  }
+                  const prev = line[k - 1];
+                  const text =
+                    prev && typeof prev !== "string" && /^[,.]/.test(p)
+                      ? p.slice(1)
+                      : p;
+                  return text ? <span key={k}>{text}</span> : null;
+                })}
+              </span>
+            ))}
+          </p>
+          {plus.length > 0 && (
+            <p className={styles.plus} data-out data-pop>
+              plus{" "}
+              {plus.map((b, k) => (
+                <span key={b.key}>
+                  {k > 0 && (k === plus.length - 1 ? " and " : ", ")}
+                  {bit(b, n++)}
+                </span>
+              ))}
+            </p>
+          )}
+        </>
       )}
       <div className={styles.note} data-out data-pop>
         <p className={styles.card}>

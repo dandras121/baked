@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { PLACE_MAX, placeCheck } from "./where-answers";
+import { usePopupKind } from "./frame";
 import styles from "./where-popup.module.css";
 
 /**
@@ -46,6 +47,7 @@ export function WherePopup({
         "Not kept yet: write where the cake should go — a town or a postcode is fine.",
       );
   };
+  const popupKind = usePopupKind();
   return (
     <Overlay
       open={open}
@@ -56,7 +58,7 @@ export function WherePopup({
         </>
       }
       description="a venue, a town or just a postcode"
-      kind="dialog"
+      kind={popupKind}
       returnFocus={returnFocus}
       classNames={{
         panel: styles.panel,

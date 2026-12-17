@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { isMotionReduced } from "@/motion/reduced-motion";
-import { DONE, type FlowStep, stepperItems } from "./steps";
+import { DONE, type FlowStep, STEP_NAMES, stepperItems } from "./steps";
 import styles from "./flow.module.css";
 
 /** The answer is written in letter by letter (ms apart; each letter 260 ms). */
@@ -143,8 +143,13 @@ export function Stepper({
           { duration: 360, easing: "ease-out", fill: "backwards" },
         ),
       );
+    // (on a phone the answer is written in on the line under the discs)
+    const shown =
+      ol.parentElement?.querySelector<HTMLElement>("[data-phone-fresh]");
     const letters = [
-      ...(done?.querySelectorAll<HTMLElement>("[data-letter]") ?? []),
+      ...((shown?.offsetParent ? shown : done)?.querySelectorAll<HTMLElement>(
+        "[data-letter]",
+      ) ?? []),
     ];
     letters.forEach((l, i) =>
       runs.push(
@@ -267,7 +272,54 @@ export function Stepper({
           </li>
         ))}
       </ol>
+      <PhoneInfo step={step} items={items} fresh={fresh} />
     </nav>
+  );
+}
+
+/** The phone's names (1910:14986): step 5 is called as its title asks. */
+const PHONE_NAMES = STEP_NAMES.map((n, i) =>
+  i === 4 ? "Where & how much" : n,
+);
+
+/**
+ * Under the phone's discs (1910:14986): “Step n of 7 · its name”, then the answers so far on one line, cut with “…”;
+ * the one just given is written in letter by letter. Shown only on a phone; the steps' own words are read out.
+ */
+function PhoneInfo({
+  step,
+  items,
+  fresh,
+}: {
+  step: FlowStep;
+  items: ReturnType<typeof stepperItems>;
+  fresh: number | null;
+}) {
+  const given = items.filter((it) => it.state === "done");
+  return (
+    <div className={styles.phoneInfo} aria-hidden>
+      <p className={styles.phoneLabel}>
+        <span>Step {step} of 7</span>
+        <span>·</span>
+        <strong>{PHONE_NAMES[step - 1]}</strong>
+      </p>
+      {given.length > 0 && (
+        <p className={styles.phoneAnswers}>
+          {given.map((it, i) => (
+            <span key={it.n}>
+              {i > 0 && " · "}
+              {it.n === fresh ? (
+                <span data-phone-fresh>
+                  <Letters text={it.text} />
+                </span>
+              ) : (
+                it.text
+              )}
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -22,6 +22,8 @@ import styles from "./about-step.module.css";
 const LINE_MAX = 1100;
 /** On the upright tablet: 30 short of either edge. */
 const LINE_MAX_TABLET = 834 - 60;
+/** On the phone an answer is fitted, not the line (the line wraps): the column less the full stop. */
+const ANSWER_MAX_PHONE = 362 - 14;
 const SPOKEN: Record<AboutBlank, string> = {
   name: "your name",
   contact: "how to reach you",
@@ -57,6 +59,17 @@ export function AboutStep({
     const fw = frameWidth();
     const u =
       Math.min(lines.name.current?.parentElement?.offsetWidth ?? fw, fw) / fw;
+    if (fw === 402) {
+      for (const r of Object.values(lines)) {
+        r.current?.style.removeProperty("--fit");
+        fitLine(
+          r.current?.querySelector<HTMLElement>(`.${styles.answer}`) ?? null,
+          ANSWER_MAX_PHONE,
+          u,
+        );
+      }
+      return;
+    }
     const max = fw === 834 ? LINE_MAX_TABLET : LINE_MAX;
     for (const r of Object.values(lines)) fitLine(r.current, max, u);
   });

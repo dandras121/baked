@@ -74,15 +74,17 @@ export function TasteStep({
   useLayoutEffect(() => {
     // One design pixel, from the note (244 wide as drawn).
     const u = (notes.current?.offsetWidth ?? 244) / 244;
-    // The upright tablet has the note under the sentences: they stay centred, 40 from either edge at most.
-    const tablet = frameWidth() === 834;
+    // The upright tablet and the phone have the note under the sentences: they stay centred, 40 (the phone 20)
+    // from either edge at most.
+    const fw = frameWidth();
+    const under = fw !== 1280;
     for (const r of Object.values(lines)) {
       const el = r.current;
       if (!el) continue;
-      fitLine(el, tablet ? 834 - 80 : LINE_MAX, u);
+      fitLine(el, fw === 834 ? 834 - 80 : fw === 402 ? 402 - 40 : LINE_MAX, u);
       el.toggleAttribute(
         "data-wide",
-        !tablet && el.offsetWidth > CENTRED_MAX * u + 0.5,
+        !under && el.offsetWidth > CENTRED_MAX * u + 0.5,
       );
     }
   });

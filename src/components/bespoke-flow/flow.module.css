@@ -14,6 +14,7 @@
   );
   position: relative;
   overflow-x: clip;
+  background: var(--colour-white);
   /* No footer here (by-width.module.css): a little white under the frame instead, so the page scrolls a few pixels
      (Bohoka 2026-12-17: „egy kis plusz fehér terület … le lehessen egy pár pixelt görgetni”). */
   padding-bottom: 24px;
@@ -483,5 +484,185 @@ li[data-state="now"] .disc {
   .doneBar {
     left: calc(40 * var(--u));
     right: calc(40 * var(--u));
+  }
+}
+
+/* The phone's line under the discs: on the desktop and the tablet each step carries its own words. */
+.phoneInfo {
+  display: none;
+}
+
+/*
+ * ---- Phone (Bohoka 2026-12-17; Figma 1911:14767 … 1912:15103, 402 wide; the indicator 1910:14986) ----
+ * The tablet's rules on a phone: the drawing × --u across the width (a phone on its side keeps it at most 440 wide,
+ * centred); a step starts just under the indicator and runs down the page (the phone's steps are taller than its
+ * screen); no footer, a little white under it to scroll; Back one step under the indicator.
+ */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .flow {
+    --u: calc(min(100cqw, 440px) / 402);
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The words in the middle of the screen, two pictures over them and two under (1911:14767). */
+  .intro {
+    min-height: max(
+      calc(100svh - var(--header-height-compact)),
+      calc(874 * var(--u))
+    );
+    padding: calc(60 * var(--u)) 0;
+  }
+
+  .introTitle {
+    max-width: calc(362 * var(--u));
+    font-size: calc(84 * var(--u));
+  }
+
+  .introText strong {
+    display: inline;
+  }
+
+  .introText {
+    max-width: calc(300 * var(--u));
+    margin: calc(16 * var(--u)) 0 calc(30 * var(--u));
+    font-size: calc(18 * var(--u));
+  }
+
+  /* From the top (edge 0) or the foot (edge 1) of the page, as far as drawn; across as a share of the width. */
+  .tile {
+    --s: calc(var(--psize) * var(--u));
+    left: calc(var(--pacross) * 100% - var(--s) / 2);
+    top: calc(
+      var(--pedge) * 100% + (1 - 2 * var(--pedge)) * var(--pout) * var(--u) -
+        var(--s) / 2
+    );
+    rotate: var(--ptilt);
+  }
+
+  .tile[data-phone-off] {
+    display: none;
+  }
+
+  .step {
+    width: calc(402 * var(--u));
+    min-height: calc(100svh - var(--header-height-compact));
+  }
+
+  .stepTitle {
+    max-width: calc(362 * var(--u));
+    margin-top: calc(28 * var(--u));
+    font-size: calc(60 * var(--u));
+  }
+
+  /* Just under the indicator, where it ends (its height changes with its answers line). */
+  .back {
+    top: auto;
+    left: calc(20 * var(--u));
+    margin-top: -6px;
+  }
+
+  /* The indicator (1910:14986): seven small discs on one line, the line violet up to the current step; under it
+     “Step n of 7 · its name” and the answers so far on one line, cut with “…”. */
+  .stepper {
+    padding: 14px calc(20 * var(--u)) 12px;
+  }
+
+  .stepper ol {
+    height: 20px;
+    padding: 0;
+  }
+
+  .stepper li {
+    gap: 6px;
+  }
+
+  .stepper li + li {
+    margin-left: 6px;
+  }
+
+  .line {
+    min-width: 1px;
+  }
+
+  .item {
+    gap: 0;
+  }
+
+  /* (the words are read out, the line under the discs shows them) */
+  .itemText,
+  li[data-state="done"] .itemText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .disc {
+    width: 16px;
+    height: 16px;
+    font-size: var(--size-step-number-phone);
+  }
+
+  li[data-state="now"] .disc {
+    width: 20px;
+    height: 20px;
+    font-size: var(--size-step-number);
+  }
+
+  .phoneInfo {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .phoneLabel {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    color: var(--colour-meta);
+    font: 400 11px / 1.25 var(--font-ui);
+    white-space: nowrap;
+  }
+
+  .phoneLabel strong {
+    color: var(--colour-ink);
+    font-size: var(--size-step-name-phone);
+    font-weight: 600;
+  }
+
+  .phoneAnswers {
+    margin: 0;
+    overflow: hidden;
+    color: var(--colour-display);
+    font: 500 11px / 1.25 var(--font-ui);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Sent: the tick and “Done!” in the middle of one violet line (1910:14976). */
+  .doneRow {
+    height: 20px;
+  }
+
+  .doneBar {
+    left: calc(20 * var(--u));
+    right: calc(20 * var(--u));
+  }
+
+  .doneItem {
+    font-size: var(--size-step-name-phone);
+  }
+
+  .doneItem .disc {
+    width: 20px;
+    height: 20px;
+  }
+
+  .doneItem .disc svg {
+    width: 10px;
+    height: 10px;
   }
 }

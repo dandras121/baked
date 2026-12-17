@@ -6,6 +6,7 @@ import kids from "../../../public/bespoke/occasion-kids.webp";
 import adults from "../../../public/bespoke/occasion-adults.webp";
 import other from "../../../public/bespoke/occasion-else.webp";
 import wedding from "../../../public/bespoke/occasion-wedding.webp";
+import { usePhone } from "./frame";
 import { BrideI, Moustache } from "./glyphs";
 import { OCCASIONS, type OccasionId, partyColours } from "./steps";
 import styles from "./occasion.module.css";
@@ -37,6 +38,13 @@ export function OccasionStep({
   const [chosen, setChosen] = useState(false);
   const hold = useRef(0);
   useEffect(() => () => clearTimeout(hold.current), []);
+  // The phone draws them one under another: Wedding, For adults, Kid's party, Something else (1911:14776).
+  const phone = usePhone();
+  const order = phone
+    ? (["wedding", "adults", "kids", "else"] as const).map((id) =>
+        OCCASIONS.find((o) => o.id === id)!,
+      )
+    : OCCASIONS;
   return (
     <div className={styles.step} data-hover={hover ?? undefined}>
       <h1
@@ -66,7 +74,7 @@ export function OccasionStep({
         role="group"
         aria-labelledby="bx-step-title"
       >
-        {OCCASIONS.map((o) => (
+        {order.map((o) => (
           <button
             key={o.id}
             type="button"
@@ -77,7 +85,10 @@ export function OccasionStep({
             data-out
             data-pop
             aria-disabled={chosen || undefined}
-            onPointerEnter={() => !chosen && setHover(o.id)}
+            // (pointing only: a finger's tap plays the joke once the card is chosen)
+            onPointerEnter={(e) =>
+              !chosen && e.pointerType === "mouse" && setHover(o.id)
+            }
             onPointerLeave={() =>
               !chosen && setHover((h) => (h === o.id ? null : h))
             }

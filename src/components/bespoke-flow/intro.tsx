@@ -4,7 +4,12 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { isMotionReduced } from "@/motion/reduced-motion";
 import { afterPageOpens, TILE_POP } from "./flow-motion";
-import { INTRO_TILES, INTRO_TILES_TABLET, tileDelay } from "./steps";
+import {
+  INTRO_TILES,
+  INTRO_TILES_PHONE,
+  INTRO_TILES_TABLET,
+  tileDelay,
+} from "./steps";
 import styles from "./flow.module.css";
 
 /**
@@ -50,6 +55,7 @@ export function Intro({ onStart }: { onStart: () => void }) {
             key={i}
             data-intro-tile
             className={styles.tile}
+            data-phone-off={INTRO_TILES_PHONE[i] ? undefined : ""}
             style={
               {
                 "--side": t.side,
@@ -63,6 +69,8 @@ export function Intro({ onStart }: { onStart: () => void }) {
                 "--tout": INTRO_TILES_TABLET[i].out,
                 "--tsize": INTRO_TILES_TABLET[i].size,
                 "--ttilt": `${INTRO_TILES_TABLET[i].tilt}deg`,
+                // (the phone's: four of the six)
+                ...phoneTile(i),
               } as React.CSSProperties
             }
           >
@@ -87,4 +95,18 @@ export function Intro({ onStart }: { onStart: () => void }) {
       </Button>
     </section>
   );
+}
+
+/** A picture's place on the phone (flow.module.css), when it shows there. */
+function phoneTile(i: number): Record<string, string | number> {
+  const t = INTRO_TILES_PHONE[i];
+  return t
+    ? {
+        "--pedge": t.edge,
+        "--pacross": t.across,
+        "--pout": t.out,
+        "--psize": t.size,
+        "--ptilt": `${t.tilt}deg`,
+      }
+    : {};
 }

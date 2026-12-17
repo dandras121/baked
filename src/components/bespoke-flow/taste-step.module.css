@@ -229,3 +229,80 @@
     top: calc(976 * var(--u));
   }
 }
+
+/* Phone (1912:14850): the title 80, its line, the three sentences 44 centred one under another, then the note for
+   Linda (kept on the phone: the avoid popup asks for it), the button. */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .step {
+    min-height: 0;
+    padding-bottom: calc(24 * var(--u));
+  }
+
+  .title.title {
+    margin-top: calc(28 * var(--u));
+    font-size: calc(80 * var(--u));
+  }
+
+  .sub,
+  .line,
+  .notes,
+  .next {
+    position: relative;
+    top: auto;
+    left: auto;
+  }
+
+  .sub {
+    width: calc(330 * var(--u));
+    margin: calc(12 * var(--u)) auto 0;
+    font-size: calc(18 * var(--u));
+  }
+
+  .line {
+    display: block;
+    font-size: calc(44 * var(--u) * var(--fit, 1));
+    line-height: 1.27;
+  }
+
+  .sponge {
+    margin-top: calc(40 * var(--u));
+  }
+
+  .line[style*="--fit"] {
+    margin-top: 0;
+  }
+
+  .sponge[style*="--fit"] {
+    margin-top: calc(40 * var(--u));
+  }
+
+  .answer,
+  .blank[data-answer] {
+    text-decoration-thickness: calc(2 * var(--u));
+    text-underline-offset: calc(7 * var(--u));
+  }
+
+  .marks.marks {
+    top: calc(2 * var(--u));
+    font-size: calc(33 * var(--u));
+  }
+
+  .notes {
+    width: calc(244 * var(--u));
+    height: calc(160 * var(--u));
+    margin: calc(48 * var(--u)) auto 0;
+  }
+
+  .badge {
+    top: calc(-16 * var(--u));
+    left: calc(-16 * var(--u));
+    width: calc(34 * var(--u));
+    height: calc(34 * var(--u));
+    font-size: calc(28 * var(--u));
+  }
+
+  .next {
+    margin-top: calc(40 * var(--u));
+  }
+}

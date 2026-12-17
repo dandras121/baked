@@ -15,6 +15,7 @@ import {
   type TasteBlank,
   toggleAvoid,
 } from "./taste-answers";
+import { usePopupKind } from "./frame";
 import styles from "./taste-popups.module.css";
 
 const ASK: Record<
@@ -103,6 +104,7 @@ export function TastePopup({
     onAnswer({ avoid: picked, consent: needsConsent && consent });
   };
 
+  const popupKind = usePopupKind();
   return (
     <Overlay
       open={blank !== null}
@@ -114,7 +116,7 @@ export function TastePopup({
         </>
       }
       description={ask.sub}
-      kind="dialog"
+      kind={popupKind}
       returnFocus={returnFocus}
       classNames={{
         panel: styles.panel,

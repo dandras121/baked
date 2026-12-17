@@ -1556,36 +1556,27 @@ test("Send it to Linda: saved with its answers, e-mail 6 queued without the word
   await expect(rows).toContainText("“Lilac and gold”");
 });
 
-test("/bespoke: the flow from 768 px (600 high), the form on phones and short screens; /bespoke/new leads to /bespoke", async ({
+test("/bespoke: the flow at every width, phones too (the form is retired); /bespoke/new leads to /bespoke", async ({
   page,
 }) => {
   await page.goto("/bespoke/new");
   await expect(page).toHaveURL(/\/bespoke$/);
   const flowShown = page.getByRole("button", { name: "Start enquiry" });
-  const formShown = page.getByRole("button", {
-    name: "My date is still flexible",
-  });
   await expect(flowShown).toBeVisible();
-  await expect(formShown).toBeHidden();
-  // Tablets, upright or on their side (Bohoka 2026-12-17: the tablet drawing, 1904:15226 …).
+  await expect(
+    page.getByRole("button", { name: "My date is still flexible" }),
+  ).toHaveCount(0);
   for (const size of [
     { width: 1119, height: 900 },
     { width: 834, height: 1117 },
     { width: 768, height: 950 },
     { width: 1024, height: 691 },
-  ]) {
-    await page.setViewportSize(size);
-    await expect(flowShown, `${size.width} × ${size.height}`).toBeVisible();
-    await expect(formShown).toBeHidden();
-  }
-  // A phone, upright or on its side: the form.
-  for (const size of [
     { width: 402, height: 902 },
+    { width: 360, height: 740 },
     { width: 932, height: 430 },
   ]) {
     await page.setViewportSize(size);
-    await expect(formShown, `${size.width} × ${size.height}`).toBeVisible();
-    await expect(flowShown).toBeHidden();
+    await expect(flowShown, `${size.width} × ${size.height}`).toBeVisible();
   }
 });
 
@@ -2360,4 +2351,80 @@ test("the taste's note lifts the same way, its “!” with it; with reduced mot
   await notes.blur();
   await expect(page.locator("html[data-lifted]")).toHaveCount(0);
   await expect(notes).toHaveValue("Gold");
+});
+
+// The phone (Bohoka 2026-12-17: Figma 1911:14767 … 1912:15103, 402 wide, with the tablet's rules): the compact
+// indicator, one column, every popup the site's own phone sheet, the summary as a list.
+const PHONE = { width: 402, height: 874 };
+
+/** Nothing reaches past the phone's sides. */
+const noSideways = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+
+test("phone: the compact indicator names the step and lists the answers; each step one column, nothing past the sides", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await toWhen(page);
+  const nav = page.getByRole("navigation", { name: "Enquiry steps" });
+  await expect(nav).toContainText("Step 2 of 7");
+  await expect(nav).toContainText("When & how many");
+  await expect(nav).toContainText("Just because ✦");
+  await expect(page.getByText("tap it to fill it in!")).toBeVisible();
+  await noSideways(page);
+  await settled(page);
+  expect(
+    await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze(),
+  ).toHaveProperty("violations", []);
+});
+
+test("phone: the popups are the site's phone sheet — at the bottom, a little in from the edges, the grey line to pull down", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await toWhen(page);
+  await sentence(page).click();
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog).toHaveAttribute("data-kind", "sheet");
+  await expect(dialog.locator("[data-grab]")).toHaveCount(1);
+  await settled(page);
+  const panel = (await dialog
+    .getByRole("slider")
+    .locator("xpath=ancestor::div[contains(@class,'panel')][1]")
+    .boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(11);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(PHONE.width - 11);
+  expect(panel.y + panel.height).toBeGreaterThan(PHONE.height - 40);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(PHONE.height);
+  // The calendar's seven days fit the sheet, each at least 44 wide.
+  await dialog.getByRole("slider").fill("80");
+  await page.getByRole("button", { name: "That’s my answer" }).click();
+  const day = page
+    .locator("dialog[open] [data-shown] label[data-state]")
+    .first();
+  await expect(day).toBeVisible();
+  expect((await day.boundingBox())!.width).toBeGreaterThanOrEqual(43.5);
+  await noSideways(page);
+});
+
+test("phone: Your cake reads as a list of labelled answers; tapping one goes to its step", async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize(PHONE);
+  await toSummary(page);
+  const rows = page.locator("[data-body] ul [data-answer]");
+  await expect(rows).toHaveCount(8);
+  await expect(page.locator("[data-answer=you]")).toContainText(
+    "Mairi Sinclair · mairi@example.co.uk",
+  );
+  await noSideways(page);
+  await page.locator("[data-answer=occasion]").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The occasion." }),
+  ).toBeFocused();
 });

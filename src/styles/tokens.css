@@ -326,6 +326,8 @@
   --colour-thanks-text: #9c4f95; /* the Done note's words: #b96eb2 deepened to 5.3 : 1 (DEVIATIONS 11.B) · 1886:15207 */
   --size-step-number: 10px; /* step indicator number in a disc ahead · 1889:14749 */
   --size-step-number-now: 11px; /* the current step's number · 1889:14781 */
+  --size-step-number-phone: 9px; /* phone indicator: number in a disc ahead · 1910:14986 */
+  --size-step-name-phone: 12px; /* phone indicator: the step's name, Done! · 1910:14986 */
 
   /* @group Shadows */
   --shadow-card: 0 14px 34px 0 rgb(46 27 69 / 0.12); /* testimonial drop shadow · 701:4792 */

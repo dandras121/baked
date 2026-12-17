@@ -39,6 +39,8 @@ export type WhereSettings = {
 const LINE_MAX = 640 - 24 - 127;
 /** On the upright tablet the sentence sits on its card (594 wide, wider than drawn), 20 in from either side. */
 const LINE_MAX_TABLET = 594 - 40;
+/** On the phone: the column (402 − 2 × 20). */
+const LINE_MAX_PHONE = 362;
 /** Two lines at most, of 1.35 line height (where-step.module.css: room for the underline between them). */
 const TWO_LINES = 2 * 1.35;
 
@@ -71,9 +73,11 @@ export function WhereStep({
   const collect = w.handover === "collect";
 
   useLayoutEffect(() => {
-    // One design pixel, from the slider (400 wide as drawn; 342 on the upright tablet).
-    const tablet = frameWidth() === 834;
-    const drawn = tablet ? 342 : 400;
+    // One design pixel, from the slider (400 wide as drawn; 342 on the upright tablet, 300 on the phone).
+    const fw = frameWidth();
+    const tablet = fw === 834;
+    const phone = fw === 402;
+    const drawn = phone ? 300 : tablet ? 342 : 400;
     const slider = sentence.current
       ?.closest("[data-body]")
       ?.querySelector("input[type=range]");
@@ -83,11 +87,11 @@ export function WhereStep({
     el.removeAttribute("data-two");
     el.removeAttribute("data-long");
     el.style.removeProperty("--fit");
-    const max = tablet ? LINE_MAX_TABLET : LINE_MAX;
+    const max = phone ? LINE_MAX_PHONE : tablet ? LINE_MAX_TABLET : LINE_MAX;
     if (el.offsetWidth <= max * u + 0.5) return;
-    // On the tablet's card a line a little too wide is first set a little smaller (Fraunces draws a smaller size
+    // On the tablet's card (and the phone) a line a little too wide is first set a little smaller (Fraunces draws a smaller size
     // wider): two lines only for what one cannot hold at 0.85.
-    if (tablet && (max * u) / el.offsetWidth >= 0.85) {
+    if ((tablet || phone) && (max * u) / el.offsetWidth >= 0.85) {
       fitLine(el, max, u);
       return;
     }

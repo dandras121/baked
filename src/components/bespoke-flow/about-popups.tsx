@@ -12,6 +12,7 @@ import {
   contactProblems,
   nameProblem,
 } from "./about-answers";
+import { usePopupKind } from "./frame";
 import styles from "./about-popups.module.css";
 
 /** A labelled field as drawn (1893:14760: the small capitals over a 450 × 52 box; ANIM-05), its error under it. */
@@ -65,13 +66,14 @@ function Popup({
   onDone: () => void;
   children: ReactNode;
 }) {
+  const popupKind = usePopupKind();
   return (
     <Overlay
       open={open}
       onClose={onClose}
       title={title}
       description={sub}
-      kind="dialog"
+      kind={popupKind}
       returnFocus={returnFocus}
       classNames={{
         panel: styles.panel,

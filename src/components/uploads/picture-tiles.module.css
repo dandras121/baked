@@ -195,3 +195,25 @@
   right: calc(-40 * var(--u));
   margin: 0;
 }
+
+/* The phone's bespoke flow (1911:14866): 88.6 cards, 24 apart, the middle one 11 lower. */
+@media (max-width: 767.98px),
+  (max-width: 1119.98px) and (max-height: 599.98px) {
+  .root[data-look="scattered"] .tiles {
+    gap: calc(24 * var(--u));
+  }
+
+  .root[data-look="scattered"] .tile {
+    width: calc(88.6 * var(--u));
+    height: calc(88.6 * var(--u));
+  }
+
+  .root[data-look="scattered"] .tile:nth-child(2) {
+    margin-top: calc(11 * var(--u));
+  }
+
+  .root[data-look="scattered"] .notice {
+    left: calc(-10 * var(--u));
+    right: calc(-10 * var(--u));
+  }
+}

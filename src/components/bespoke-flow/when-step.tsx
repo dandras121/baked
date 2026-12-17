@@ -162,7 +162,10 @@ export function WhenStep({
         </NextButton>
       </div>
       <span className={styles.hint} aria-hidden data-out>
-        <span className={styles.hintWords}>click it to fill it in!</span>
+        <span className={styles.hintWords}>
+          <span className={styles.click}>click</span>
+          <span className={styles.tap}>tap</span> it to fill it in!
+        </span>
       </span>
       <FillArrow
         shown={hint && !touched}

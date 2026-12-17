@@ -30,12 +30,7 @@ export function NewBespoke({ settings }: { settings: Settings | null }) {
   );
 }
 
-/** From 768 px the new flow (a phone on its side and narrower screens keep the old form; by-width.module.css). */
-export function ByWidth({ flow, form }: { flow: ReactNode; form: ReactNode }) {
-  return (
-    <>
-      <div className={styles.flow}>{flow}</div>
-      <div className={styles.form}>{form}</div>
-    </>
-  );
+/** The flow on every screen (the phone's drawing came 2026-12-17; by-width.module.css). */
+export function ByWidth({ flow }: { flow: ReactNode }) {
+  return <div className={styles.flow}>{flow}</div>;
 }
