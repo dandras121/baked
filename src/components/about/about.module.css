@@ -118,12 +118,17 @@
   display: none;
 }
 
+/* All three as tall as the tallest; a shorter one keeps its words in the middle. */
 .card {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  justify-content: center;
   width: calc(369 * var(--u));
   min-height: calc(143 * var(--u));
-  padding: 0 calc(6 * var(--u)) calc(16 * var(--u));
-  border-radius: calc(10 * var(--u));
+  /* Room between the words and the card's edges (Bohoka 2026-12-17: „nagyobb hely”; was 0 / 6 / 16). */
+  padding: calc(26 * var(--u)) calc(26 * var(--u)) calc(28 * var(--u));
+  border-radius: calc(16 * var(--u));
   background: var(--colour-about-card);
   text-align: center;
   scroll-snap-align: center;
@@ -138,12 +143,15 @@
   color: var(--colour-ink);
   font: var(--type-card-title);
   font-variation-settings: var(--font-display-axes);
+  text-wrap: balance;
 }
 
+/* No word left alone on the last line. */
 .cardText {
-  margin: calc(16 * var(--u)) 0 0;
+  margin: calc(14 * var(--u)) 0 0;
   color: var(--colour-ink);
   font: var(--type-body-tight);
+  text-wrap: pretty;
 }
 
 .indicator {
@@ -255,6 +263,7 @@
   }
 
   .card {
+    display: block;
     width: auto;
     min-height: 0;
     padding: 0;
