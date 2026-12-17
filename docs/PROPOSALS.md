@@ -484,3 +484,10 @@ Bohoka’s decision is added when he gives it (“jó” = keep, “ne legyen”
 | 11.B | U1 popups and the tablet's keyboard | on a touch tablet held upright, the cards with a field (Where to?, Hi, I'm, Reach me at) sit with their middle at 32 % of the screen from the moment they open, inside the part the keyboard leaves free | `where-popup.module.css`, `about-popups.module.css` |
 | 11.B | U2 lifted text box (Bohoka 2026-12-17) | the keyboard's room kept from the start: 36 % of an upright touch screen (50 % on its side), then the real visible area once it is up; a tap on the faded page only puts the box back; the focus (and the keyboard) comes after the 760 ms flight | `lift.ts`, `idea-step.tsx`, `taste-step.tsx` |
 | 11.B | U3 the occasion's hold | 1.2 s between the choice and the step change; the card grows to 1.06 | `occasion.tsx` |
+| 11.B | P1 Back one step on the phone (not drawn) | as on the tablet: 13 px violet, under the indicator on the left | `flow.module.css` |
+| 11.B | P2 the phone's step button (Figma: a plain Continue) | the flow's own button (fill me in first! / the step's words, the jelly) | `next-button.tsx` |
+| 11.B | P2 “tap it to fill it in!” (1911:14816) | the word “tap” on the phone, no arrow | `when-step.tsx` |
+| 11.B | P2 Notes for Linda on the phone's taste (not drawn) | kept, under the sentences: the “Anything to avoid?” popup sends to it | `taste-step.module.css` |
+| 11.B | P3 the phone's Done (1912:15103) | “Back to home” and “Summary” side by side under the reply line (not drawn on the phone) | `done-step.module.css` |
+| 11.B | P3 a phone sheet above the keyboard | while the on-screen keyboard is up, every phone sheet's bottom sits on the visible edge (visualViewport) | `ui/overlay.tsx`, `ui/overlay.module.css` |
+

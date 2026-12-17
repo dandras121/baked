@@ -3,17 +3,17 @@ import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { connect } from "../src/db/client";
 import { enquiries, mailSends } from "../src/db/schema";
+import { randomUUID } from "node:crypto";
+import { saveEnquiry } from "../src/db/enquiry-repo";
+import { cleanEnquiry } from "../src/lib/bespoke";
 import { addDays, londonDate } from "../src/lib/london-time";
+import { sentToken } from "../src/lib/sent-token";
 
 // Slice 7.2: Enquiry sent, Your enquiry and e-mail 6 (§7.2, §8.2 row 6).
 const octet = () => Math.floor(Math.random() * 254) + 1;
-// From 768 px (and 600 high) /bespoke shows the new flow (Bohoka 2026-12-17: answer 3A, then the tablet drawing):
-// the form is sent from a phone.
+// The pages are read on a phone (the screenshots test sets the other widths).
 test.beforeEach(({}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "phone",
-    "tablets and desktops show the new flow",
-  );
+  test.skip(testInfo.project.name !== "phone", "one browser is enough");
 });
 
 test.beforeEach(async ({ page }) => {
@@ -29,37 +29,44 @@ const axe = async (page: Page) =>
       .analyze()
   ).violations;
 
+// The form that sent these is retired (every width shows the flow since the phone flow, 2026-12-17); an enquiry sent
+// the form's way is saved straight into the database (the form's own save), and its pages are read on the phone.
 async function send(page: Page, email: string) {
-  await page.goto("/bespoke");
-  const flexible = page.getByRole("button", {
-    name: "My date is still flexible",
-  });
-  await flexible.click();
-  await expect(flexible).toHaveAttribute("aria-pressed", "true");
-  await flexible.click();
-  const pill = (group: RegExp | string, name: string) =>
-    page
-      .getByRole("group", { name: group })
-      .getByRole("button", { name, exact: true });
-  await pill(/The occasion/, "Wedding").click();
-  await page
-    .getByLabel("Date of the event")
-    .fill(addDays(londonDate(new Date()), 240));
-  await pill(/How many servings/, "70 – 120").click();
-  await pill(/Where it needs to go/, "West Lothian").click();
-  await page
-    .getByLabel("Venue name or postcode")
-    .fill("Hopetoun House, EH30 9SL");
-  await pill(/Budget/, "£400 – 600").click();
-  await pill("Finish", "Buttercream").click();
-  await pill("Flavour", "Vanilla").click();
-  await pill(/Dietary needs/, "None").click();
-  await page.locator("#bespoke-anything").fill("Three tiers, sugar peonies.");
-  await page.getByLabel("Full name").fill("Mairi Sinclair");
-  await page.locator("#bespoke-email").fill(email);
-  await page.getByRole("button", { name: "Send my enquiry" }).click();
-  await expect(page).toHaveURL(/\/bespoke\/sent\?ref=/);
-  return new URL(page.url()).searchParams.get("ref")!;
+  process.loadEnvFile?.(".env.local");
+  const { db, close } = connect();
+  let reference = "";
+  try {
+    const enquiry = cleanEnquiry(
+      {
+        occasion: "Wedding",
+        date: addDays(londonDate(new Date()), 240),
+        servings: "70 – 120",
+        area: "West Lothian",
+        venue: "Hopetoun House, EH30 9SL",
+        budget: "£400 – 600",
+        finish: "Buttercream",
+        flavour: "Vanilla",
+        dietary: ["None"],
+        anything: "Three tiers, sugar peonies.",
+        name: "Mairi Sinclair",
+        email,
+      },
+      16000,
+    );
+    reference = (
+      await saveEnquiry(
+        db,
+        { enquiry, inspiredId: null, formKey: randomUUID(), spam: false },
+        londonDate(new Date()),
+      )
+    ).reference;
+  } finally {
+    await close();
+  }
+  await page.goto(
+    `/bespoke/sent?ref=${encodeURIComponent(reference)}&t=${sentToken(`bespoke:${reference}`)}`,
+  );
+  return reference;
 }
 
 test("Enquiry sent: the reference, the three steps, the phone, the two ways on; a refresh keeps it", async ({

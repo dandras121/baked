@@ -13,6 +13,13 @@ for (const path of [
     page,
   }) => {
     await page.goto(path);
+    // The flow has no footer: its arrow is Back one step, on the first step.
+    if (path === "/bespoke") {
+      await page.getByRole("button", { name: "Start enquiry" }).click();
+      await expect(
+        page.getByRole("button", { name: "Back one step" }),
+      ).toBeVisible();
+    }
     const found = await page.evaluate(() => {
       const typed = [...document.querySelectorAll("a, button")]
         .map((el) => el.textContent ?? "")

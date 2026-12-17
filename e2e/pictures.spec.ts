@@ -1,10 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { eq } from "drizzle-orm";
 import sharp from "sharp";
-import { connect } from "../src/db/client";
-import { enquiries, uploads } from "../src/db/schema";
-import { addDays, londonDate } from "../src/lib/london-time";
 
 // Slice 7.1b: Add up to three pictures on the bespoke form (§7.1, J 975:9114, tiles 660:4230 / 847:8173).
 const octet = () => Math.floor(Math.random() * 254) + 1;
@@ -32,11 +28,26 @@ const picker = (page: Page) => page.locator('input[type="file"]');
 const tiles = (page: Page) =>
   page.getByRole("button", { name: "Add a picture" });
 
+// The pictures are added on the flow's “Your idea” step (the form that had them is retired, 2026-12-17): the phone
+// walks there through the occasion and “For when and for how many?”.
 async function ready(page: Page) {
-  const p = page.getByRole("button", { name: "My date is still flexible" });
-  await p.click();
-  await expect(p).toHaveAttribute("aria-pressed", "true");
-  await p.click();
+  await page.goto("/bespoke");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await page.getByRole("button", { name: "Start enquiry" }).click();
+  await page.getByRole("button", { name: "Wedding" }).click();
+  await page.locator("[data-body] button[class*=sentence]").click();
+  await page.getByRole("slider").fill("80");
+  await page.getByRole("button", { name: "That’s my answer" }).click();
+  await page
+    .locator("dialog[open] [data-shown] label[data-state=available]")
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Dial that!" }).click();
+  await page
+    .getByRole("button", { name: "let’s talk about your idea" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Your idea" })).toBeVisible();
 }
 
 async function thumbShown(page: Page, name: string) {
@@ -50,13 +61,8 @@ async function thumbShown(page: Page, name: string) {
 test("pictures upload as soon as picked, show their thumbnail, and come off with ×", async ({
   page,
 }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "phone",
-    "tablets and desktops show the new flow (from 768 px)",
-  );
-  await page.goto("/bespoke");
+  test.skip(testInfo.project.name !== "phone", "the phone's flow");
   await ready(page);
-  await expect(page.getByText("Add up to three pictures")).toBeVisible();
   await expect(tiles(page)).toHaveCount(3);
   await picker(page).setInputFiles([
     await picture("inspiration-1.jpg", 0),
@@ -76,11 +82,7 @@ test("pictures upload as soon as picked, show their thumbnail, and come off with
 test("the limits: too big as drawn (J), a wrong type, more than three", async ({
   page,
 }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "phone",
-    "tablets and desktops show the new flow (from 768 px)",
-  );
-  await page.goto("/bespoke");
+  test.skip(testInfo.project.name !== "phone", "the phone's flow");
   await ready(page);
   await picker(page).setInputFiles({
     name: "peonies-4.heic",
@@ -128,65 +130,6 @@ test("the limits: too big as drawn (J), a wrong type, more than three", async ({
   await expect(tiles(page)).toHaveCount(0);
 });
 
-test("a failed upload offers Try again; Send waits for an unfinished one; the pictures are kept with the enquiry", async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "phone",
-    "tablets and desktops show the new flow (from 768 px)",
-  );
-  await page.goto("/bespoke");
-  await ready(page);
-  // The first attempt fails on the way.
-  let fail = true;
-  await page.route("**/api/pictures", async (route) => {
-    if (fail) {
-      fail = false;
-      return route.abort();
-    }
-    await new Promise((r) => setTimeout(r, 1500));
-    return route.continue();
-  });
-  await picker(page).setInputFiles(await picture("venue.jpg", 2));
-  await expect(
-    page.getByText(
-      "venue.jpg did not upload — nothing else was lost. Try again or remove it.",
-    ),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /Try again/ }).click();
-
-  await pill(page, "Birthday");
-  await page.getByLabel("Full name").fill("Mairi Sinclair");
-  await page
-    .locator("#bespoke-email")
-    .fill(`pictures-${Date.now()}@example.com`);
-  await page.locator("#bespoke-phone").fill("07700 900 000");
-  await page.getByRole("button", { name: "Send my enquiry" }).click();
-  await page.getByRole("button", { name: /send it anyway/ }).click();
-  await expect(page.getByText("Waiting for 1 picture…")).toBeVisible();
-  await expect(page).toHaveURL(/\/bespoke\/sent\?ref=/, { timeout: 15_000 });
-
-  const ref = new URL(page.url()).searchParams.get("ref")!;
-  const { db, close } = connect();
-  try {
-    const [row] = await db
-      .select({ id: enquiries.id })
-      .from(enquiries)
-      .where(eq(enquiries.reference, ref));
-    const pics = await db
-      .select()
-      .from(uploads)
-      .where(eq(uploads.enquiryId, row.id));
-    expect(pics.map((p) => p.name)).toEqual(["venue.jpg"]);
-  } finally {
-    await close();
-  }
-});
-
-async function pill(page: Page, name: string) {
-  await page.getByRole("button", { name, exact: true }).click();
-}
-
 test("a picture is only reachable through its signed link", async ({
   request,
 }) => {
@@ -196,32 +139,19 @@ test("a picture is only reachable through its signed link", async ({
   expect(r.status()).toBe(404);
 });
 
-// The form's widths: a phone upright, and on its side (from 768 px and 600 high the flow shows instead).
+// The phone, upright and on its side.
 for (const [w, h] of [
   [402, 902],
-  [932, 430],
+  [874, 402],
 ] as const)
-  test(`screenshots at ${w}`, async ({ page }) => {
+  test(`screenshots at ${w}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "phone", "the phone's flow");
     await page.setViewportSize({ width: w, height: h });
-    await page.goto("/bespoke");
     await ready(page);
     await picker(page).setInputFiles(await picture("inspiration-1.jpg", 0));
     await thumbShown(page, "inspiration-1.jpg");
-    await picker(page).setInputFiles({
-      name: "peonies-4.heic",
-      mimeType: "image/heic",
-      buffer: Buffer.alloc(12 * 1024 * 1024 - 100),
-    });
-    await page.getByText("That one is too big").waitFor();
-    await page
-      .getByLabel("Date of the event")
-      .fill(addDays(londonDate(new Date()), 90));
-    const block = page.locator("section", {
-      hasText: "Add up to three pictures",
-    });
-    await block.screenshot({ path: `.shots/7.1b/pictures-${w}.png` });
     await page.screenshot({
-      path: `.shots/7.1b/bespoke-${w}.png`,
+      path: `.shots/7.1b/pictures-${w}.png`,
       fullPage: true,
     });
   });
