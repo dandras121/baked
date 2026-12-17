@@ -13,6 +13,21 @@ test.beforeEach(({}, testInfo) => {
 });
 
 const tiles = (page: Page) => page.locator("[data-intro-tile]");
+
+/** The flow's design pixel (--u) and where its 1280 frame starts, measured with a probe in the flow. */
+const frame = (page: Page) =>
+  page.evaluate(() => {
+    const host =
+      document.querySelector<HTMLElement>("[data-body]") ??
+      document.querySelector<HTMLElement>("[data-step]")!;
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:absolute;width:calc(1000 * var(--u));height:0;visibility:hidden";
+    host.appendChild(probe);
+    const u = probe.getBoundingClientRect().width / 1000;
+    probe.remove();
+    return { u, x: (document.documentElement.clientWidth - 1280 * u) / 2 };
+  });
 const IDEA = "The cake as you imagined it.";
 
 test("Let's get started: words and button, then the pictures pop in round the page", async ({
@@ -556,24 +571,22 @@ test("Your idea: the box, the headings and three scattered picture cards, where 
       .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
       .every((a) => a.playState !== "running"),
   );
-  // Positions on the 1280 frame (body y = frame y − 54 + the indicator).
+  // Positions on the 1280 frame, in its design pixels (the frame fits the screen's height: 1280 × 800 draws it × 0.946).
+  const f = await frame(page);
   const box = (await page
     .locator("[data-body] [data-writable]:has(textarea)")
     .boundingBox())!;
-  expect(Math.round(box.x)).toBe(69);
-  expect(Math.round(box.width)).toBe(434);
-  expect(Math.round(box.height)).toBe(246);
+  expect(Math.round((box.x - f.x) / f.u)).toBe(69);
+  expect(Math.round(box.width / f.u)).toBe(434);
+  expect(Math.round(box.height / f.u)).toBe(246);
   const cards = await add.evaluateAll((els) =>
     els.map((e) => {
       const li = e.closest("li")!;
       return { rotate: getComputedStyle(li).rotate, w: li.offsetWidth };
     }),
   );
-  expect(cards).toEqual([
-    { rotate: "10deg", w: 129 },
-    { rotate: "none", w: 129 },
-    { rotate: "-10deg", w: 129 },
-  ]);
+  expect(cards.map((c) => c.rotate)).toEqual(["10deg", "none", "-10deg"]);
+  for (const c of cards) expect(Math.round(c.w / f.u)).toBe(129);
   expect(
     (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
       .violations,
@@ -751,26 +764,43 @@ test("The taste: Which sponge?, Which filling?, Anything to avoid? fill the sent
   await expect(steps(page)).toContainText(/Step 4, done:\s*Vanilla · Not sure/);
 });
 
-test("The taste: a long answer sets its sentence smaller, clear of the note", async ({
+test("The taste: a long answer grows its sentence sideways, clear of the note, never smaller", async ({
   page,
 }) => {
   await toTaste(page);
-  await line(page, FILLING).click();
-  const filling = page.getByRole("dialog", { name: "Which filling?" });
-  await filling.getByRole("button", { name: "Raspberry & cream" }).click();
-  await filling.getByRole("button", { name: "Done" }).click();
-  await expect(page.locator("[data-answer=filling]")).toHaveText(
-    "raspberry & cream",
-  );
-  // (away from the sentence: pointing at it grows it, ANIM-07)
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(600);
+  const pickFilling = async (name: string) => {
+    await line(page, FILLING).click();
+    const filling = page.getByRole("dialog", { name: "Which filling?" });
+    await filling.getByRole("button", { name, exact: true }).click();
+    await filling.getByRole("button", { name: "Done" }).click();
+    await expect(page.locator("[data-answer=filling]")).toHaveText(
+      name.toLowerCase(),
+    );
+    // (away from the sentence: pointing at it grows it, ANIM-07)
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(600);
+  };
+  await pickFilling("Salted caramel");
+  const f = await frame(page);
   const note = (await page
     .locator("[data-body] [data-writable]:has(textarea)")
     .boundingBox())!;
-  const box = (await line(page, FILLING).boundingBox())!;
-  expect(box.width).toBeLessThanOrEqual(671);
+  const l = line(page, FILLING);
+  const box = (await l.boundingBox())!;
+  // Bohoka 2026-12-17: the type stays as drawn (80), the line starts 24 past the note and runs right.
+  expect(
+    await l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeCloseTo(80 * f.u, 0);
+  await expect(l).toHaveAttribute("data-wide", "");
   expect(box.x).toBeGreaterThan(note.x + note.width);
+  expect(box.x + box.width).toBeLessThanOrEqual(f.x + 1240 * f.u + 1);
+  // Wider than the room to the right too: only then a little smaller, still clear of the note and the edge.
+  await pickFilling("Raspberry & cream");
+  const wide = (await line(page, FILLING).boundingBox())!;
+  expect(wide.x).toBeGreaterThan(note.x + note.width);
+  expect(wide.x + wide.width).toBeLessThanOrEqual(f.x + 1240 * f.u + 1);
+  // A short answer stays centred.
+  await expect(line(page, SPONGE)).not.toHaveAttribute("data-wide", "");
   // Surprise me: Linda’s choice of sponge, without the “A”.
   await line(page, SPONGE).click();
   const sponge = page.getByRole("dialog", { name: "Which sponge?" });
@@ -1266,4 +1296,265 @@ test("/bespoke: the flow from 1120 px, the form below it; /bespoke/new leads to 
   await expect(
     page.getByRole("button", { name: "Start enquiry" }),
   ).toBeHidden();
+});
+
+// Bohoka 2026-12-17 (checked on an iPad, 1180 × 760 in Safari): one screen with the indicator in sight, the
+// moustache in the “o”, easy sliders without a ring, the note's “!”, one look of ??? everywhere, two lines.
+const IPAD = { width: 1180, height: 760 };
+
+/** The step and the indicator on one screen under the header, nothing scrolled. */
+async function oneScreen(page: Page) {
+  // (nothing pointed at: a grown card or button may reach past its place)
+  await page.mouse.move(5, 5);
+  await settled(page);
+  const r = await page.evaluate(() => {
+    const header = document.querySelector("header")!.getBoundingClientRect();
+    const nav = document
+      .querySelector('nav[aria-label="Enquiry steps"]')!
+      .getBoundingClientRect();
+    let bottom = 0;
+    let lowest = "";
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "[data-body] *:not(dialog *)",
+    )) {
+      const b = el.getBoundingClientRect();
+      if (
+        b.width &&
+        b.height &&
+        b.right > 0 &&
+        getComputedStyle(el).visibility !== "hidden" &&
+        b.bottom > bottom
+      ) {
+        bottom = b.bottom;
+        lowest = `${el.tagName}.${el.className} “${el.textContent?.slice(0, 30)}”`;
+      }
+    }
+    return { y: scrollY, header: header.bottom, nav: nav.top, bottom, lowest };
+  });
+  expect(r.y).toBe(0);
+  expect(r.nav).toBeGreaterThanOrEqual(r.header - 1);
+  expect(r.bottom, r.lowest).toBeLessThanOrEqual(IPAD.height + 1);
+}
+
+/** Two looks of the marks alike: the same turns, the places within a pixel's rounding (0.03 em). */
+function sameLook(a: (string | number)[][], b: (string | number)[][]) {
+  expect(a).toHaveLength(b.length);
+  a.forEach((m, i) => {
+    expect(m[0] as number).toBeCloseTo(b[i][0] as number, 1);
+    expect(m[1] as number).toBeCloseTo(b[i][1] as number, 1);
+    expect(m[2]).toBe(b[i][2]);
+  });
+}
+
+/** The first blank's three marks (marks.tsx): each one's place from the first one's, in em of the marks, and its
+ *  turn. */
+const marksLook = (page: Page) =>
+  page
+    .locator("[data-body] [class*=_marks]")
+    .first()
+    .evaluate((m) => {
+      const em = parseFloat(getComputedStyle(m).fontSize);
+      const boxes = [...m.children].map((k) =>
+        (k.firstElementChild as HTMLElement).getBoundingClientRect(),
+      );
+      return [...m.children].map((k, i) => [
+        +((boxes[i].left - boxes[0].left) / em).toFixed(2),
+        +((boxes[i].top - boxes[0].top) / em).toFixed(2),
+        getComputedStyle(k).transform,
+      ]);
+    });
+
+test("iPad width: the occasion and when steps fit one screen; the moustache sits in the middle of the “o”", async ({
+  page,
+}) => {
+  await page.setViewportSize(IPAD);
+  await toOccasion(page);
+  await oneScreen(page);
+  const card = cards(page).filter({ hasText: "For adults" });
+  const m = await card.locator("svg").evaluate((svg) => {
+    const o = svg.parentElement!;
+    const b = o.getBoundingClientRect();
+    const s = svg.getBoundingClientRect();
+    const cs = getComputedStyle(o);
+    const em = parseFloat(cs.fontSize);
+    return {
+      // the letter's middle: half its advance (less the letter spacing after it); 0.359 em over its foot (measured)
+      dx:
+        s.x +
+        s.width / 2 -
+        (b.x + (b.width - parseFloat(cs.letterSpacing)) / 2),
+      dy: (s.y + s.height / 2 - (b.bottom - 0.359 * em)) / em,
+    };
+  });
+  expect(Math.abs(m.dx)).toBeLessThan(1);
+  expect(Math.abs(m.dy)).toBeLessThan(0.02);
+
+  await card.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "For when and for how many?" }),
+  ).toBeFocused();
+  await oneScreen(page);
+});
+
+test("The people slider: touched anywhere it jumps there and follows; no ring round it, the keys still show focus", async ({
+  page,
+}) => {
+  await toWhen(page);
+  await sentence(page).click();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  const slider = many.getByRole("slider");
+  await settled(page);
+  const box = (await slider.boundingBox())!;
+  const at = (f: number) => box.x + 29 + (box.width - 58) * f;
+  const y = box.y + box.height / 2;
+  // Off the pill: three quarters along.
+  await page.mouse.click(at(0.75), y);
+  await expect(slider).toHaveValue(String(Math.round(150 * 0.75)));
+  // Pressed at a fifth and dragged to the middle.
+  await page.mouse.move(at(0.2), y);
+  await page.mouse.down();
+  await expect(slider).toHaveValue("30");
+  await page.mouse.move(at(0.5), y, { steps: 5 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue("75");
+  await expect(many.locator("output")).toHaveText("75");
+  expect(await slider.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(
+    "none",
+  );
+  await expect(slider).not.toHaveAttribute("data-keys");
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveValue("76");
+  await expect(slider).toHaveAttribute("data-keys", "");
+  expect(await slider.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(
+    "none",
+  );
+});
+
+test("iPad width: the idea fits one screen as drawn; the taste's note “!” grows with it, fades, and goes once written", async ({
+  page,
+}) => {
+  await page.setViewportSize(IPAD);
+  await toIdea(page);
+  await oneScreen(page);
+  const f = await frame(page);
+  // Figma 1868:14613, every length × the design pixel: the pictures' heading on two lines, its line under it.
+  const refs = page.getByRole("heading", {
+    level: 2,
+    name: "If you have pictures as references",
+  });
+  const rb = (await refs.boundingBox())!;
+  const lh = await refs.evaluate((el) =>
+    parseFloat(getComputedStyle(el).lineHeight),
+  );
+  expect(Math.round(rb.height / lh)).toBe(2);
+  const share = (await page
+    .getByText("you can share them here")
+    .boundingBox())!;
+  expect(share.y).toBeGreaterThanOrEqual(rb.y + rb.height - 1);
+  expect(rb.x).toBeGreaterThan(f.x + 640 * f.u);
+
+  await idea(page).fill("Lilac and gold");
+  await moveOn(page).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The taste." }),
+  ).toBeFocused();
+  await oneScreen(page);
+  const note = page.locator("[data-body] [data-writable]:has(textarea)");
+  // The “!” is part of the note: it grows with it.
+  const badge = note.locator("[class*=badge]");
+  await expect(badge).toHaveCount(1);
+  const opacity = () =>
+    badge.evaluate((el) => Number(getComputedStyle(el).opacity));
+  expect(await opacity()).toBe(1);
+  await note.hover();
+  // Once the note has grown it shrinks away (240 ms + 560 ms).
+  await expect.poll(opacity, { timeout: 2000 }).toBe(0);
+  await page.mouse.move(5, 5);
+  await expect.poll(opacity, { timeout: 2000 }).toBe(1);
+  // Written in: gone for good, even when the note is left.
+  await note.locator("textarea").click();
+  await page.keyboard.type("Gold leaf");
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(500);
+  await expect(badge).toHaveCount(0);
+});
+
+test("One look of ??? on every step (step 2's), the summary too; Where takes two lines, never past the middle", async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize(IPAD);
+  await toWhen(page);
+  const drawn = await marksLook(page);
+  expect(drawn).toHaveLength(3);
+
+  await toWhere(page);
+  await oneScreen(page);
+  sameLook(await marksLook(page), drawn);
+  const f = await frame(page);
+  const middle = f.x + 640 * f.u;
+  // A long place: two lines left of the middle, the type as drawn there (72); longer still, smaller, still two lines.
+  const s = toSentence(page);
+  for (const [place, drawnSize] of [
+    ["Hopetoun House", true],
+    ["Hopetoun House, South Queensferry", false],
+  ] as const) {
+    await s.click();
+    const where = page.getByRole("dialog", { name: "Where to?" });
+    await where.getByRole("textbox", { name: "Where to" }).fill(place);
+    await where.getByRole("button", { name: "Done" }).click();
+    await expect(s).toHaveAttribute("data-two", "");
+    await page.mouse.move(5, 5);
+    await settled(page);
+    const sb = (await s.boundingBox())!;
+    expect(sb.x + sb.width).toBeLessThanOrEqual(middle);
+    const { size, lines } = await s.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        size: parseFloat(cs.fontSize),
+        lines: Math.round(
+          (el as HTMLElement).offsetHeight / parseFloat(cs.lineHeight),
+        ),
+      };
+    });
+    expect(lines).toBe(2);
+    if (drawnSize) expect(size).toBeCloseTo(72 * f.u, 0);
+    else expect(size).toBeLessThan(72 * f.u);
+    await oneScreen(page);
+  }
+  // Collecting: “I’ll collect it in Winchburgh.” on two lines too, left of the middle.
+  await page
+    .getByRole("button", { name: "I’ll collect it from Linda" })
+    .click();
+  const c = page.locator("[data-body] p[data-two]");
+  await expect(c).toContainText("I’ll collect it in");
+  const cb = (await c.boundingBox())!;
+  expect(cb.x + cb.width).toBeLessThanOrEqual(middle);
+  await oneScreen(page);
+
+  // About you and the summary (the budget left open: ???) draw the same three.
+  await page
+    .getByRole("button", { name: "Let’s get to know eachother" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
+  ).toBeFocused();
+  await oneScreen(page);
+  sameLook(await marksLook(page), drawn);
+  await page.getByRole("button", { name: NAME }).click();
+  const name = page.getByRole("dialog", { name: "Your name?" });
+  await name.getByRole("textbox", { name: "Full name" }).fill("Mairi Sinclair");
+  await name.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: REACH }).click();
+  const reach = page.getByRole("dialog", { name: "How can I reach you?" });
+  await reach
+    .getByRole("textbox", { name: "Email" })
+    .fill("mairi@example.co.uk");
+  await reach.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "summary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cake." }),
+  ).toBeFocused();
+  await oneScreen(page);
+  sameLook(await marksLook(page), drawn);
 });

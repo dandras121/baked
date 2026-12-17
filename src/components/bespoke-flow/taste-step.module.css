@@ -44,6 +44,12 @@
   cursor: pointer;
 }
 
+/* Too wide to stay centred clear of the note: it starts 24 past the note and grows to the right (taste-step.tsx). */
+.line[data-wide] {
+  margin-left: calc(305 * var(--u));
+  margin-right: 0;
+}
+
 /* A shorter sentence keeps its line where it was drawn: the smaller type sits on the same baseline. */
 .line[style*="--fit"] {
   margin-top: calc(72 * var(--u) * (1 - var(--fit, 1)));
@@ -84,44 +90,11 @@
   }
 }
 
-/* The marks over the blank, as drawn: the middle one upright and higher, the outer two leaning out. */
-.marks {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  color: var(--colour-accent);
-  font: 400 calc(64 * var(--u)) / 0.9 var(--font-display);
-  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
-  font-variation-settings:
-    "SOFT" 0,
-    "WONK" 0;
-}
-
-.mark {
-  position: absolute;
-  top: calc(13.7 * var(--u));
-  left: calc(-48.45 * var(--u));
-  width: calc(32 * var(--u));
-  text-align: center;
-  transform: rotate(-28.96deg) skewX(-7.51deg);
-}
-
-.mark:nth-child(2) {
+/* The blank's three marks (marks.tsx, as on step 2), the middle one 3 px under the blank's top. */
+.marks.marks {
   top: calc(3 * var(--u));
-  left: calc(-16 * var(--u));
-  transform: none;
+  font-size: calc(64 * var(--u));
 }
-
-.mark:nth-child(3) {
-  left: calc(15.55 * var(--u));
-  transform: rotate(28.96deg) skewX(7.51deg);
-}
-
-.mark > span {
-  display: block;
-  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
-}
-
 /* “Not sure yet”: an answer, the marks stay, still and violet. */
 .blank[data-answer] {
   text-decoration: underline var(--colour-accent);
@@ -129,23 +102,6 @@
   text-underline-offset: calc(12 * var(--u));
   color: transparent;
 }
-
-.blank[data-answer] .mark > span {
-  animation: none;
-}
-
-/* Each mark grows 5 % and back, the nine one after another in reading order, then a rest (as step 2). */
-@keyframes wave {
-  0%,
-  15%,
-  100% {
-    transform: none;
-  }
-  7.5% {
-    transform: scale(1.05);
-  }
-}
-
 /* ---- The note for Linda, with its “!” ---- */
 .notes {
   position: absolute;
@@ -168,7 +124,7 @@
   border-radius: inherit;
   background: none;
   color: var(--colour-ink);
-  font: 400 20px / 0.9 var(--font-display);
+  font: 400 calc(20 * var(--u)) / 0.9 var(--font-display);
   font-variation-settings: var(--font-display-axes);
   resize: none;
   outline: none;
@@ -186,8 +142,8 @@
 
 .badge {
   position: absolute;
-  top: calc(298 * var(--u));
-  left: calc(18 * var(--u));
+  top: calc(-25 * var(--u));
+  left: calc(-19 * var(--u));
   display: grid;
   place-items: center;
   width: calc(39 * var(--u));
@@ -198,6 +154,20 @@
   font: 400 calc(32 * var(--u)) / 0.9 var(--font-display);
   font-variation-settings: var(--font-display-axes);
   pointer-events: none;
+  /* back with the note's return: a small spring */
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 160ms linear;
+}
+
+/* Pointed at (Bohoka 2026-12-17): the “!” grows with the note (it is inside it), and once the note is fully grown
+   (ANIM-05 hover, 240 ms) it shrinks away steadily, fading, in 560 ms. */
+.notes:hover .badge {
+  transform: scale(0);
+  opacity: 0;
+  transition:
+    transform 560ms cubic-bezier(0.32, 0, 0.67, 0) 240ms,
+    opacity 560ms cubic-bezier(0.32, 0, 0.67, 0) 240ms;
 }
 
 .badge > span {
@@ -215,13 +185,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark > span,
   .answer {
     animation: none;
   }
 }
 
-:global(html[data-motion="reduce"]) .mark > span,
 :global(html[data-motion="reduce"]) .answer {
   animation: none;
 }

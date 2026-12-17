@@ -62,58 +62,12 @@
   }
 }
 
-.marks {
-  position: absolute;
+.marks.marks {
   top: calc(20 * var(--u));
   left: calc(var(--at) * var(--u));
-  width: calc(130 * var(--u));
-  height: calc(80 * var(--u));
-  color: var(--colour-accent);
-  font: 400 calc(64 * var(--u)) / 0.9 var(--font-display);
-  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
-  font-variation-settings:
-    "SOFT" 0,
-    "WONK" 0;
+  margin-left: 0;
+  font-size: calc(64 * var(--u));
 }
-
-/* The three marks as drawn: the first leans left, the middle stands a little higher, the last leans right. */
-.mark {
-  position: absolute;
-  top: calc(18 * var(--u));
-  left: 0;
-  transform: rotate(-25.9deg);
-  transform-origin: 0 0;
-}
-
-.mark:nth-child(2) {
-  top: 0;
-  left: calc(43 * var(--u));
-  transform: none;
-}
-
-.mark:nth-child(3) {
-  top: calc(4 * var(--u));
-  left: calc(88 * var(--u));
-  transform: rotate(24.9deg);
-}
-
-.mark > span {
-  display: block;
-  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
-}
-
-/* Each mark grows 5 % and back, the six one after another in reading order, then a rest (Bohoka 2026-12-16). */
-@keyframes wave {
-  0%,
-  15%,
-  100% {
-    transform: none;
-  }
-  7.5% {
-    transform: scale(1.05);
-  }
-}
-
 /* 268 wide, as drawn */
 .next > button {
   padding-inline: calc(37.5px * var(--type-scale));
@@ -211,7 +165,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark > span,
   .answer,
   .step[data-hint] .hintWords {
     animation: none;
@@ -223,7 +176,6 @@
   }
 }
 
-:global(html[data-motion="reduce"]) .mark > span,
 :global(html[data-motion="reduce"]) .answer,
 :global(html[data-motion="reduce"]) .step[data-hint] .hintWords {
   animation: none;

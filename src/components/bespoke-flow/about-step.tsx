@@ -11,6 +11,7 @@ import {
   nextAboutBlank,
   reachAt,
 } from "./about-answers";
+import { Marks } from "./marks";
 import { ContactPopup, NamePopup } from "./about-popups";
 import { fitLine } from "./fit";
 import flow from "./flow.module.css";
@@ -88,15 +89,11 @@ export function AboutStep({
         <span className="visually-hidden">{SPOKEN[b]}</span>
         <span className={styles.blank} aria-hidden>
           {b === "name" ? "______" : "________"}
-          <span className={styles.marks} data-shake={shake === b || undefined}>
-            {[0, 1, 2].map((i) => (
-              <span key={i} className={styles.mark}>
-                <span style={{ "--i": first + i } as React.CSSProperties}>
-                  ?
-                </span>
-              </span>
-            ))}
-          </span>
+          <Marks
+            first={first}
+            className={styles.marks}
+            data-shake={shake === b || undefined}
+          />
         </span>
       </>
     );

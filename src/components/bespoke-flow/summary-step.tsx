@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   type Bit,
@@ -10,6 +10,7 @@ import {
   summaryLines,
 } from "./summary";
 import { CONTACT } from "@/lib/contact";
+import { Marks } from "./marks";
 import flow from "./flow.module.css";
 import styles from "./summary-step.module.css";
 
@@ -39,6 +40,22 @@ export function SummaryStep({
   const [notice, setNotice] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
   const honeypot = useRef<HTMLInputElement>(null);
+  const step = useRef<HTMLDivElement>(null);
+  const sentence = useRef<HTMLParagraphElement>(null);
+  // One screen (Bohoka 2026-12-17): long answers may wrap the sentence onto more lines than drawn; then it is set a
+  // little smaller till the whole step fits its frame again.
+  useLayoutEffect(() => {
+    const el = step.current;
+    const s = sentence.current;
+    if (!el || !s) return;
+    s.style.removeProperty("--fit");
+    const frame = parseFloat(getComputedStyle(el).minHeight);
+    let fit = 1;
+    for (let i = 0; i < 6 && el.scrollHeight > frame + 1; i++) {
+      fit *= 0.94;
+      s.style.setProperty("--fit", fit.toFixed(3));
+    }
+  });
   const send = () => {
     setNotice(null);
     startSending(async () => {
@@ -62,17 +79,7 @@ export function SummaryStep({
     >
       {b.words ?? (
         <>
-          <span aria-hidden>
-            {[0, 1, 2].map((k) => (
-              <span
-                key={k}
-                className={styles.mark}
-                style={{ "--i": i * 3 + k } as React.CSSProperties}
-              >
-                ?
-              </span>
-            ))}
-          </span>
+          <Marks first={i * 3} inline className={styles.marks} />
           <span className="visually-hidden">not answered yet</span>
         </>
       )}
@@ -84,7 +91,7 @@ export function SummaryStep({
 
   let n = 0;
   return (
-    <div className={styles.step}>
+    <div ref={step} className={styles.step}>
       <h1
         id="bx-step-title"
         className={`${flow.stepTitle} ${styles.title}`}
@@ -97,7 +104,7 @@ export function SummaryStep({
       <p className={styles.sub} data-out data-pop>
         have a look — tap anything to change it
       </p>
-      <p className={styles.sentence} data-out data-pop>
+      <p ref={sentence} className={styles.sentence} data-out data-pop>
         {lines.map((line, l) => (
           <span key={l} className={styles.line}>
             {line.map((p, k) =>

@@ -11,13 +11,18 @@ import {
   type Taste,
   type TasteBlank,
 } from "./taste-answers";
+import { Marks } from "./marks";
 import { TastePopup } from "./taste-popups";
 import { fitLine } from "./fit";
 import flow from "./flow.module.css";
 import styles from "./taste-step.module.css";
 
-/** The widest a sentence may be (px at 1280), so a long answer stays clear of the note on the left. */
-const LINE_MAX = 670;
+/** The widest a sentence may be centred (px at 1280) and stay clear of the note on the left (its right edge 281, 24
+ *  apart). A longer answer makes it grow sideways instead (Bohoka 2026-12-17: „oldalra növeld, ne csináld kisebbre”):
+ *  it then starts at WIDE_LEFT and runs right, up to 40 from the edge; only past that is it set smaller. */
+const CENTRED_MAX = 670;
+const WIDE_LEFT = 305;
+const LINE_MAX = 1280 - 40 - WIDE_LEFT;
 
 /** What a screen reader hears for a blank without an answer. */
 const SPOKEN: Record<TasteBlank, string> = {
@@ -45,6 +50,8 @@ export function TasteStep({
 }) {
   const [t, setT] = useState<Taste>(start ?? EMPTY_TASTE);
   const [open, setOpen] = useState<TasteBlank | null>(null);
+  // Once something is written in the note, its “!” has done its job and does not come back (Bohoka 2026-12-17).
+  const [wrote, setWrote] = useState(!!start?.notes);
   const lines = {
     sponge: useRef<HTMLButtonElement>(null),
     filling: useRef<HTMLButtonElement>(null),
@@ -52,11 +59,16 @@ export function TasteStep({
   };
   const last = useRef<TasteBlank>("sponge");
   const notes = useRef<HTMLDivElement>(null);
-  // A sentence wider than LINE_MAX (a long answer) is set smaller till it fits.
+  // A sentence too wide to stay centred grows to the right; one wider than LINE_MAX is set smaller till it fits.
   useLayoutEffect(() => {
     // One design pixel, from the note (244 wide as drawn).
     const u = (notes.current?.offsetWidth ?? 244) / 244;
-    for (const r of Object.values(lines)) fitLine(r.current, LINE_MAX, u);
+    for (const r of Object.values(lines)) {
+      const el = r.current;
+      if (!el) continue;
+      fitLine(el, LINE_MAX, u);
+      el.toggleAttribute("data-wide", el.offsetWidth > CENTRED_MAX * u + 0.5);
+    }
   });
   const fill = (b: TasteBlank) => {
     last.current = b;
@@ -149,12 +161,19 @@ export function TasteStep({
           placeholder="Some notes I want to leave here..."
           maxLength={NOTES_MAX}
           value={t.notes}
-          onChange={(e) => setT((x) => ({ ...x, notes: e.target.value }))}
+          onChange={(e) => {
+            const notes = e.target.value;
+            if (notes.trim()) setWrote(true);
+            setT((x) => ({ ...x, notes }));
+          }}
         />
+        {/* Inside the note, so it grows with it (ANIM-05), then fades while the note is pointed at. */}
+        {!wrote && (
+          <span className={styles.badge} aria-hidden>
+            <span>!</span>
+          </span>
+        )}
       </div>
-      <span className={styles.badge} aria-hidden data-out data-pop>
-        <span>!</span>
-      </span>
       <div className={styles.next} data-out data-pop>
         <Button onClick={next}>Continue</Button>
       </div>
@@ -205,13 +224,11 @@ function Slot({
         data-answer={answer ? blank : undefined}
       >
         ______
-        <span className={styles.marks}>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={styles.mark}>
-              <span style={{ "--i": first + i } as React.CSSProperties}>?</span>
-            </span>
-          ))}
-        </span>
+        <Marks
+          first={first}
+          className={styles.marks}
+          data-still={answer ? "" : undefined}
+        />
       </span>
     </>
   );

@@ -81,6 +81,8 @@ dialog > .panel.people {
   background: none;
   cursor: pointer;
   appearance: none;
+  /* a finger on it drags the pill, never the page */
+  touch-action: none;
 }
 
 .slider::-webkit-slider-runnable-track {
@@ -117,10 +119,22 @@ dialog > .panel.people {
     color-mix(in srgb, var(--colour-placeholder) 50%, transparent);
 }
 
+/* No ring round the slider (Bohoka 2026-12-17); from the keyboard (slider-drag.ts sets data-keys) the pill itself
+   wears it, so the focus is still seen. */
 .slider:focus-visible {
-  outline: 2px solid var(--colour-accent);
-  outline-offset: 4px;
-  border-radius: 100px;
+  outline: none;
+}
+
+.slider[data-keys]:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--colour-accent),
+    0 0 5.55px color-mix(in srgb, var(--colour-placeholder) 50%, transparent);
+}
+
+.slider[data-keys]:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--colour-accent),
+    0 0 5.55px color-mix(in srgb, var(--colour-placeholder) 50%, transparent);
 }
 
 .people .problem {

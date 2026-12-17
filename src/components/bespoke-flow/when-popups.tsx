@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Overlay } from "@/components/ui/overlay";
 import { dateWarning } from "@/lib/bespoke";
 import { londonDate, type CalendarDate } from "@/lib/london-time";
+import { sliderDrag } from "./slider-drag";
 import { bespokeMonths, PEOPLE_MAX } from "./when-answers";
 import styles from "./when-popups.module.css";
 
@@ -81,6 +82,10 @@ export function PeoplePopup({
           setN(Number(e.target.value));
           setProblem(null);
         }}
+        {...sliderDrag(0, PEOPLE_MAX, 1, (v) => {
+          setN(v);
+          setProblem(null);
+        })}
       />
       <Problem id="bx-people-problem" text={problem} />
       <Button

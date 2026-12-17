@@ -1,0 +1,100 @@
+/*
+ * A blank's three question marks (marks.tsx), as drawn on step 2 (Figma 1868:14476, measured at 64 px: the marks at
+ * 0 / 43 / 88 px, 18 / 0 / 4 px down, the outer two turned −25.9° and 24.9° about their top left). In em of the
+ * marks' own size, so every step draws the same three at its size. Over a blank they are centred on its middle (the
+ * group's middle is the middle mark's: 0.915 em from its left).
+ */
+.marks {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2.03em;
+  height: 1.25em;
+  margin-left: -0.915em;
+  color: var(--colour-accent);
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 0.9;
+  font-style: normal;
+  text-decoration: none;
+  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
+  font-variation-settings:
+    "SOFT" 0,
+    "WONK" 0;
+  white-space: nowrap;
+}
+
+.mark {
+  position: absolute;
+  top: 0.281em;
+  left: 0;
+  transform: rotate(-25.9deg);
+  transform-origin: 0 0;
+}
+
+.mark:nth-child(2) {
+  top: 0;
+  left: 0.672em;
+  transform: none;
+}
+
+.mark:nth-child(3) {
+  top: 0.0625em;
+  left: 1.375em;
+  transform: rotate(24.9deg);
+}
+
+.mark > span {
+  display: block;
+  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
+}
+
+/* “Not sure yet” keeps the marks, still. */
+.marks[data-still] .mark > span {
+  animation: none;
+}
+
+/* In a line of text: a box as wide as the three, standing on the baseline. */
+.inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  display: inline-block;
+  width: 1.82em;
+  height: 0.75em;
+  margin: 0 0.05em;
+}
+
+.inline .mark {
+  top: calc(0.281em - 0.32em);
+}
+
+.inline .mark:nth-child(2) {
+  top: -0.32em;
+}
+
+.inline .mark:nth-child(3) {
+  top: calc(0.0625em - 0.32em);
+}
+
+/* Each mark grows 5 % and back, one after another in reading order, then a rest (Bohoka 2026-12-16). */
+@keyframes wave {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  7.5% {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark > span {
+    animation: none;
+  }
+}
+
+:global(html[data-motion="reduce"]) .mark > span {
+  animation: none;
+}

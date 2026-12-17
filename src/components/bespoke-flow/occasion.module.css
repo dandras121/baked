@@ -3,8 +3,9 @@
  * four cards (352 × 206, radius 15, a soft grey glow) two by two, 28 apart, 43 under the title. Every length × --u.
  * The title's jokes (Bohoka 2026-12-16) are opacity and transform only, each under 0.5 s.
  */
+/* (no room under the cards: the title's grid stands 15 px taller than its 0.9 line, so the frame is full) */
 .step {
-  padding-bottom: calc(27 * var(--u));
+  padding-bottom: 0;
 }
 
 .title {
@@ -88,7 +89,8 @@
   transition: transform 420ms cubic-bezier(0.34, 1.7, 0.5, 1);
 }
 
-/* The moustache: on the lower half of the “o”. */
+/* The moustache: on the lower half of the “o”. Centred by its margin (0.23 = half its width): the CSS minifier drops a
+   `translate` that shares a rule with `transform`. */
 .moustache {
   position: absolute;
   bottom: 0.25em;
@@ -96,7 +98,7 @@
   width: 0.46em;
   max-width: none;
   height: auto;
-  translate: -50% 0;
+  margin-left: -0.23em;
   transform: scaleX(0);
   transform-origin: 50% 50%;
   opacity: 0;
@@ -109,6 +111,12 @@
 .moustacheOn {
   transform: none;
   opacity: 1;
+}
+
+/* On the For adults card, in the middle of the “o” (Bohoka 2026-12-17): the letter's ink runs 0.13–0.58 em over the
+   box's foot (Fraunces, measured), its middle 0.36; the moustache is 0.147 em tall. */
+.moustacheOn {
+  bottom: 0.285em;
 }
 
 .step[data-hover="adults"] .base .moustache {

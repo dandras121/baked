@@ -26,7 +26,7 @@
   max-width: calc(900 * var(--u));
   margin: calc(42 * var(--u)) auto 0;
   color: var(--colour-display);
-  font: 400 calc(44 * var(--u)) / 1.15 var(--font-display);
+  font: 400 calc(44 * var(--u) * var(--fit, 1)) / 1.15 var(--font-display);
   font-variation-settings: var(--font-display-axes);
   text-wrap: balance;
 }
@@ -51,24 +51,9 @@
   cursor: pointer;
 }
 
-/* An answer still open: three question marks, upright, waving now and then (as on the steps). */
-.mark {
-  display: inline-block;
-  font-variation-settings:
-    "SOFT" 0,
-    "WONK" 0;
-  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
-}
-
-@keyframes wave {
-  0%,
-  15%,
-  100% {
-    transform: none;
-  }
-  7.5% {
-    transform: scale(1.12);
-  }
+/* An answer still open: the three question marks of the steps (marks.tsx), as on step 2: 0.8 of the sentence. */
+.marks.marks {
+  font-size: calc(44 * 0.8 * var(--u) * var(--fit, 1));
 }
 
 .plus {
@@ -88,7 +73,7 @@
   min-height: 1.25em;
   margin: calc(14 * var(--u)) 0 0;
   color: var(--colour-meta);
-  font: 300 16px / 1.25 var(--font-ui);
+  font: 300 calc(16 * var(--u)) / 1.25 var(--font-ui);
 }
 
 /* The e-mail (or phone): a text link, colour only, with a 44 px hit area. */
@@ -110,7 +95,7 @@
 .notice {
   margin: 0;
   color: var(--colour-error);
-  font: 400 16px / 1.25 var(--font-ui);
+  font: 400 calc(16 * var(--u)) / 1.25 var(--font-ui);
 }
 
 .notice:empty {
@@ -179,14 +164,4 @@
 .badge > span {
   display: block;
   transform: rotate(-21.75deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mark {
-    animation: none;
-  }
-}
-
-:global(html[data-motion="reduce"]) .mark {
-  animation: none;
 }

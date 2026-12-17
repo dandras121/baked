@@ -78,17 +78,10 @@
   }
 }
 
-/* The marks over the blank, as drawn: the middle one upright and higher, the outer two leaning out. */
-.marks {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  color: var(--colour-accent);
-  font: 400 calc(64 * var(--u)) / 0.9 var(--font-display);
-  /* Question marks are always the upright, undistorted one (Bohoka 2026-12-16): no WONK. */
-  font-variation-settings:
-    "SOFT" 0,
-    "WONK" 0;
+/* The blank's three marks (marks.tsx, as on step 2), the middle one 5 px under the blank's top. */
+.marks.marks {
+  top: calc(5 * var(--u));
+  font-size: calc(64 * var(--u));
 }
 
 /* A missing blank on “summary”: the marks shake, then its popup opens. */
@@ -114,43 +107,6 @@
     transform: translateX(calc(4 * var(--u)));
   }
 }
-
-.mark {
-  position: absolute;
-  top: calc(16.9 * var(--u));
-  left: calc(-60.08 * var(--u));
-  width: calc(40 * var(--u));
-  text-align: center;
-  transform: rotate(-27.87deg) skewX(-5.52deg);
-}
-
-.mark:nth-child(2) {
-  top: calc(5 * var(--u));
-  left: calc(-20 * var(--u));
-  transform: none;
-}
-
-.mark:nth-child(3) {
-  left: calc(18.07 * var(--u));
-  transform: rotate(27.87deg) skewX(5.52deg);
-}
-
-.mark > span {
-  display: block;
-  animation: wave 2400ms calc(var(--i) * 110ms) infinite;
-}
-
-@keyframes wave {
-  0%,
-  15%,
-  100% {
-    transform: none;
-  }
-  7.5% {
-    transform: scale(1.05);
-  }
-}
-
 .next {
   position: absolute;
   top: calc(609 * var(--u));
@@ -161,14 +117,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark > span,
   .answer,
   .marks[data-shake] {
     animation: none;
   }
 }
 
-:global(html[data-motion="reduce"]) .mark > span,
 :global(html[data-motion="reduce"]) .answer,
 :global(html[data-motion="reduce"]) .marks[data-shake] {
   animation: none;

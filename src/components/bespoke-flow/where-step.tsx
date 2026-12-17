@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { formatPrice } from "@/lib/money";
-import { fitLine } from "./fit";
+import { Marks } from "./marks";
+import { sliderDrag } from "./slider-drag";
 import {
   BUDGET_MAX,
   BUDGET_STEP,
@@ -28,8 +29,12 @@ export type WhereSettings = {
   minimumPence: number;
 };
 
-/** The widest the “To …” sentence may be (px at 1280), so a long place stays clear of the budget. */
-const LINE_MAX = 600;
+/** The widest the sentence may be (px at 1280): it never runs past the middle of the screen, 24 short of it, so it
+ *  stays clear of the budget (Bohoka 2026-12-17). Wider, it takes two lines; only if two are not enough is it set
+ *  smaller. */
+const LINE_MAX = 640 - 24 - 127;
+/** Two lines at most, of 1.1 line height (where-step.module.css: room for the underline between them). */
+const TWO_LINES = 2 * 1.1;
 
 /**
  * Step 5, “Where & how much?” (1892:14603, note 1892:14741). On the left “Bring it to me” / “I’ll collect it from
@@ -51,7 +56,7 @@ export function WhereStep({
 }) {
   const [w, setW] = useState<Where>(start ?? EMPTY_WHERE);
   const [open, setOpen] = useState(false);
-  const sentence = useRef<HTMLButtonElement>(null);
+  const sentence = useRef<HTMLElement>(null);
   const pills = useRef<HTMLDivElement>(null);
   const collect = w.handover === "collect";
 
@@ -61,7 +66,25 @@ export function WhereStep({
       ?.closest("[data-body]")
       ?.querySelector("input[type=range]");
     const u = ((slider as HTMLElement | null)?.offsetWidth ?? 400) / 400;
-    fitLine(sentence.current, LINE_MAX, u);
+    const el = sentence.current;
+    if (!el) return;
+    el.removeAttribute("data-two");
+    el.style.removeProperty("--fit");
+    if (el.offsetWidth <= LINE_MAX * u + 0.5) return;
+    // Two lines, each no wider than LINE_MAX; smaller only while they do not fit.
+    el.setAttribute("data-two", "");
+    let fit = 1;
+    for (let i = 0; i < 8; i++) {
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (
+        // (the line boxes' height: the underline and the descenders may hang below them)
+        el.offsetHeight <= size * TWO_LINES + 1 &&
+        el.scrollWidth <= el.clientWidth + 1
+      )
+        break;
+      fit *= 0.92;
+      el.style.setProperty("--fit", fit.toFixed(3));
+    }
   });
 
   const choose = (h: Handover) => setW((x) => ({ ...x, handover: h }));
@@ -117,7 +140,11 @@ export function WhereStep({
         </Pill>
       </div>
       {collect ? (
-        <p className={styles.sentence} data-pop>
+        <p
+          ref={sentence as React.RefObject<HTMLParagraphElement>}
+          className={styles.sentence}
+          data-pop
+        >
           I’ll collect it in{" "}
           <span className={styles.answer} data-answer="where">
             {settings.town}
@@ -126,7 +153,7 @@ export function WhereStep({
         </p>
       ) : (
         <button
-          ref={sentence}
+          ref={sentence as React.RefObject<HTMLButtonElement>}
           type="button"
           className={styles.sentence}
           onClick={() => {
@@ -147,13 +174,7 @@ export function WhereStep({
               <span className="visually-hidden">where</span>
               <span className={styles.blank} aria-hidden>
                 ________
-                <span className={styles.marks}>
-                  {[0, 1, 2].map((i) => (
-                    <span key={i} className={styles.mark}>
-                      <span style={{ "--i": i } as React.CSSProperties}>?</span>
-                    </span>
-                  ))}
-                </span>
+                <Marks first={0} className={styles.marks} />
               </span>
             </>
           )}
@@ -212,6 +233,9 @@ export function WhereStep({
           onChange={(e) =>
             setW((x) => ({ ...x, budget: Number(e.target.value) }))
           }
+          {...sliderDrag(0, BUDGET_MAX, BUDGET_STEP, (v) =>
+            setW((x) => ({ ...x, budget: v })),
+          )}
         />
         <span className={styles.ends} aria-hidden>
           <span>£0</span>

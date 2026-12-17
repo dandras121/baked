@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { CalendarDate } from "@/lib/london-time";
 import { isMotionReduced } from "@/motion/reduced-motion";
+import { Marks } from "./marks";
 import { FillArrow } from "./fill-arrow";
 import {
   type Blank,
@@ -211,16 +212,11 @@ function BlankSlot({
       <span className="visually-hidden">{SPOKEN[blank]}</span>
       <span className={styles.blank} aria-hidden>
         {blank === "people" ? "____" : "________"}
-        <span
+        <Marks
+          first={first}
           className={styles.marks}
           style={{ "--at": MARKS_AT[blank] } as React.CSSProperties}
-        >
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={styles.mark}>
-              <span style={{ "--i": first + i } as React.CSSProperties}>?</span>
-            </span>
-          ))}
-        </span>
+        />
       </span>
     </>
   );

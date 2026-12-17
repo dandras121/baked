@@ -270,6 +270,8 @@ function StepsView({
       arrived.current = true;
       return;
     }
+    // Every step opens at the top of the page, its indicator in sight (Bohoka 2026-12-17: one screen).
+    window.scrollTo({ top: 0, behavior: "instant" });
     el.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     if (!isMotionReduced()) return popIn(el);
   }, [body]);

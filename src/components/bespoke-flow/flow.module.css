@@ -4,6 +4,14 @@
  * keeps its proportions from 1120 px up and stays 1280 wide, centred, on wider screens.
  */
 .flow {
+  /* One screen (Bohoka 2026-12-17): the 1280 × 764 frame (the indicator and the step) fits under the header, so the
+     indicator is always in sight. The design pixel is the smaller of the width's and the screen height's, never
+     under 0.72 px (a very short window scrolls instead); everything in a step, its words too, is drawn × --u, so a
+     smaller frame keeps the Figma layout exactly. svh: Safari's bars never hide part of it. */
+  --u: min(
+    calc(min(100cqw, 2560px) / 1280),
+    max(calc((100svh - var(--header-height)) / 764), 0.72px)
+  );
   position: relative;
   overflow-x: clip;
 }
@@ -56,8 +64,7 @@
   max-width: calc(376 * var(--u));
   margin: calc(11 * var(--u)) 0 calc(29 * var(--u));
   color: var(--colour-accent);
-  font: 300 max(calc(24px * var(--type-scale)), min(24px, 14px)) / 1.25
-    var(--font-ui);
+  font: 300 calc(24 * var(--u)) / 1.25 var(--font-ui);
 }
 
 .introText strong {
@@ -198,8 +205,18 @@
 }
 
 li[data-state="done"] .item {
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--colour-display);
   font-weight: 500;
+}
+
+/* Short of room (a narrow or short screen draws the frame smaller, the words stay 13 px): a done step's answer ends
+   in “…” rather than run under the line. */
+li[data-state="done"] .itemText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 li[data-state="done"] .disc {
