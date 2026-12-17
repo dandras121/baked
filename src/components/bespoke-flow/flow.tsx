@@ -20,14 +20,25 @@ import { TasteStep } from "./taste-step";
 import { WhereStep, type WhereSettings } from "./where-step";
 import { type Where, whereAnswer } from "./where-answers";
 import { AboutStep } from "./about-step";
+import { SummaryStep } from "./summary-step";
+import type { Details } from "./summary";
 import { type About, aboutAnswer } from "./about-answers";
 import { type Taste, tasteAnswer } from "./taste-answers";
 import type { BlobMode } from "@/lib/storage";
-import { type FlowStep, INTRO, OCCASIONS, type OccasionId } from "./steps";
+import {
+  type FlowStep,
+  INTRO,
+  OCCASIONS,
+  type OccasionId,
+  STEP_NAMES,
+} from "./steps";
 import { whenAnswer } from "./when-answers";
 import styles from "./flow.module.css";
 
 type View = "intro" | "steps";
+
+/** Step 7, “Your cake”: the summary. */
+const SUMMARY = STEP_NAMES.length;
 
 /**
  * The new bespoke enquiry, desktop (Bohoka 2026-12-16). One page: “Let's get started”, then the steps under the
@@ -50,6 +61,10 @@ export function BespokeFlow({
 }) {
   const [step, setStep] = useState<FlowStep>(INTRO);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
+  /** The answers themselves, so a step opens with them again and the summary reads them (slice B8a). */
+  const [details, setDetails] = useState<Details>({});
+  /** Changing one answer from the summary: its step goes straight back there (Proposal 11.B8a). */
+  const [editing, setEditing] = useState(false);
   const view: View = step === INTRO ? "intro" : "steps";
   /** The view being covered by the one sliding in. */
   const [old, setOld] = useState<View | null>(null);
@@ -99,13 +114,15 @@ export function BespokeFlow({
     };
   }, [view, old]);
 
-  const answer = (n: number, text: string) => {
+  const answer = (n: number, text: string, kept: Details) => {
     setAnswers((a) => {
       const next = [...a];
       next[n - 1] = text;
       return next;
     });
-    setStep(n + 1);
+    setDetails((d) => ({ ...d, ...kept }));
+    setEditing(false);
+    setStep(editing ? SUMMARY : n + 1);
   };
 
   // Each view keeps its key, so the intro going behind stays as it is (its pictures do not pop again).
@@ -127,20 +144,29 @@ export function BespokeFlow({
               step={step}
               answers={answers}
               leadWeeks={leadWeeks}
+              details={details}
               onOccasion={(id) => {
-                answer(1, OCCASIONS.find((o) => o.id === id)!.answer);
+                answer(1, OCCASIONS.find((o) => o.id === id)!.answer, {
+                  occasion: id,
+                });
               }}
-              onWhen={(w) => answer(2, whenAnswer(w))}
+              onWhen={(w) => answer(2, whenAnswer(w), { when: w })}
               formKey={keyOf}
               direct={direct}
               onIdea={(idea) =>
-                answer(3, ideaAnswer(idea.text, idea.pictures.length))
+                answer(3, ideaAnswer(idea.text, idea.pictures.length), {
+                  idea,
+                })
               }
               kitchen={kitchen}
-              onTaste={(t) => answer(4, tasteAnswer(t))}
+              onTaste={(t) => answer(4, tasteAnswer(t), { taste: t })}
               where={where}
-              onWhere={(w) => answer(5, whereAnswer(w))}
-              onAbout={(a) => answer(6, aboutAnswer(a))}
+              onWhere={(w) => answer(5, whereAnswer(w), { where: w })}
+              onAbout={(a) => answer(6, aboutAnswer(a), { about: a })}
+              onEdit={(n) => {
+                setEditing(true);
+                setStep(n);
+              }}
             />
           )}
         </div>
@@ -158,6 +184,7 @@ export function BespokeFlow({
 function StepsView({
   step,
   answers,
+  details,
   leadWeeks,
   onOccasion,
   onWhen,
@@ -169,9 +196,11 @@ function StepsView({
   where,
   onWhere,
   onAbout,
+  onEdit,
 }: {
   step: FlowStep;
   answers: (string | null)[];
+  details: Details;
   leadWeeks: number;
   onOccasion: (id: OccasionId) => void;
   onWhen: (w: { people: number; date: string }) => void;
@@ -183,6 +212,7 @@ function StepsView({
   where: WhereSettings;
   onWhere: (w: Where) => void;
   onAbout: (a: About) => void;
+  onEdit: (step: number) => void;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -238,6 +268,7 @@ function StepsView({
           <WhenStep
             occasion={answers[0] ?? ""}
             leadWeeks={leadWeeks}
+            start={details.when}
             onDone={(w) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onWhen(w);
@@ -247,6 +278,7 @@ function StepsView({
           <IdeaStep
             formKey={formKey}
             direct={direct}
+            start={details.idea}
             onDone={(idea) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onIdea(idea);
@@ -255,6 +287,7 @@ function StepsView({
         ) : body === 4 ? (
           <TasteStep
             kitchen={kitchen}
+            start={details.taste}
             onDone={(t) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onTaste(t);
@@ -263,6 +296,7 @@ function StepsView({
         ) : body === 5 ? (
           <WhereStep
             settings={where}
+            start={details.where}
             onDone={(w) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onWhere(w);
@@ -270,21 +304,21 @@ function StepsView({
           />
         ) : body === 6 ? (
           <AboutStep
+            start={details.about}
             onDone={(a) => {
               pressed.current = document.activeElement as HTMLElement | null;
               onAbout(a);
             }}
           />
         ) : (
-          // (the summary comes with slice B8)
-          <h1
-            id="bx-step-title"
-            className={styles.stepTitle}
-            tabIndex={-1}
-            data-pop
-          >
-            Your cake
-          </h1>
+          <SummaryStep
+            details={details}
+            town={where.town}
+            onChange={(n, from) => {
+              pressed.current = from;
+              onEdit(n);
+            }}
+          />
         )}
       </div>
     </section>

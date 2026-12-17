@@ -41,12 +41,15 @@ const LINE_MAX = 600;
  */
 export function WhereStep({
   settings,
+  start,
   onDone,
 }: {
   settings: WhereSettings;
+  /** The answer given before (back from the summary): the step opens with it. */
+  start?: Where;
   onDone: (w: Where) => void;
 }) {
-  const [w, setW] = useState<Where>(EMPTY_WHERE);
+  const [w, setW] = useState<Where>(start ?? EMPTY_WHERE);
   const [open, setOpen] = useState(false);
   const sentence = useRef<HTMLButtonElement>(null);
   const pills = useRef<HTMLDivElement>(null);

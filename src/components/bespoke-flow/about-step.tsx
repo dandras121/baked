@@ -30,8 +30,15 @@ const SPOKEN: Record<AboutBlank, string> = {
  * opening its popup; the name, and the e-mail (else the phone), are written in. Neither can be skipped: “summary”
  * shakes the first blank still missing, violet, and opens it (answer 4A), then goes on.
  */
-export function AboutStep({ onDone }: { onDone: (a: About) => void }) {
-  const [a, setA] = useState<About>(EMPTY_ABOUT);
+export function AboutStep({
+  start,
+  onDone,
+}: {
+  /** The answer given before (back from the summary): the step opens with it. */
+  start?: About;
+  onDone: (a: About) => void;
+}) {
+  const [a, setA] = useState<About>(start ?? EMPTY_ABOUT);
   const [open, setOpen] = useState<AboutBlank | null>(null);
   const [shake, setShake] = useState<AboutBlank | null>(null);
   const lines = {

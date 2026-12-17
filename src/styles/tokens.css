@@ -304,6 +304,27 @@
   --header-height: 77px; /* tablet and desktop header bar · Nav / Header — v3 1421:9315 */
   --header-height-compact: 82.5px; /* phone header bar: 150 % of the drawn 55 (Bohoka 2026-12-10) · 1461:9222 (tablet uses --header-height since 2026-10-31) */
 
+  /* @group The new bespoke enquiry (Bohoka 2026-12-16, Figma 1889:14538 …) */
+  --colour-party-1: #ff0000; /* “Kid’s party” letters, as drawn · 1868:14496 */
+  --colour-party-2: #2b9732; /* “Kid’s party” letter 2, as drawn · 1868:14496 */
+  --colour-party-3: #ca8300; /* drawn #f49f00, darker for 3 : 1 as large text (§10.13) · 1868:14496 */
+  --colour-party-4: #7501cd; /* “Kid’s party” letter 4, as drawn · 1868:14496 */
+  --colour-party-5: #00a1a4; /* drawn #00b2b5, darker for 3 : 1 · 1868:14496 */
+  --colour-party-6: #69a100; /* drawn #75b400, darker for 3 : 1 · 1868:14496 */
+  --colour-party-7: #f46500; /* drawn #ff6a00, darker for 3 : 1 · 1868:14496 */
+  --colour-party-8: #f600ff; /* “Kid’s party” letter 8, as drawn · 1868:14496 */
+  --colour-party-9: #ff3939; /* “Kid’s party” letter 9, as drawn · 1868:14496 */
+  --colour-joke-red: #ff0000; /* the red letter of the occasion cards' jokes · 1868:14496 */
+  --colour-wedding-ink: #000000; /* “Wedding” card title as drawn · 1868:14496 */
+  --colour-adults-ink: #2a2e4a; /* “For adults” card title as drawn · 1868:14496 */
+  --colour-moustache: #6b3f1f; /* the moustache on “For adults” (decorative) · 1868:14496 */
+  --colour-step-todo-line: #e4e0ea; /* step indicator line ahead of the current step · 1889:14749 */
+  --colour-step-todo-disc: #c9c2d3; /* step indicator disc edge ahead of the current step · 1889:14749 */
+  --colour-note-placeholder: #c0c0c0; /* placeholder in the white note boxes, as drawn · 1868:14613, 1890:14538 */
+  --colour-note-soft: #8460c6; /* the summary note's text: accent-soft #c9a7e8 deepened to 4.7 : 1 (DEVIATIONS 11.B) · 1886:15189 */
+  --size-step-number: 10px; /* step indicator number in a disc ahead · 1889:14749 */
+  --size-step-number-now: 11px; /* the current step's number · 1889:14781 */
+
   /* @group Shadows */
   --shadow-card: 0 14px 34px 0 rgb(46 27 69 / 0.12); /* testimonial drop shadow · 701:4792 */
   --shadow-card-inner: inset 0 1px 1.5px 0 rgb(255 255 255 / 0.9); /* testimonial inner highlight · 701:4792 */

@@ -10,7 +10,8 @@ dialog > .panel.panel {
   max-height: none;
   padding: 29px 40px 36px;
   border-radius: 15px;
-  box-shadow: 0 0 26px rgb(217 217 217 / 0.3);
+  box-shadow: 0 0 26px
+    color-mix(in srgb, var(--colour-placeholder) 30%, transparent);
 }
 
 .title {

@@ -161,7 +161,7 @@ function TitleText({ look }: { look?: "wedding" | "kids" }) {
     look === "kids"
       ? party[i]
       : look === "wedding"
-        ? "#000000"
+        ? "var(--colour-wedding-ink)"
         : i < 3
           ? "var(--colour-display)"
           : "var(--colour-accent)";

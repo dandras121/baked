@@ -30,19 +30,49 @@ export function BrideI({ className = "" }: { className?: string }) {
         <path
           d="M30 41c2 3 8 3 10 0M24 62h22M29 70c-2 22-6 46-11 68M41 70c2 22 6 46 11 68M35 72v66"
           fill="none"
-          stroke="#fff"
+          style={{ stroke: "var(--colour-white)" }}
           strokeWidth="1.6"
           strokeLinecap="round"
           opacity="0.6"
         />
         {/* a small bouquet at her waist */}
-        <circle cx="30" cy="63" r="4.5" fill="#fff" opacity="0.8" />
-        <circle cx="37" cy="65" r="4" fill="#fff" opacity="0.7" />
-        <circle cx="33" cy="58" r="3.4" fill="#fff" opacity="0.7" />
+        <circle
+          cx="30"
+          cy="63"
+          r="4.5"
+          style={{ fill: "var(--colour-white)" }}
+          opacity="0.8"
+        />
+        <circle
+          cx="37"
+          cy="65"
+          r="4"
+          style={{ fill: "var(--colour-white)" }}
+          opacity="0.7"
+        />
+        <circle
+          cx="33"
+          cy="58"
+          r="3.4"
+          style={{ fill: "var(--colour-white)" }}
+          opacity="0.7"
+        />
         {/* her head (the i's dot) and a flower in her hair */}
         <circle cx="35" cy="27" r="10.5" fill="currentColor" />
-        <circle cx="27" cy="18" r="3.6" fill="#fff" opacity="0.8" />
-        <circle cx="31" cy="15" r="2.4" fill="#fff" opacity="0.8" />
+        <circle
+          cx="27"
+          cy="18"
+          r="3.6"
+          style={{ fill: "var(--colour-white)" }}
+          opacity="0.8"
+        />
+        <circle
+          cx="31"
+          cy="15"
+          r="2.4"
+          style={{ fill: "var(--colour-white)" }}
+          opacity="0.8"
+        />
       </svg>
     </span>
   );
@@ -59,7 +89,7 @@ export function Moustache({ className = "" }: { className?: string }) {
     >
       <path
         d="M50 11C45 5 33 2 24 9 17 15 9 17 2 10c1 12 15 20 29 14 8-3 14-7 19-8 5 1 11 5 19 8 14 6 28-2 29-14-7 7-15 5-22-1-9-7-21-4-26 2Z"
-        fill="#6b3f1f"
+        style={{ fill: "var(--colour-moustache)" }}
       />
     </svg>
   );

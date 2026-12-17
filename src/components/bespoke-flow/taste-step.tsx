@@ -34,13 +34,16 @@ const SPOKEN: Record<TasteBlank, string> = {
  */
 export function TasteStep({
   kitchen,
+  start,
   onDone,
 }: {
+  /** The answer given before (back from the summary): the step opens with it. */
+  start?: Taste;
   /** Settings → the kitchen also handles, as words. */
   kitchen: string[];
   onDone: (taste: Taste) => void;
 }) {
-  const [t, setT] = useState<Taste>(EMPTY_TASTE);
+  const [t, setT] = useState<Taste>(start ?? EMPTY_TASTE);
   const [open, setOpen] = useState<TasteBlank | null>(null);
   const lines = {
     sponge: useRef<HTMLButtonElement>(null),

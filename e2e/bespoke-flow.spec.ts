@@ -1064,3 +1064,136 @@ test("Nice to meet you: a phone alone is written in; with reduced motion nothing
     ),
   ).toBe(0);
 });
+
+async function toSummary(page: Page) {
+  await toAbout(page);
+  await page.getByRole("button", { name: NAME }).click();
+  const name = page.getByRole("dialog", { name: "Your name?" });
+  await name.getByRole("textbox", { name: "Full name" }).fill("Mairi Sinclair");
+  await name.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: REACH }).click();
+  const reach = page.getByRole("dialog", { name: "How can I reach you?" });
+  await reach
+    .getByRole("textbox", { name: "Email" })
+    .fill("mairi@example.co.uk");
+  await reach.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "summary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cake." }),
+  ).toBeFocused();
+}
+const bit = (page: Page, key: string) => page.locator(`[data-answer=${key}]`);
+const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .every((a) => a.playState !== "running"),
+  );
+
+test("Your cake: the summary reads every answer, open ones as ???; tapping one goes to its step and comes back", async ({
+  page,
+}) => {
+  // The whole enquiry, then three changes: longer than one step's test.
+  test.slow();
+  await toSummary(page);
+  await settled(page);
+  const sentence = page.locator("p", { has: bit(page, "occasion") });
+  await expect(bit(page, "occasion")).toHaveText(/^just because ✦/);
+  await expect(bit(page, "people")).toHaveText(/^12 people/);
+  await expect(sentence).toContainText("cake for 12 people");
+  await expect(bit(page, "sponge")).toHaveText(/^vanilla/);
+  await expect(bit(page, "filling")).toHaveText(/^salted caramel/);
+  await expect(bit(page, "avoid")).toHaveText(/^nothing/);
+  await expect(sentence).toContainText("to avoid, collected in");
+  // The budget was never moved: an open answer, still tappable.
+  await expect(bit(page, "budget")).toHaveAccessibleName(
+    "not answered yet — fill it in",
+  );
+  await expect(page.getByText(/^plus/)).toHaveText(
+    "plus your idea — change it",
+  );
+  await expect(page.getByText(/^I’ll reply to/)).toHaveText(
+    "I’ll reply to mairi@example.co.uk — change it within 24 hours. Nothing is booked or paid yet.",
+  );
+  await expect(steps(page)).toContainText("Mairi Sinclair");
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+      .violations,
+  ).toEqual([]);
+  for (const key of ["occasion", "filling", "budget"]) {
+    const box = (await bit(page, key).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+
+  // A taste answer: back on The taste., with its answers; Continue comes straight back.
+  await bit(page, "filling").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "The taste." }),
+  ).toBeFocused();
+  await expect(page.locator("[data-answer=sponge]")).toHaveText("vanilla");
+  // The steps after it keep their answers on the indicator.
+  await expect(steps(page)).toContainText("Mairi Sinclair");
+  await line(page, FILLING).click();
+  await page.getByRole("button", { name: "Lemon curd", exact: true }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cake." }),
+  ).toBeFocused();
+  await expect(bit(page, "filling")).toHaveText(/^lemon curd/);
+
+  // The open budget: Where & how much?, the slider; back with the amount.
+  await bit(page, "budget").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Where & how much?" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "I’ll collect it from Linda" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await budget(page).fill("25000");
+  await page
+    .getByRole("button", { name: "Let’s get to know eachother" })
+    .click();
+  await expect(bit(page, "budget")).toHaveText(/^£250/);
+
+  // The e-mail: Nice to meet you, with both answers in.
+  await page.getByRole("button", { name: /^mairi@example\.co\.uk/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Nice to meet you." }),
+  ).toBeFocused();
+  await expect(page.locator("[data-answer=name]")).toHaveText("Mairi Sinclair");
+  await page.getByRole("button", { name: "summary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cake." }),
+  ).toBeFocused();
+
+  // Sending is slice B8b: for now the page says plainly that nothing was sent.
+  await page.getByRole("button", { name: "Send it to Linda" }).click();
+  await expect(page.getByRole("status")).toContainText("Not sent yet");
+});
+
+test("Your cake: back on the idea, the words are there again; with reduced motion nothing waves", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toSummary(page);
+  expect(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === "running")
+          .length,
+    ),
+  ).toBe(0);
+  await bit(page, "idea").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: IDEA }),
+  ).toBeFocused();
+  await expect(idea(page)).toHaveValue("Lilac and gold");
+  await idea(page).fill("Lilac and gold, three tiers");
+  await moveOn(page).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cake." }),
+  ).toBeFocused();
+  await expect(steps(page)).toContainText("Lilac and gold, three…");
+});

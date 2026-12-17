@@ -22,7 +22,8 @@
   height: calc(246 * var(--u));
   border-radius: 15px;
   background: var(--colour-white);
-  box-shadow: 0 0 26px rgb(217 217 217 / 0.38);
+  box-shadow: 0 0 26px
+    color-mix(in srgb, var(--colour-placeholder) 38%, transparent);
 }
 
 .text {
@@ -41,7 +42,7 @@
 }
 
 .text::placeholder {
-  color: #c0c0c0;
+  color: var(--colour-note-placeholder);
   opacity: 1;
 }
 

@@ -8,7 +8,8 @@ dialog > .panel.panel {
   max-height: none;
   padding: 0;
   border-radius: 15px;
-  box-shadow: 0 0 26px rgb(217 217 217 / 0.3);
+  box-shadow: 0 0 26px
+    color-mix(in srgb, var(--colour-placeholder) 30%, transparent);
 }
 
 dialog > .panel.people {
@@ -101,7 +102,8 @@ dialog > .panel.people {
   border: 0;
   border-radius: 100px;
   background: var(--colour-white);
-  box-shadow: 0 0 5.55px rgb(217 217 217 / 0.5);
+  box-shadow: 0 0 5.55px
+    color-mix(in srgb, var(--colour-placeholder) 50%, transparent);
   appearance: none;
 }
 
@@ -111,7 +113,8 @@ dialog > .panel.people {
   border: 0;
   border-radius: 100px;
   background: var(--colour-white);
-  box-shadow: 0 0 5.55px rgb(217 217 217 / 0.5);
+  box-shadow: 0 0 5.55px
+    color-mix(in srgb, var(--colour-placeholder) 50%, transparent);
 }
 
 .slider:focus-visible {
@@ -148,7 +151,7 @@ dialog > .panel.when {
 
 /* The order's month calendar (DayPicker) as drawn in the popup: plain bordered days, 56 square, 8 apart. */
 .calendar {
-  --public-edge: rgb(36 27 51 / 0.16);
+  --public-edge: var(--colour-line-button);
   --public-lift: none;
   margin-top: 25px;
 }
@@ -186,7 +189,7 @@ dialog > .panel.when {
 
 .calendar #calendar-caption {
   margin-top: 18px;
-  color: #6f6579;
+  color: var(--colour-body);
   font: 400 13px / 20px var(--font-ui);
 }
 

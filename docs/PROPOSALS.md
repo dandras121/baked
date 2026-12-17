@@ -443,3 +443,10 @@ Bohoka’s decision is added when he gives it (“jó” = keep, “ne legyen”
 | 11.B | B7 the checks and errors of About you (note 1893:14777) | The old form's rules and words: “Add your name — between 2 and 80 characters.”, “Add an email address or a phone number so I can reply.”, “That email address does not look right — check it for a typo.”, the phone line, “Add a phone number so I can ring you”; each under its field (ANIM-19), the popup stays open; Enter keeps the answer too | `src/components/bespoke-flow/about-answers.ts`, `about-popups.tsx` |
 | 11.B | B7 the shake (note: „lilán megrázza és megnyitja”) | The missing blank's three marks shake sideways for 0.45 s (transform), then its popup opens; reduced motion: it opens at once | `about-step.tsx` / `.module.css` |
 | 11.B | B7 the indicator's answer for step 6 (no doc row) | The name as typed | `about-answers.ts` |
+| 11.B | B8a tap an answer to change it (note 1893:14777: „bármire rákoppint, visszaviszi”) | The step opens with every answer given before; its own button (Continue, …) comes straight back to the summary, not to the next step | `flow.tsx`, each step's `start` |
+| 11.B | B8a the occasion in the sentence (only “wedding” drawn) | “A wedding / kid’s party / grown-up / just because ✦ cake” | `summary.ts` |
+| 11.B | B8a the date in the sentence (drawn “12 June”) | As step 2 writes it (answer 2A): “12.06.27” | `summary.ts` |
+| 11.B | B8a “Linda’s choice”, collecting, open answers (not drawn) | “Linda’s choice of sponge” (no “a”); “collected in {town}”; ??? for Not sure yet and the untouched budget, tappable | `summary.ts`, `summary-step.tsx` |
+| 11.B | B8a the plus line (drawn “your notes and 2 pictures”) | Each part its own tap: “your idea” (step 3), “your notes” (step 4), “N pictures” (step 3) | `summary.ts` |
+| 11.B | B8a the e-mail in the reply line | A text link (colour only, 44 px hit area) back to Nice to meet you | `summary-step.tsx` |
+| 11.B | B8a the indicator while changing an answer | The steps after the current one keep their answers (ticked) | `steps.ts` |

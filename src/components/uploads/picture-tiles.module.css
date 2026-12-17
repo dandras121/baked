@@ -178,7 +178,8 @@
 .root[data-look="scattered"] :is(.add, .retry, .thumb) {
   border-radius: 15px;
   background: var(--colour-white);
-  box-shadow: 0 0 26px rgb(217 217 217 / 0.4);
+  box-shadow: 0 0 26px
+    color-mix(in srgb, var(--colour-placeholder) 40%, transparent);
 }
 
 .root[data-look="scattered"] .add {

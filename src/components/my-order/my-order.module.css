@@ -181,8 +181,8 @@
 .lines[data-more]:not([data-end]) {
   mask-image: linear-gradient(
     to bottom,
-    #000 calc(100% - var(--peek, 40px)),
-    rgb(0 0 0 / 0.3)
+    black calc(100% - var(--peek, 40px)),
+    color-mix(in srgb, black 30%, transparent)
   );
 }
 

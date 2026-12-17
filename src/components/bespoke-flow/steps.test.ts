@@ -76,3 +76,20 @@ describe("occasions", () => {
     expect(c[10]).toBe(PARTY_COLOURS[8]);
   });
 });
+
+describe("the indicator, back from the summary", () => {
+  it("keeps the later answers", () => {
+    const items = stepperItems(3, [
+      "Wedding",
+      "80 people · 12.06.27",
+      "Lilac",
+      "Vanilla · Lemon curd",
+    ]);
+    expect(items[3]).toEqual({
+      n: 4,
+      state: "done",
+      text: "Vanilla · Lemon curd",
+    });
+    expect(items[4]).toEqual({ n: 5, state: "todo", text: "Where & budget" });
+  });
+});

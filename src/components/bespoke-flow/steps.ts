@@ -27,7 +27,8 @@ export type StepperItem =
 
 /**
  * The indicator for `step` (1–7): a step behind shows the customer's own answer (`answers[n - 1]`; its name while
- * there is none yet), the current one its name in bold, the ones ahead their names in grey.
+ * there is none yet), the current one its name in bold, the ones ahead their names in grey — or their answers, once
+ * given (back on a step from the summary).
  */
 export function stepperItems(
   step: FlowStep,
@@ -37,6 +38,9 @@ export function stepperItems(
     const n = i + 1;
     if (n < step) return { n, state: "done", text: answers[i] || name };
     if (n === step) return { n, state: "now", text: name };
+    // Back on a step from the summary (B8a): the ones answered after it keep their answers.
+    const kept = answers[i];
+    if (kept) return { n, state: "done", text: kept };
     return { n, state: "todo", text: name };
   });
 }
@@ -83,19 +87,11 @@ export type OccasionId = (typeof OCCASIONS)[number]["id"];
 
 /**
  * The Kid's party colours, letter by letter, as drawn; the four lightest a touch darker so each meets 3:1 on white
- * as large text (#f49f00 → #ca8300, #00b2b5 → #00a1a4, #75b400 → #69a100, #ff6a00 → #f46500; SITE-FLOWS §10.13).
+ * as large text (tokens.css, SITE-FLOWS §10.13).
  */
-export const PARTY_COLOURS = [
-  "#ff0000",
-  "#2b9732",
-  "#ca8300",
-  "#7501cd",
-  "#00a1a4",
-  "#69a100",
-  "#f46500",
-  "#f600ff",
-  "#ff3939",
-] as const;
+export const PARTY_COLOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+  (n) => `var(--colour-party-${n})`,
+);
 
 /** The colour of each letter of `text` in party colours: a space has none, an apostrophe its letter's (as drawn). */
 export function partyColours(text: string): (string | null)[] {

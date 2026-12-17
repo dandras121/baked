@@ -88,8 +88,10 @@
   border: calc(4 * var(--u)) solid var(--colour-white);
   background: var(--colour-placeholder);
   box-shadow:
-    0 0 calc(26.7 * var(--u)) rgb(217 217 217 / 0.46),
-    0 0 calc(26.7 * var(--u)) rgb(217 217 217 / 0.46);
+    0 0 calc(26.7 * var(--u))
+      color-mix(in srgb, var(--colour-placeholder) 46%, transparent),
+    0 0 calc(26.7 * var(--u))
+      color-mix(in srgb, var(--colour-placeholder) 46%, transparent);
   opacity: 0;
 }
 
@@ -158,7 +160,7 @@
   min-width: 12px;
   height: 1px;
   border-radius: 1px;
-  background: #e4e0ea;
+  background: var(--colour-step-todo-line);
 }
 
 /* Violet up to the current step. */
@@ -183,9 +185,9 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border: 1px solid #c9c2d3;
+  border: 1px solid var(--colour-step-todo-disc);
   border-radius: 50%;
-  font-size: 10px;
+  font-size: var(--size-step-number);
   font-weight: 600;
   line-height: 1;
 }
@@ -217,7 +219,7 @@ li[data-state="now"] .disc {
   border: 0;
   background: var(--colour-ink);
   color: var(--colour-ink-inverse);
-  font-size: 11px;
+  font-size: var(--size-step-number-now);
 }
 
 /* “Start enquiry”, 189 × 50 as drawn (44 px either side of the words). */

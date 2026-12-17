@@ -60,7 +60,7 @@
 }
 
 .red {
-  color: #ff0000;
+  color: var(--colour-joke-red);
 }
 
 /* The baseline lies 0.145 em above these boxes' foot (Fraunces at line height 1, measured). */
@@ -168,7 +168,8 @@
   border: 0;
   border-radius: calc(15 * var(--u));
   background: var(--colour-white);
-  box-shadow: 0 0 calc(26 * var(--u)) rgb(217 217 217 / 0.25);
+  box-shadow: 0 0 calc(26 * var(--u))
+    color-mix(in srgb, var(--colour-placeholder) 25%, transparent);
   text-align: left;
   cursor: pointer;
 }
@@ -205,11 +206,11 @@
 }
 
 .wedding {
-  color: #000000;
+  color: var(--colour-wedding-ink);
 }
 
 .adults {
-  color: #2a2e4a;
+  color: var(--colour-adults-ink);
 }
 
 .else {

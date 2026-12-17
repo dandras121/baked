@@ -30,6 +30,8 @@ export type PicturesState = {
   pending: number;
   /** The pictures that came with the form and are still in it. */
   kept?: string[];
+  /** The uploaded ones (not the kept), with name and thumbnail: shown again when the form comes back (`restore`). */
+  shown?: { id: string; name: string; thumb: string }[];
 };
 
 type Answer = { id: string; name: string; thumb: string } | { error: string };
@@ -111,6 +113,7 @@ export function PictureTiles({
   direct,
   onChange,
   kept = [],
+  restore = [],
   look,
 }: {
   /**
@@ -120,6 +123,8 @@ export function PictureTiles({
   look?: "scattered";
   /** Pictures that came with the form (Add an order from an enquiry, §9.6): shown first, counted in the three. */
   kept?: { id: string; name: string; thumb: string }[];
+  /** Pictures this form already uploaded (the new bespoke flow, back on its step): shown as done; × removes them. */
+  restore?: { id: string; name: string; thumb: string }[];
   purpose: "enquiry" | "complaint" | "order";
   /** The form's key (made on first use): the server binds each picture to it. */
   formKey: () => string;
@@ -127,8 +132,8 @@ export function PictureTiles({
   direct: BlobMode;
   onChange: (state: PicturesState) => void;
 }) {
-  const [first] = useState<Tile[]>(() =>
-    kept.map((k) => ({
+  const [first] = useState<Tile[]>((): Tile[] => [
+    ...kept.map((k) => ({
       key: k.id,
       name: k.name,
       file: null,
@@ -138,7 +143,16 @@ export function PictureTiles({
       thumb: k.thumb,
       kept: true,
     })),
-  );
+    ...restore.map((k) => ({
+      key: k.id,
+      name: k.name,
+      file: null,
+      status: "done" as const,
+      progress: 1,
+      id: k.id,
+      thumb: k.thumb,
+    })),
+  ]);
   const [tiles, setTiles] = useState<Tile[]>(first);
   const [notice, setNotice] = useState<PickNotice | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -156,6 +170,9 @@ export function PictureTiles({
       ids: next.filter((t) => t.status === "done" && !t.kept).map((t) => t.id!),
       pending: next.filter((t) => t.status === "uploading").length,
       kept: next.filter((t) => t.kept).map((t) => t.id!),
+      shown: next
+        .filter((t) => t.status === "done" && !t.kept)
+        .map((t) => ({ id: t.id!, name: t.name, thumb: t.thumb ?? "" })),
     });
   }
 

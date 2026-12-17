@@ -10,13 +10,14 @@ import type { BlobMode } from "@/lib/storage";
 import { PICTURE_COPY } from "@/lib/uploads/rules";
 import { countCharacters } from "@/lib/words";
 import { IDEA_MAX } from "./idea-answer";
+import type { Picture } from "./summary";
 import flow from "./flow.module.css";
 import styles from "./idea-step.module.css";
 
 /** The character count from which the box says how many are left. */
 const COUNT_FROM = IDEA_MAX - 80;
 
-export type Idea = { text: string; pictures: string[] };
+export type Idea = { text: string; pictures: Picture[] };
 
 /**
  * Step 3, “The cake as you imagined it.” (1868:14613): the idea in the customer's own words, and up to three
@@ -27,16 +28,20 @@ export type Idea = { text: string; pictures: string[] };
 export function IdeaStep({
   formKey,
   direct,
+  start,
   onDone,
 }: {
   formKey: () => string;
   direct: BlobMode;
+  /** The answer given before (back from the summary): the words and pictures are there again. */
+  start?: Idea;
   onDone: (idea: Idea) => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(start?.text ?? "");
   const [pictures, setPictures] = useState<PicturesState>({
-    ids: [],
+    ids: start?.pictures.map((p) => p.id) ?? [],
     pending: 0,
+    shown: start?.pictures ?? [],
   });
   const [problem, setProblem] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -56,7 +61,7 @@ export function IdeaStep({
       return;
     }
     setWaiting(false);
-    onDone({ text: text.trim(), pictures: now.ids });
+    onDone({ text: text.trim(), pictures: now.shown ?? [] });
   };
 
   return (
@@ -102,6 +107,7 @@ export function IdeaStep({
       <div className={styles.tiles}>
         <PictureTiles
           look="scattered"
+          restore={start?.pictures}
           purpose="enquiry"
           formKey={formKey}
           direct={direct}

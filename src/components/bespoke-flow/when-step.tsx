@@ -36,19 +36,24 @@ const NEXT_POPUP_MS = 220;
 export function WhenStep({
   occasion,
   leadWeeks,
+  start,
   onDone,
 }: {
   occasion: string;
   leadWeeks: number;
+  /** The answer given before (back from the summary): the step opens with it. */
+  start?: { people: number; date: CalendarDate };
   onDone: (a: { people: number; date: CalendarDate }) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const sentence = useRef<HTMLButtonElement>(null);
   const [hint, setHint] = useState(false);
-  const [a, setA] = useState<WhenAnswers>({ people: null, date: null });
+  const [a, setA] = useState<WhenAnswers>(
+    start ?? { people: null, date: null },
+  );
   const [open, setOpen] = useState<Blank | null>(null);
   /** Once the sentence has been pressed, the hint has done its job and goes. */
-  const [touched, setTouched] = useState(false);
+  const [touched, setTouched] = useState(!!start);
   const later = useRef(0);
   useEffect(() => () => clearTimeout(later.current), []);
 
