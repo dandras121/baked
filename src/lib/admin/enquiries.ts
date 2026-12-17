@@ -1,6 +1,7 @@
 // Enquiries (§9.10; 936:8383, phone 1251:9371): the statuses, the filters, the header and the row words — the rules
 // that need no database.
 import type { EnquiryAnswers } from "@/lib/bespoke";
+import { flowDetailRows, isFlowAnswers } from "@/lib/bespoke-flow";
 import { EMPTY_FORM, type AddOrderForm } from "@/lib/admin/add-order";
 import { isUkPostcode, normalisePostcode } from "@/lib/handover";
 import { phoneForPeople } from "@/lib/phone";
@@ -143,6 +144,7 @@ export function detailRows(
   a: Partial<EnquiryAnswers>,
   today: CalendarDate,
 ): [string, string][] {
+  if (isFlowAnswers(a)) return flowDetailRows(a, detailDate(a, today));
   const where = [a.area, a.venue?.trim()].filter(Boolean).join(" · ");
   const rows: [string, string][] = [
     ["Occasion", or(a.occasion)],
@@ -185,6 +187,7 @@ export const photosLabel = (n: number) =>
 export const DETAIL_WORDS = {
   asked: "What they asked for",
   words: "In their words",
+  notes: "Their notes",
   next: "What next",
   reply: "Reply by email",
   replyNote: (first: string, reference: string) =>
@@ -250,7 +253,11 @@ export function orderFromEnquiry(e: {
     address: town ? parts.join(", ") : rest,
     town,
     postcode,
-    what: (a.anything ?? "").trim().slice(0, 300),
+    // The new flow's sponge and filling go with the idea (Proposal 11.B8b).
+    what: [(a.anything ?? "").trim(), isFlowAnswers(a) ? a.flavour.trim() : ""]
+      .filter(Boolean)
+      .join(" — ")
+      .slice(0, 300),
     allergyNote: (a.dietary ?? [])
       .filter((d) => d !== "None")
       .join(", ")

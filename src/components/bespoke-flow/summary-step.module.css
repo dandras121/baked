@@ -107,8 +107,27 @@
   color: var(--colour-accent);
 }
 
-.notYet {
+.notice {
+  margin: 0;
   color: var(--colour-error);
+  font: 400 16px / 1.25 var(--font-ui);
+}
+
+.notice:empty {
+  display: none;
+}
+
+.notice:not(:empty) {
+  margin-top: calc(14 * var(--u));
+}
+
+/* Never seen or reached (§7.1): off the screen, out of the tab order, hidden from screen readers. */
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 /* ---- The tilted note on the left, with its red “!” (1886:15188 …) ---- */

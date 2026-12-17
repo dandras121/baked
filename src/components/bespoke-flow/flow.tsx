@@ -25,6 +25,7 @@ import type { Details } from "./summary";
 import { type About, aboutAnswer } from "./about-answers";
 import { type Taste, tasteAnswer } from "./taste-answers";
 import type { BlobMode } from "@/lib/storage";
+import type { sendFlowEnquiry } from "@/app/(site)/bespoke/actions";
 import {
   type FlowStep,
   INTRO,
@@ -50,6 +51,7 @@ export function BespokeFlow({
   kitchen,
   where,
   direct,
+  send,
 }: {
   leadWeeks: number;
   /** Settings → the kitchen also handles, as words (step 4's avoid popup). */
@@ -58,6 +60,8 @@ export function BespokeFlow({
   where: WhereSettings;
   /** Pictures upload straight to the Blob store (and how), or through the site. */
   direct: BlobMode;
+  /** Send it to Linda (the server action, slice B8b). */
+  send: typeof sendFlowEnquiry;
 }) {
   const [step, setStep] = useState<FlowStep>(INTRO);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
@@ -163,6 +167,21 @@ export function BespokeFlow({
               where={where}
               onWhere={(w) => answer(5, whereAnswer(w), { where: w })}
               onAbout={(a) => answer(6, aboutAnswer(a), { about: a })}
+              onSend={(honeypot) =>
+                send({
+                  details,
+                  formKey: keyOf(),
+                  pictures: details.idea?.pictures.map((p) => p.id) ?? [],
+                  // Came from a gallery photo (“Inspired by”, §7.1): the page's ?inspired=, kept with the enquiry.
+                  inspired:
+                    Number(
+                      new URLSearchParams(window.location.search).get(
+                        "inspired",
+                      ),
+                    ) || null,
+                  honeypot,
+                })
+              }
               onEdit={(n) => {
                 setEditing(true);
                 setStep(n);
@@ -197,6 +216,7 @@ function StepsView({
   onWhere,
   onAbout,
   onEdit,
+  onSend,
 }: {
   step: FlowStep;
   answers: (string | null)[];
@@ -213,6 +233,7 @@ function StepsView({
   onWhere: (w: Where) => void;
   onAbout: (a: About) => void;
   onEdit: (step: number) => void;
+  onSend: (honeypot: string) => Promise<{ notice: string } | undefined>;
 }) {
   /** The step whose parts are on screen (behind `step` while they leave). */
   const [body, setBody] = useState(step);
@@ -318,6 +339,7 @@ function StepsView({
               pressed.current = from;
               onEdit(n);
             }}
+            onSend={onSend}
           />
         )}
       </div>

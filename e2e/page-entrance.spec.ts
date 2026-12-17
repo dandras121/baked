@@ -499,7 +499,8 @@ test("the old page's copy is seen only with its pictures in: the footer's wordma
       false,
     );
   });
-  await page.goto("/bespoke");
+  // A long page, scrolled to the foot (/bespoke on a desktop is the new flow's short first step since slice B8b).
+  await page.goto("/faq");
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(400);

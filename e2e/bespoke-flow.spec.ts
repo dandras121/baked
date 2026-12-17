@@ -1,8 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
 import sharp from "sharp";
+import { connect } from "../src/db/client";
+import { enquiries, mailSends } from "../src/db/schema";
 
-// The new bespoke enquiry, desktop first (Bohoka 2026-12-16), built at /bespoke/new till it can send (slice B8).
+// The new bespoke enquiry, desktop first (Bohoka 2026-12-16): /bespoke from 1120 px since slice B8b (answer 3A).
 // B1: “Let's get started” (the pictures pop in round the page once it has opened) and the first step sliding in
 // from the right with the step indicator.
 test.beforeEach(({}, testInfo) => {
@@ -15,7 +18,7 @@ const IDEA = "The cake as you imagined it.";
 test("Let's get started: words and button, then the pictures pop in round the page", async ({
   page,
 }) => {
-  await page.goto("/bespoke/new");
+  await page.goto("/bespoke");
   await expect(
     page.getByRole("heading", { level: 1, name: "Let’s get started !" }),
   ).toBeVisible();
@@ -56,9 +59,6 @@ test("Let's get started: words and button, then the pictures pop in round the pa
       ),
     )
     .toBe(true);
-  expect(
-    await page.locator('meta[name="robots"]').getAttribute("content"),
-  ).toMatch(/noindex/);
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
 });
@@ -66,7 +66,7 @@ test("Let's get started: words and button, then the pictures pop in round the pa
 test("Start enquiry: the first step slides in from the right with the step indicator", async ({
   page,
 }) => {
-  await page.goto("/bespoke/new");
+  await page.goto("/bespoke");
   await page.getByRole("button", { name: "Start enquiry" }).click();
   const title = page.getByRole("heading", { level: 1, name: "The occasion." });
   await expect(title).toBeFocused();
@@ -99,7 +99,7 @@ test("reduced motion: the pictures show at once and the step changes at once", a
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/bespoke/new");
+  await page.goto("/bespoke");
   await expect(
     page.getByRole("button", { name: "Start enquiry" }),
   ).toBeVisible();
@@ -133,7 +133,7 @@ test("reduced motion: the pictures show at once and the step changes at once", a
 
 // B2: The occasion.
 async function toOccasion(page: Page) {
-  await page.goto("/bespoke/new");
+  await page.goto("/bespoke");
   await page.getByRole("button", { name: "Start enquiry" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "The occasion." }),
@@ -558,7 +558,7 @@ test("Your idea: the box, the headings and three scattered picture cards, where 
   );
   // Positions on the 1280 frame (body y = frame y − 54 + the indicator).
   const box = (await page
-    .locator("[data-writable]:has(textarea)")
+    .locator("[data-body] [data-writable]:has(textarea)")
     .boundingBox())!;
   expect(Math.round(box.x)).toBe(69);
   expect(Math.round(box.width)).toBe(434);
@@ -614,7 +614,7 @@ test("Your idea as a picture only: it uploads into the first card and counts in 
     .jpeg()
     .toBuffer();
   await page
-    .locator('input[type="file"]')
+    .locator('[data-body] input[type="file"]')
     .setInputFiles({ name: "lilac.jpg", mimeType: "image/jpeg", buffer });
   await moveOn(page).click();
   // It waits for the upload, then goes on by itself.
@@ -766,7 +766,7 @@ test("The taste: a long answer sets its sentence smaller, clear of the note", as
   await page.mouse.move(5, 5);
   await page.waitForTimeout(600);
   const note = (await page
-    .locator("[data-writable]:has(textarea)")
+    .locator("[data-body] [data-writable]:has(textarea)")
     .boundingBox())!;
   const box = (await line(page, FILLING).boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(671);
@@ -1167,10 +1167,6 @@ test("Your cake: the summary reads every answer, open ones as ???; tapping one g
   await expect(
     page.getByRole("heading", { level: 1, name: "Your cake." }),
   ).toBeFocused();
-
-  // Sending is slice B8b: for now the page says plainly that nothing was sent.
-  await page.getByRole("button", { name: "Send it to Linda" }).click();
-  await expect(page.getByRole("status")).toContainText("Not sent yet");
 });
 
 test("Your cake: back on the idea, the words are there again; with reduced motion nothing waves", async ({
@@ -1196,4 +1192,78 @@ test("Your cake: back on the idea, the words are there again; with reduced motio
     page.getByRole("heading", { level: 1, name: "Your cake." }),
   ).toBeFocused();
   await expect(steps(page)).toContainText("Lilac and gold, three…");
+});
+
+test("Send it to Linda: saved with its answers, e-mail 6 queued without the words typed, Your enquiry reads them all", async ({
+  page,
+}) => {
+  test.slow();
+  await toSummary(page);
+  await page.getByRole("button", { name: "Send it to Linda" }).click();
+  await expect(page).toHaveURL(/\/bespoke\/sent\?ref=/, { timeout: 15_000 });
+  const ref = new URL(page.url()).searchParams.get("ref")!;
+  const { db, close } = connect();
+  let token = "";
+  try {
+    const [row] = await db
+      .select()
+      .from(enquiries)
+      .where(eq(enquiries.reference, ref));
+    token = row.token;
+    expect(row).toMatchObject({
+      status: "new",
+      name: "Mairi Sinclair",
+      email: "mairi@example.co.uk",
+      // The budget was never moved: sent with gaps.
+      withGaps: true,
+    });
+    expect(row.answers).toMatchObject({
+      v: 2,
+      occasion: "Just because",
+      servings: "12 people",
+      handover: "collect",
+      sponge: "Vanilla",
+      filling: "Salted caramel",
+      dietary: ["None"],
+      anything: "Lilac and gold",
+      budgetPence: null,
+    });
+    const [six] = await db
+      .select()
+      .from(mailSends)
+      .where(eq(mailSends.key, `enquiry:${ref}:6`));
+    expect(six).toMatchObject({
+      to: "mairi@example.co.uk",
+      template: "enquiry-received",
+    });
+    expect(JSON.stringify(six.data)).toContain("Salted caramel");
+    expect(JSON.stringify(six.data)).not.toMatch(/Lilac|Mairi/);
+  } finally {
+    await close();
+  }
+  await page.goto(`/my-enquiry/${token}`);
+  const rows = page.locator("dl");
+  await expect(rows).toContainText("Sponge");
+  await expect(rows).toContainText("Collect from Linda");
+  await expect(rows).toContainText("“Lilac and gold”");
+});
+
+test("/bespoke: the flow from 1120 px, the form below it; /bespoke/new leads to /bespoke", async ({
+  page,
+}) => {
+  await page.goto("/bespoke/new");
+  await expect(page).toHaveURL(/\/bespoke$/);
+  await expect(
+    page.getByRole("button", { name: "Start enquiry" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "My date is still flexible" }),
+  ).toBeHidden();
+  await page.setViewportSize({ width: 1119, height: 900 });
+  await expect(
+    page.getByRole("button", { name: "My date is still flexible" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start enquiry" }),
+  ).toBeHidden();
 });

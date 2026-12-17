@@ -9,6 +9,7 @@ import {
   missing,
   type Enquiry,
 } from "@/lib/bespoke";
+import { flowEmailRows, flowWithGaps, isFlowAnswers } from "@/lib/bespoke-flow";
 import type { CalendarDate } from "@/lib/london-time";
 import { toE164 } from "@/lib/phone";
 import type { connect } from "./client";
@@ -47,6 +48,10 @@ function alertDetail(e: Enquiry, phone: string | null, pictures: number) {
     .replace(/^./, (c) => c.toUpperCase())
     .concat(".");
 }
+
+/** Sent with gaps (§7.1 “send it anyway”; the new flow: Not sure yet or the budget left open). */
+const sentWithGaps = (e: Enquiry) =>
+  isFlowAnswers(e) ? flowWithGaps(e) : missing(e).length > 0;
 
 /**
  * Linda's “New enquiry” alert (§8.3) and e-mail 6 (§8.2; only with an e-mail address), once per reference: when the
@@ -96,9 +101,11 @@ export async function queueEnquiryMails(
           view: {
             reference: v.reference,
             token: v.token,
-            rows: enquiryEmailRows(e, today, v.pictures, v.inspired),
+            rows: isFlowAnswers(e)
+              ? flowEmailRows(e, dateAnswer(e, today), v.pictures, v.inspired)
+              : enquiryEmailRows(e, today, v.pictures, v.inspired),
             callMe: e.callMe,
-            withGaps: missing(e).length > 0,
+            withGaps: sentWithGaps(e),
           },
         },
         to: e.email.trim(),
@@ -147,7 +154,7 @@ export async function saveEnquiry(
         formKey: input.formKey,
         status: input.spam ? "spam" : "new",
         answers,
-        withGaps: missing(e).length > 0,
+        withGaps: sentWithGaps(e),
         callMe: e.callMe,
         name: e.name.trim(),
         email: e.email.trim() || null,

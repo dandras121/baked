@@ -450,3 +450,10 @@ Bohoka’s decision is added when he gives it (“jó” = keep, “ne legyen”
 | 11.B | B8a the plus line (drawn “your notes and 2 pictures”) | Each part its own tap: “your idea” (step 3), “your notes” (step 4), “N pictures” (step 3) | `summary.ts` |
 | 11.B | B8a the e-mail in the reply line | A text link (colour only, 44 px hit area) back to Nice to meet you | `summary-step.tsx` |
 | 11.B | B8a the indicator while changing an answer | The steps after the current one keep their answers (ticked) | `steps.ts` |
+| 11.B | B8b where the flow's answers go (answer 1A: the same table) | The same `answers` JSON with `v: 2`; old keys filled where they mean the same, so old screens keep working; “Nothing” to avoid is stored as the old “None” | `src/lib/bespoke-flow.ts` |
+| 11.B | B8b e-mail 6 rows for the flow (answer 2A: same e-mail, new rows) | Occasion, People, Date, Where (“Bring it to them” / “Collect from Linda”, never the place typed), Budget, Sponge, Filling, To avoid, Pictures, How to reach you | `bespoke-flow.ts` flowEmailRows |
+| 11.B | B8b Your enquiry and the admin detail for the flow | The same pages with People, Sponge, Filling, To avoid; the page quotes “Your idea” and “Notes for Linda”; the admin shows “Their notes” under “In their words” | `bespoke-flow.ts`, `enquiry-detail-screen.tsx` |
+| 11.B | B8b sent with gaps for the flow | A sponge or filling left “Not sure yet”, or the budget never moved | `bespoke-flow.ts` flowWithGaps |
+| 11.B | B8b Turn into an order from a flow enquiry | “What it is” = the idea, then the sponge and filling | `src/lib/admin/enquiries.ts` |
+| 11.B | B8b “Inspired by” on the desktop flow (not drawn) | The gallery photo's id (?inspired=) still goes with the enquiry; the flow shows no card for it yet | `flow.tsx` |
+| 11.B | B8b the send's busy and error states (not drawn) | The button turns busy (“Sending”, UI-03); if nothing was sent, the old form's reason in the error colour under it | `summary-step.tsx` |

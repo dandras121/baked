@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   type Bit,
@@ -9,6 +9,7 @@ import {
   replyLine,
   summaryLines,
 } from "./summary";
+import { CONTACT } from "@/lib/contact";
 import flow from "./flow.module.css";
 import styles from "./summary-step.module.css";
 
@@ -18,20 +19,33 @@ import styles from "./summary-step.module.css";
  * (Proposal 11.B8a). Anything still open shows as ??? and can be tapped too, or sent as it is. Under “Send it to
  * Linda”, where the reply will go; on the left a tilted note: it is only a rough description.
  *
- * Slice B8a: the page and its taps. The send itself (the enquiry saved, e-mail 6, the admin) is slice B8b.
+ * “Send it to Linda” (slice B8b) sends it the old form's way (§7.1): saved, Linda's alert and e-mail 6, then
+ * `/bespoke/sent`. While it goes the button turns busy (UI-03); if nothing was sent, the reason shows under it.
  */
 export function SummaryStep({
   details,
   town,
   onChange,
+  onSend,
 }: {
   details: Details;
   /** Settings → the town, for “collected in Winchburgh”. */
   town: string;
   /** Back to step `step` to change an answer; `from` is the tapped answer (its press plays to the end). */
   onChange: (step: number, from: HTMLElement) => void;
+  /** Sends it (with the hidden field's value); resolves with why nothing was sent, or goes on to the sent page. */
+  onSend: (honeypot: string) => Promise<{ notice: string } | undefined>;
 }) {
-  const [notYet, setNotYet] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [sending, startSending] = useTransition();
+  const honeypot = useRef<HTMLInputElement>(null);
+  const send = () => {
+    setNotice(null);
+    startSending(async () => {
+      const r = await onSend(honeypot.current?.value ?? "");
+      if (r?.notice) setNotice(r.notice);
+    });
+  };
   const lines = summaryLines(details, town);
   const plus = plusBits(details);
   const reply = replyLine(details.about);
@@ -113,15 +127,32 @@ export function SummaryStep({
         </span>
       </div>
       <div className={styles.send} data-out data-pop>
-        <Button onClick={() => setNotYet(true)}>Send it to Linda</Button>
+        <Button
+          onClick={send}
+          busy={sending}
+          busyLabel="Sending"
+          aria-describedby={notice ? "bx-send-notice" : undefined}
+        >
+          Send it to Linda
+        </Button>
       </div>
+      <div className={styles.honeypot} aria-hidden="true">
+        <label htmlFor="bx-ref">Leave this empty</label>
+        <input
+          ref={honeypot}
+          id="bx-ref"
+          name={CONTACT.honeypot}
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+        />
+      </div>
+      <p className={styles.notice} id="bx-send-notice" role="alert">
+        {notice}
+      </p>
       <p className={styles.reply} data-out data-pop>
-        {notYet ? (
-          <span className={styles.notYet} role="status">
-            Not sent yet: sending is still being built (slice B8b) — nothing has
-            left this page.
-          </span>
-        ) : reply ? (
+        {reply ? (
           <>
             {reply.before}
             <button

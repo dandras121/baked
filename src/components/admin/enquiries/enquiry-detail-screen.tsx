@@ -47,6 +47,7 @@ export function EnquiryDetailScreen({
     ? { href: `tel:${row.phone}`, text: phoneForPeople(row.phone) }
     : null;
   const words = a.anything?.trim();
+  const notes = (a as { notes?: string }).notes?.trim();
   const pair = (label: string, value: React.ReactNode, key?: string) => (
     <div className={styles.pair} key={key ?? label}>
       <dt>{label}</dt>
@@ -132,6 +133,13 @@ export function EnquiryDetailScreen({
             <>
               <h2 className={`${styles.label} ${styles.ruled}`}>{W.words}</h2>
               <p className={styles.words}>{words}</p>
+            </>
+          )}
+
+          {notes && (
+            <>
+              <h2 className={`${styles.label} ${styles.ruled}`}>{W.notes}</h2>
+              <p className={styles.words}>{notes}</p>
             </>
           )}
 

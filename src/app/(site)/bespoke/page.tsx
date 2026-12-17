@@ -10,6 +10,7 @@ import { blobMode } from "@/lib/storage";
 import { getSiteSettings } from "@/db/site-settings";
 import { londonDate } from "@/lib/london-time";
 import { sendEnquiry } from "./actions";
+import { ByWidth, NewBespoke } from "@/components/bespoke-flow/by-width";
 
 export const metadata: Metadata = pageMeta({
   path: "/bespoke",
@@ -54,7 +55,8 @@ export default async function Page({
   searchParams: Promise<{ inspired?: string }>;
 }) {
   const settings = await getSiteSettings();
-  return (
+  // From 1120 px the new flow (Bohoka 2026-12-17, answer 3A); below it the form, till the flow's phone design comes.
+  const form = (
     <BespokePage
       settings={settings}
       today={await londonToday()}
@@ -67,4 +69,5 @@ export default async function Page({
       action={sendEnquiry}
     />
   );
+  return <ByWidth flow={<NewBespoke settings={settings} />} form={form} />;
 }

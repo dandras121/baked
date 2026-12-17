@@ -1,0 +1,17 @@
+/*
+ * /bespoke (Bohoka 2026-12-17, answer 3A): from 1120 px the new flow, below it the §7.1 form, till the flow has its
+ * phone and tablet design. Both are on the page (it is prerendered); the one not shown is out of the reading order.
+ */
+.flow {
+  display: none;
+}
+
+@media (min-width: 1120px) {
+  .flow {
+    display: block;
+  }
+
+  .form {
+    display: none;
+  }
+}

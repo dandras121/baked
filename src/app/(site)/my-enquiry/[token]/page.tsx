@@ -5,7 +5,12 @@ import { YourEnquiry } from "@/components/bespoke/enquiry-pages";
 import { connect, databaseUrl } from "@/db/client";
 import { enquiryByToken } from "@/db/enquiry-repo";
 import { getSiteSettings } from "@/db/site-settings";
-import { enquiryPageRows, type EnquiryAnswers } from "@/lib/bespoke";
+import {
+  dateAnswer,
+  enquiryPageRows,
+  type EnquiryAnswers,
+} from "@/lib/bespoke";
+import { flowPageRows, isFlowAnswers } from "@/lib/bespoke-flow";
 import { formatLongDate, londonDate } from "@/lib/london-time";
 import { phoneForPeople } from "@/lib/phone";
 
@@ -39,20 +44,24 @@ export default async function Page({
   if (!found) notFound();
   const settings = await getSiteSettings();
   const today = londonDate(new Date());
+  const answers = found.answers as EnquiryAnswers;
+  const contact = {
+    email: found.email,
+    phone: found.phone ? phoneForPeople(found.phone) : null,
+  };
   return (
     <YourEnquiry
       v={{
         reference: found.reference,
         sent: formatLongDate(londonDate(found.createdAt), today),
-        rows: enquiryPageRows(
-          found.answers as EnquiryAnswers,
-          {
-            email: found.email,
-            phone: found.phone ? phoneForPeople(found.phone) : null,
-          },
-          today,
-          found.pictures,
-        ),
+        rows: isFlowAnswers(answers)
+          ? flowPageRows(
+              answers,
+              contact,
+              dateAnswer(answers, today),
+              found.pictures,
+            )
+          : enquiryPageRows(answers, contact, today, found.pictures),
         inspired: found.inspired,
         email: settings?.email ?? "",
       }}

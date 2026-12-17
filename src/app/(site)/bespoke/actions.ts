@@ -17,6 +17,7 @@ import {
   type EnquiryErrors,
   type MissingKey,
 } from "@/lib/bespoke";
+import { cleanFlowEnquiry, flowErrors } from "@/lib/bespoke-flow";
 import { CONTACT } from "@/lib/contact";
 import { londonDate } from "@/lib/london-time";
 import { mailTransport } from "@/lib/mail/transport";
@@ -112,6 +113,72 @@ export async function sendEnquiry(
   } catch (error) {
     logError("bespoke enquiry", error);
     return { errors: {}, missing: [], notice: ENQUIRY_COPY.failed };
+  } finally {
+    await close();
+  }
+  redirect(
+    `/bespoke/sent?ref=${encodeURIComponent(reference)}&t=${sentToken(`bespoke:${reference}`)}`,
+  );
+}
+
+/**
+ * Send it to Linda (the new flow, slice B8b): the same path as the form — the checks that can never be skipped, the
+ * send limit, the stored enquiry, Linda's alert and e-mail 6, then `/bespoke/sent`. Nothing is missing-checked: the
+ * summary may be sent with open answers (note 1893:14777), kept as “sent with gaps”.
+ */
+export async function sendFlowEnquiry(input: {
+  details: unknown;
+  formKey: string;
+  pictures: string[];
+  inspired: number | null;
+  honeypot: string;
+}): Promise<{ notice: string }> {
+  const settings = await getSiteSettings();
+  const enquiry = cleanFlowEnquiry(input.details);
+  const spam = !!String(input.honeypot ?? "").trim();
+  const now = new Date();
+  const today = londonDate(now);
+  if (!spam) {
+    const errors = flowErrors(enquiry, today);
+    const first = Object.values(errors)[0];
+    if (first) return { notice: first };
+  }
+  const formKey = UUID.test(String(input.formKey))
+    ? input.formKey
+    : crypto.randomUUID();
+  const pictures = Array.isArray(input.pictures)
+    ? input.pictures.map(String).slice(0, 3)
+    : [];
+  const inspired = Number(input.inspired) || null;
+  if (!databaseUrl() || !settings) return { notice: ENQUIRY_COPY.failed };
+  const { db, close } = connect();
+  let reference = "";
+  try {
+    if (
+      !spam &&
+      !(await takeFormSend(
+        db,
+        "bespoke",
+        connectionKey(await clientAddress()),
+        now,
+      ))
+    )
+      return { notice: ENQUIRY_COPY.rateLimit(settings.email) };
+    reference = (
+      await saveEnquiry(
+        db,
+        { enquiry, inspiredId: inspired, formKey, spam, pictures },
+        today,
+        now,
+      )
+    ).reference;
+    if (!spam)
+      await processMail(db, mailTransport(), SITE_URL, now).catch((e) =>
+        logError("enquiry mail", e),
+      );
+  } catch (error) {
+    logError("bespoke flow enquiry", error);
+    return { notice: ENQUIRY_COPY.failed };
   } finally {
     await close();
   }

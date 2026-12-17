@@ -7,6 +7,14 @@ import { addDays, londonDate } from "../src/lib/london-time";
 
 // Slice 7.1a: the bespoke enquiry form (§7.1) — without pictures (7.1b).
 const octet = () => Math.floor(Math.random() * 254) + 1;
+// From 1120 px /bespoke shows the new flow (Bohoka 2026-12-17, answer 3A): the form is tested below it.
+test.beforeEach(({ page }) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) >= 1120,
+    "desktop shows the new flow",
+  );
+});
+
 test.beforeEach(async ({ page }) => {
   await page.setExtraHTTPHeaders({
     "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}`,
@@ -120,12 +128,11 @@ test("redesign (Bohoka 2026-12-11): the title on the left, the questions as open
 test("no field or pill runs off its row or the page, at every width in between (Bohoka 2026-12-11)", async ({
   page,
 }, testInfo) => {
+  // The form shows below 1120 px (answer 3A): the tablet goes through the widths a desktop window passes.
   const widths =
-    testInfo.project.name === "desktop"
-      ? [768, 820, 900, 1024, 1112, 1120, 1180, 1280]
-      : testInfo.project.name === "phone"
-        ? [320, 360, 375, 402, 430]
-        : [1024];
+    testInfo.project.name === "phone"
+      ? [320, 360, 375, 402, 430]
+      : [768, 820, 900, 1024, 1112];
   await page.goto("/bespoke");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -312,7 +319,6 @@ test("Inspired by: from the gallery, removable", async ({ page }) => {
 for (const [w, h] of [
   [402, 902],
   [1024, 1366],
-  [1280, 800],
 ] as const)
   test(`screenshots at ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
