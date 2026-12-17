@@ -280,6 +280,30 @@ export function Overlay({
     };
   }, [open, kind]);
 
+  // A sheet with a field rises above the on-screen keyboard (Bohoka 2026-12-17): while the visible part of the
+  // screen is shorter than the page's layout (the keyboard is up), the panel's bottom sits on that visible edge.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const panel = panelRef.current;
+    if (!open || kind !== "sheet" || !vv || !panel) return;
+    const fit = () => {
+      const kb = Math.max(
+        0,
+        Math.round(window.innerHeight - vv.height - vv.offsetTop),
+      );
+      if (kb > 0) panel.style.setProperty("--keyboard", `${kb}px`);
+      else panel.style.removeProperty("--keyboard");
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      panel.style.removeProperty("--keyboard");
+    };
+  }, [open, kind, mounted]);
+
   // Swipe down on the sheet (ANIM-13).
   const drag = useRef<{
     y: number;
