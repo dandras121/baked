@@ -123,3 +123,31 @@ html[data-flow] [data-page-content] :has([data-bespoke-flow]),
 html:not([data-flow-ready]) body:has([data-bespoke-flow]) [data-page-content] {
   background: var(--colour-white);
 }
+
+/* The site's words are read, not picked up (Bohoka 2026-12-25: „ne tudja őket beolvasni a kurzor … mindig ki akarja
+   őket jelölni”): no text cursor over them and no selecting by drag, double click or a long press — the pages, the
+   cookie bar, My order, every dialog. What is written in keeps both (`:where`, so a component's own cursor wins); links and pressables keep their pointer. The
+   admin keeps plain selecting (admin.module.css). */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+:where(
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"],
+    [type="file"]
+  ),
+  textarea,
+  [contenteditable]:not([contenteditable="false"])
+) {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
