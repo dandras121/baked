@@ -2035,6 +2035,29 @@ test("Let's get started fills the screen: the words in its middle, the larger pi
   }
 });
 
+// Bohoka 2026-12-25: the router keeps /bespoke in the document, hidden, once left; the footer still belongs to
+// every other page.
+test("leaving the flow by a link, the next page has its footer again (and back on /bespoke none)", async ({
+  page,
+}) => {
+  await page.goto("/bespoke");
+  const footerShown = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("[data-site-footer]")].some(
+        (f) =>
+          getComputedStyle(f).display !== "none" &&
+          f.getClientRects().length > 0,
+      ),
+    );
+  await expect.poll(footerShown).toBe(false);
+  await page.locator("[data-site-header] a[href='/']").first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(footerShown).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/bespoke$/);
+  await expect.poll(footerShown).toBe(false);
+});
+
 // Bohoka 2026-12-17: no footer, a little white to scroll, “Back one step” top left, a refresh keeps everything.
 test("the flow has no footer, a few pixels to scroll; Back one step goes back a step, from the first to Let's get started", async ({
   page,

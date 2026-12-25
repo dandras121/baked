@@ -6,14 +6,4 @@
   display: block;
 }
 
-/* The flow has no footer (Bohoka 2026-12-17: „egyáltalán nem kell lábléc”). */
-body:has(.flow) :global([data-site-footer]) {
-  display: none;
-}
-
-/* The flow's ground is white to the very bottom: the room past the frame (the few pixels to scroll, Safari's bars
-   coming and going) showed the page's paper as a heavy grey-lilac strip on a tablet (Bohoka 2026-12-17). */
-body :global([data-page-content]) :global(*):has(.flow),
-body:has(.flow) :global([data-page-content]) {
-  background: var(--colour-white);
-}
+/* No footer and a white ground while the flow is on screen: base.css (`html[data-flow]`). */

@@ -109,6 +109,17 @@ export function BespokeFlow({
   /** Send it to Linda (the server action, slice B8b). */
   send: typeof sendFlowEnquiry;
 }) {
+  // The flow is on screen (by-width.module.css: no footer, a white ground). A flag, not `body:has(.flow)`: the
+  // router keeps a page left behind in the document, hidden (cacheComponents), and the footer went from every page
+  // visited after this one (Bohoka 2026-12-25). Hidden, the flow's effects are cleaned up, so the flag goes with it.
+  useLayoutEffect(() => {
+    const d = document.documentElement.dataset;
+    d.flowReady = "";
+    d.flow = "";
+    return () => {
+      delete d.flow;
+    };
+  }, []);
   const [step, setStep] = useState<FlowStep>(INTRO);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
   /** The answers themselves, so a step opens with them again and the summary reads them (slice B8a). */

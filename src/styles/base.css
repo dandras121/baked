@@ -107,3 +107,19 @@ html[data-lifted] [data-my-order-button] {
 html[data-motion="reduce"] [data-site-header] {
   transition: none;
 }
+
+/* /bespoke's flow (Bohoka 2026-12-17): no footer („egyáltalán nem kell lábléc”) and a white ground to the very bottom
+   (the paper showed as a heavy grey-lilac strip in the room to scroll on a tablet). Only while the flow is on screen:
+   `html[data-flow]` is set by flow.tsx and goes when it is left. A page left behind stays in the document, hidden
+   (cacheComponents), so `:has()` alone hid the footer on every page visited after /bespoke (Bohoka 2026-12-25).
+   Before the flow has started in the browser (the page as the server sent it), the flow being there is enough. */
+html[data-flow] [data-site-footer],
+html:not([data-flow-ready]) body:has([data-bespoke-flow]) [data-site-footer] {
+  display: none;
+}
+
+html[data-flow] [data-page-content],
+html[data-flow] [data-page-content] :has([data-bespoke-flow]),
+html:not([data-flow-ready]) body:has([data-bespoke-flow]) [data-page-content] {
+  background: var(--colour-white);
+}

@@ -32,5 +32,9 @@ export function NewBespoke({ settings }: { settings: Settings | null }) {
 
 /** The flow on every screen (the phone's drawing came 2026-12-17; by-width.module.css). */
 export function ByWidth({ flow }: { flow: ReactNode }) {
-  return <div className={styles.flow}>{flow}</div>;
+  return (
+    <div className={styles.flow} data-bespoke-flow>
+      {flow}
+    </div>
+  );
 }
