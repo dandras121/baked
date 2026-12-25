@@ -2050,7 +2050,7 @@ test("leaving the flow by a link, the next page has its footer again (and back o
       ),
     );
   await expect.poll(footerShown).toBe(false);
-  await page.locator("[data-site-header] a[href='/']").first().click();
+  await page.locator("[data-site-header] a[href='/']:visible").first().click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(footerShown).toBe(true);
   await page.goBack();
