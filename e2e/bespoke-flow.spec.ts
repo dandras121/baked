@@ -678,6 +678,22 @@ async function toIdea(page: Page) {
   ).toBeFocused();
 }
 const idea = (page: Page) => page.getByRole("textbox", { name: "Your idea" });
+/** Where an element is once it has stopped moving (the lift's spring runs frame by frame, not as an animation). */
+async function settledBox(el: Locator) {
+  let last = (await el.boundingBox())!;
+  for (let i = 0; i < 40; i++) {
+    await el.page().waitForTimeout(80);
+    const now = (await el.boundingBox())!;
+    if (
+      Math.abs(now.x - last.x) < 0.2 &&
+      Math.abs(now.y - last.y) < 0.2 &&
+      Math.abs(now.width - last.width) < 0.2
+    )
+      return now;
+    last = now;
+  }
+  return last;
+}
 /** Writes into a text box and lets it go again (it is lifted while written in: the page behind waits). */
 async function write(page: Page, field: Locator, text: string) {
   await field.fill(text);
@@ -2050,6 +2066,8 @@ test("leaving the flow by a link, the next page has its footer again (and back o
       ),
     );
   await expect.poll(footerShown).toBe(false);
+  // (the flow running in the browser)
+  await expect(page.locator("html[data-flow]")).toHaveCount(1);
   await page.locator("[data-site-header] a[href='/']:visible").first().click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(footerShown).toBe(true);
@@ -2289,7 +2307,7 @@ test("the step’s button changes size as a jelly, squashed a little on the way"
   await expect(moveOn(page)).toHaveAttribute("data-face", "go");
 });
 
-test("a text box, pressed, flies to the middle a little larger, the page fading; written in only once it has landed; Escape or a tap beside it puts it back", async ({
+test("a text box, pressed, glides to the middle larger, the page fading; written in at once; Escape or a tap beside it puts it back", async ({
   page,
 }) => {
   await toIdea(page);
@@ -2304,17 +2322,18 @@ test("a text box, pressed, flies to the middle a little larger, the page fading;
   const r0 = (await card.boundingBox())!;
   await page.mouse.click(r0.x + r0.width / 2, r0.y + r0.height / 2);
   await expect(page.locator("html[data-lifted]")).toHaveCount(1);
-  // not yet: the flight first (a tablet's keyboard comes only once it has landed)
-  await page.waitForTimeout(300);
-  await expect(idea(page)).not.toBeFocused();
-  await expect(idea(page)).toBeFocused({ timeout: 1500 });
+  // written in at once, with the press (Bohoka 2026-12-25: no second tap)
+  await expect(idea(page)).toBeFocused({ timeout: 150 });
   // (the pointer off it, so its hover growth, ANIM-05, is not counted)
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(400);
-  const r1 = (await card.boundingBox())!;
+  const r1 = await settledBox(card);
   const vw = page.viewportSize()!.width;
   expect(r1.width / r0.width).toBeGreaterThan(1.0);
-  expect(r1.width / r0.width).toBeLessThanOrEqual(1.121);
+  expect(r1.width / r0.width).toBeLessThanOrEqual(1.401);
+  // the whole box shows, under the header
+  const vh = page.viewportSize()!.height;
+  expect(r1.y).toBeGreaterThanOrEqual(0);
+  expect(r1.y + r1.height).toBeLessThanOrEqual(vh);
   expect(Math.abs(r1.x + r1.width / 2 - vw / 2)).toBeLessThan(4);
   await expect
     .poll(() =>
@@ -2356,8 +2375,8 @@ test("the taste's note lifts the same way, its “!” with it; with reduced mot
   const b0 = (await badge.boundingBox())!;
   await note.click();
   await expect(notes).toBeFocused({ timeout: 1500 });
+  const r1 = await settledBox(note);
   const b1 = (await badge.boundingBox())!;
-  const r1 = (await note.boundingBox())!;
   // the “!” keeps its corner of the note
   expect(
     Math.abs(b1.x - r1.x - (b0.x - r0.x) * (r1.width / r0.width)),
