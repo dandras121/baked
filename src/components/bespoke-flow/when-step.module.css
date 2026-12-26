@@ -98,14 +98,19 @@
   white-space: nowrap;
   opacity: 0;
   transform: scale(0.6);
+  /* Going (both blanks answered): the coming played backwards — the arrow draws back first, then the words shrink
+     and fade, ending where the coming began (Bohoka 2026-12-26). The curves are the coming's, turned round. */
   transition:
-    opacity 200ms ease-out,
-    transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    opacity 200ms ease-in 700ms,
+    transform 380ms cubic-bezier(0.36, 0, 0.66, -0.56) 520ms;
 }
 
 .step[data-hint] .hintWords {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 200ms ease-out,
+    transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Now and then the words shake, like a warning. */
   animation: wobble 2600ms 1100ms infinite;
 }
@@ -170,12 +175,13 @@
 
 .arrowClip,
 .arrow {
-  transition: transform 720ms cubic-bezier(0.45, 0, 0.3, 1) 180ms;
+  transition: transform 720ms cubic-bezier(0.7, 0, 0.55, 1);
 }
 
 .step[data-hint] .arrowClip,
 .step[data-hint] .arrow {
   transform: none;
+  transition: transform 720ms cubic-bezier(0.45, 0, 0.3, 1) 180ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -185,7 +191,10 @@
   }
   .hintWords,
   .arrowClip,
-  .arrow {
+  .arrow,
+  .step[data-hint] .hintWords,
+  .step[data-hint] .arrowClip,
+  .step[data-hint] .arrow {
     transition: none;
   }
 }
@@ -197,7 +206,10 @@
 
 :global(html[data-motion="reduce"]) .hintWords,
 :global(html[data-motion="reduce"]) .arrowClip,
-:global(html[data-motion="reduce"]) .arrow {
+:global(html[data-motion="reduce"]) .arrow,
+:global(html[data-motion="reduce"]) .step[data-hint] .hintWords,
+:global(html[data-motion="reduce"]) .step[data-hint] .arrowClip,
+:global(html[data-motion="reduce"]) .step[data-hint] .arrow {
   transition: none;
 }
 

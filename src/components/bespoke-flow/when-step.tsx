@@ -58,13 +58,12 @@ export function WhenStep({
   );
   useDraft(a, onDraft);
   const [open, setOpen] = useState<Blank | null>(null);
-  /** Once the sentence has been pressed, the hint has done its job and goes. */
-  const [touched, setTouched] = useState(!!start);
+  /** The hint stays till both blanks are answered (Bohoka 2026-12-26: „amikor az utolsó kitöltést is leokéztuk”). */
+  const answered = a.people !== null && a.date !== null;
   const later = useRef(0);
   useEffect(() => () => clearTimeout(later.current), []);
 
   const fill = (b: Blank) => {
-    setTouched(true);
     setOpen(b);
   };
   /** Pressed too early: once the button has shaken, the first blank still missing opens (answer 4A). */
@@ -104,7 +103,7 @@ export function WhenStep({
     <div
       ref={root}
       className={styles.step}
-      data-hint={(hint && !touched) || undefined}
+      data-hint={(hint && !answered) || undefined}
     >
       <h1
         id="bx-step-title"
@@ -168,7 +167,7 @@ export function WhenStep({
         </span>
       </span>
       <FillArrow
-        shown={hint && !touched}
+        shown={hint && !answered}
         clipClass={styles.arrowClip}
         arrowClass={styles.arrow}
         headClass={styles.arrowHead}

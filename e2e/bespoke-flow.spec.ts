@@ -1999,7 +1999,7 @@ for (const size of [
   });
 }
 
-test("the hint's arrow, already drawn, goes back without a hitch when the sentence is pressed", async ({
+test("the hint stays till both blanks are answered, then goes as it came, backwards", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -2008,10 +2008,36 @@ test("the hint's arrow, already drawn, goes back without a hitch when the senten
   // (the hint and its arrow come a second after the step, the drawing takes under one more)
   await page.waitForTimeout(2600);
   await settled(page);
+  const step = page.locator("[data-body='2'] > div");
+  await expect(step).toHaveAttribute("data-hint", "true");
+  // Pressed and the first blank answered: still there (Bohoka 2026-12-26).
   await sentence(page).click();
-  await expect(
-    page.getByRole("dialog", { name: "For how many?" }),
-  ).toBeVisible();
+  const many = page.getByRole("dialog", { name: "For how many?" });
+  await expect(many).toBeVisible();
+  await many.getByRole("slider").fill("24");
+  await many.getByRole("button", { name: "That’s my answer" }).click();
+  const when = page.getByRole("dialog", { name: "When?" });
+  await expect(when).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(when).toBeHidden();
+  await expect(step).toHaveAttribute("data-hint", "true");
+  // The last one answered: it goes — the arrow draws back first, then the words go.
+  await sentence(page).click();
+  await expect(when).toBeVisible();
+  await pickDay(page);
+  await when.getByRole("button", { name: "Dial that!" }).click();
+  await expect(when).toBeHidden();
+  await expect(step).not.toHaveAttribute("data-hint");
+  const timing = await step.evaluate((el) => {
+    const t = (sel: string) => {
+      const cs = getComputedStyle(el.querySelector(sel)!);
+      return `${cs.transitionDelay} ${cs.transitionDuration}`;
+    };
+    return { words: t("[class*=hintWords]"), arrow: t("[class*=arrowClip]") };
+  });
+  // the arrow at once over 0.72 s; the words after it (opacity 0.7 s, scale 0.52 s in)
+  expect(timing.arrow).toBe("0s 0.72s");
+  expect(timing.words).toBe("0.7s, 0.52s 0.2s, 0.38s");
   expect(errors).toEqual([]);
 });
 

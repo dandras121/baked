@@ -39,6 +39,8 @@ const DRAW = {
   ms: 720,
   delay: 180,
   easing: "cubic-bezier(0.45, 0, 0.3, 1)",
+  /** Going: the same curve turned round, no wait (when-step.module.css). */
+  back: "cubic-bezier(0.7, 0, 0.55, 1)",
 };
 const SAMPLES = 32;
 
@@ -92,8 +94,8 @@ export function FillArrow({
       .map((f) => ({ ...f, offset: 1 - Number(f.offset) }));
     run.current = g.animate(shown ? frames : back, {
       duration: DRAW.ms,
-      delay: DRAW.delay,
-      easing: DRAW.easing,
+      delay: shown ? DRAW.delay : 0,
+      easing: shown ? DRAW.easing : DRAW.back,
       fill: "both",
     });
   }, [shown, d]);
