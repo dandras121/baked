@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { connect } from "../src/db/client";
 import { enquiries, mailSends } from "../src/db/schema";
+import { signIn } from "./admin-helpers";
 
 // The new bespoke enquiry, desktop first (Bohoka 2026-12-16): /bespoke from 1120 px since slice B8b (answer 3A).
 // B1: “Let's get started” (the pictures pop in round the page once it has opened) and the first step sliding in
@@ -1440,6 +1441,68 @@ test("Your cake: back on the idea, the words are there again; with reduced motio
     page.getByRole("heading", { level: 1, name: "Your cake." }),
   ).toBeFocused();
   await expect(steps(page)).toContainText("Lilac and gold, three…");
+});
+
+// Bohoka 2026-12-26: the new flow end to end with the admin — sent here, read in Enquiries, turned into an order.
+test("sent from the flow, Linda reads it in Enquiries and Turn into an order fills in the form from it", async ({
+  page,
+}) => {
+  test.slow();
+  await toSummary(page);
+  await page.getByRole("button", { name: "Send it to Linda" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Thank you!" }),
+  ).toBeFocused({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Summary" }).click();
+  const meta = await page.getByText(/^Enquiry BBL-/).textContent();
+  const ref = /BBL-\d{4}-E-\d+/.exec(meta ?? "")![0];
+  try {
+    await signIn(page, "Linda");
+    // The list: its row, New, the answers' line.
+    await page.goto("/admin/enquiries");
+    const row = page.locator(`a[href="/admin/enquiries/${ref}"]`);
+    await expect(row).toContainText("Mairi Sinclair");
+    await expect(row).toContainText("Just because");
+    // The detail: every answer of the flow.
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/admin/enquiries/${ref}$`));
+    const asked = page.getByRole("region", { name: /what they asked for/i });
+    for (const [label, value] of [
+      ["Occasion", "Just because"],
+      ["People", "12 people"],
+      ["Where", "Collect from Linda"],
+      ["Sponge", "Vanilla"],
+      ["Filling", "Salted caramel"],
+    ])
+      await expect(
+        asked.locator("div", { has: page.locator("dt", { hasText: label }) }),
+      ).toContainText(value);
+    await expect(page.getByText("Lilac and gold")).toBeVisible();
+    // Turn into an order: filled in from it.
+    await page.getByRole("link", { name: "Turn into an order" }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/orders/new\\?from=${ref}$`),
+    );
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+      "Mairi Sinclair",
+    );
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue(
+      "mairi@example.co.uk",
+    );
+    await expect(page.getByLabel("Serves", { exact: true })).toHaveValue("12");
+    await expect(page.getByLabel("What it is", { exact: true })).toHaveValue(
+      "Lilac and gold — Vanilla sponge · Salted caramel filling",
+    );
+    await expect(page.getByRole("radio", { name: "Collection" })).toBeChecked();
+  } finally {
+    const { db, close } = connect();
+    try {
+      await db.delete(mailSends).where(eq(mailSends.key, `enquiry:${ref}:6`));
+      await db.delete(enquiries).where(eq(enquiries.reference, ref));
+    } finally {
+      await close();
+    }
+  }
 });
 
 test("Send it to Linda: saved with its answers, e-mail 6 queued without the words typed, Your enquiry reads them all", async ({

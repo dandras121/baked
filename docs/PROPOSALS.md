@@ -491,3 +491,4 @@ Bohoka’s decision is added when he gives it (“jó” = keep, “ne legyen”
 | 11.B | P3 the phone's Done (1912:15103) | “Back to home” and “Summary” side by side under the reply line (not drawn on the phone) | `done-step.module.css` |
 | 11.B | P3 a phone sheet above the keyboard | while the on-screen keyboard is up, every phone sheet's bottom sits on the visible edge (visualViewport) | `ui/overlay.tsx`, `ui/overlay.module.css` |
 
+- §9.6 / §7.3 (Proposal 11.B8c, 2026-12-26) · Turn into an order from a new-flow enquiry: “Collect from Linda” opens the form on Collection, the head count (People) fills Serves; the old form's enquiries as before · `src/lib/admin/enquiries.ts` `orderFromEnquiry`

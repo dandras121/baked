@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { EnquiryAnswers } from "@/lib/bespoke";
 import {
   ageLabel,
   dayMonth,
@@ -186,6 +187,43 @@ describe("Turn into an order (§9.6 From an enquiry)", () => {
       serves: "",
       handover: "delivery",
       total: "",
+    });
+  });
+  it("a new-flow enquiry: Collect opens Collection, the head count fills Serves, sponge and filling join the idea", () => {
+    const flow = {
+      ...mairi,
+      answers: {
+        ...mairi.answers,
+        v: 2,
+        venue: "",
+        handover: "collect",
+        people: 12,
+        servings: "12 people",
+        flavour: "Vanilla sponge · Salted caramel filling",
+        anything: "Lilac and gold",
+      } as Partial<EnquiryAnswers>,
+    };
+    expect(orderFromEnquiry(flow)).toMatchObject({
+      handover: "collection",
+      serves: "12",
+      address: "",
+      what: "Lilac and gold — Vanilla sponge · Salted caramel filling",
+    });
+    const bring = orderFromEnquiry({
+      ...flow,
+      answers: {
+        ...flow.answers,
+        handover: "bring",
+        venue: "Hopetoun House, South Queensferry EH30 9SL",
+        people: null,
+      } as Partial<EnquiryAnswers>,
+    });
+    expect(bring).toMatchObject({
+      handover: "delivery",
+      serves: "",
+      address: "Hopetoun House",
+      town: "South Queensferry",
+      postcode: "EH30 9SL",
     });
   });
   it("leaves the date empty when flexible, the e-mail empty without one, and None out of the allergy note", () => {

@@ -250,6 +250,12 @@ export function orderFromEnquiry(e: {
         : e.phone
       : "",
     date,
+    // The new flow says how the cake goes and for how many: Collect opens Collection, its head count fills Serves
+    // (Proposal 11.B8c; the old form's servings were a range, left for Linda).
+    ...(isFlowAnswers(a) && a.handover === "collect"
+      ? { handover: "collection" as const }
+      : {}),
+    ...(isFlowAnswers(a) && a.people ? { serves: String(a.people) } : {}),
     address: town ? parts.join(", ") : rest,
     town,
     postcode,
